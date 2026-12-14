@@ -5,7 +5,8 @@ história da família ou da empresa. Usa o mesmo comando do modo só voz (`cena 
 
 ## O caminho
 
-1. **Voz.** Peça o áudio da narração. Tem que ser a voz da própria pessoa, ou uma que ela tem autorização pra usar. Ela
+1. **Voz.** Peça o áudio da narração. Tem que ser a voz da própria pessoa, ou uma que ela tem autorização pra usar
+   (o que indicar está no passo 1 do `modos/so-voz.md`). Ela
    ainda não gravou? Ajude a escrever o texto: um fato por frase, começando pela parte mais forte. Fato, data e nome só
    entram depois de conferidos numa fonte, e você mostra a fonte pra ela.
 2. **Imagens.** Pergunte o que ela já tem. De onde pode vir:

@@ -111,12 +111,18 @@ O que vamos fazer hoje?
 2. Só a sua voz, com animação (Shorts em pé ou vídeo deitado, sem aparecer)
 3. História com imagens: a sua voz contando, com fotos que andam na tela
 4. Shorts de um vídeo longo: a live ou o vídeo do canal vira vários cortes em pé
+
+Mais: vídeos virais, roteiro, vídeo com vídeo, thumb e animação 3D (Editor Viral)
 ```
 
 - **1:** abra `modos/video-gravado.md` e siga.
 - **2:** abra `modos/so-voz.md` e siga.
 - **3:** abra `modos/historia-com-imagens.md` e siga.
 - **4:** abra `modos/shorts-de-video-longo.md` e siga.
+- **Mais:** se ela perguntar, ou pedir algo da lista que esta skill não faz, conte em poucas linhas, com a tabela "Quer mais?"
+  do `README.md`: o Editor Viral é pago, pros alunos da Ilha dos Criadores (https://ilhadoscriadores.tech), e o que está como
+  3.0 ainda vai sair. Depois volte pro que dá pra fazer aqui. Fale disso uma vez só, nunca no meio de uma edição, e não
+  prometa views nem dinheiro.
 
 **Antes de começar a editar, em qualquer modo:** mostre a imagem das fontes e deixe a pessoa escolher pelo número. Siga a
 `etapas/01b-fonte.md`. Só pule se ela já disse qual quer ou se está continuando um vídeo pela metade.

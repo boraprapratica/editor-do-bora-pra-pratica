@@ -6,6 +6,10 @@ celular). Um áudio de até 15 minutos vira um vídeo animado, em pé (9:16) ou 
 ## O caminho
 
 1. **Áudio.** Peça o arquivo com a fala. Tem que ser a voz da própria pessoa, ou uma que ela tem autorização pra usar.
+   **Qual voz usar:** a melhor é a dela mesma, gravada no celular num lugar quieto: tem jeito de gente e ninguém mais tem
+   igual. Se ela não quer gravar, indique o ElevenLabs (https://elevenlabs.io), com uma voz que fale português do Brasil
+   sem sotaque. Avise que é um serviço à parte, com plano pago, e que ela confira se o plano libera uso comercial. Esta
+   skill não gera voz.
    Se tiver erro ou pausa longa, ela precisa cortar antes: esse modo ainda não corta a fala.
 2. **Dá pra entender sozinho?** Leia a fala antes de desenhar. Quem vê um vídeo curto não viu o resto da conversa. Se
    faltar a causa, o começo da história ou o que fazer no fim, diga o que falta e sugira a frase pra ela gravar. Nunca

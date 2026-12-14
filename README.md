@@ -132,6 +132,31 @@ Digite `/bora atualizar`. O Claude pede permissão e baixa a versão nova. Seus 
 - Sem telemetria. A internet só é usada pra baixar programas, bibliotecas e o modelo, com a sua permissão.
 - O Claude lê o texto da transcrição e os resumos pra conversar com você, como em qualquer conversa com ele.
 
+## Quer mais? Editor Viral
+
+O Editor do Bora Pra Prática edita o que **você** traz: a sua gravação, a sua voz, as suas fotos. É grátis e completo, sem
+nada travado.
+
+O **Editor Viral** cuida do canal inteiro. É a skill dos alunos da Ilha dos Criadores:
+
+| | Editor do Bora (grátis) | Editor Viral (Ilha) |
+|---|---|---|
+| Cortes, legenda, animação e música no seu vídeo | ✅ | 🔜 3.0 |
+| Shorts de um vídeo longo | ✅ | 🔜 3.0 |
+| História com as suas imagens | ✅ | 🔜 3.0 |
+| Achar vídeos virais e temas que estão estourando no seu nicho | | ✅ |
+| Roteiro pronto, no tom do seu canal | | ✅ |
+| Vídeo com vídeo, usando cenas de outros vídeos com narração | | ✅ |
+| Thumb feita a partir de capas que já estouraram | | ✅ |
+| Nome, foto, banner e cara do canal | | ✅ |
+| Animação 3D pra contar história, sem precisar do Blender | | 🔜 3.0 |
+| História inteira com imagens criadas pra você | | 🔜 3.0 |
+| Personagem fixo do canal | | 🔜 3.0 |
+
+✅ já tem. 🔜 3.0 ainda vai sair: o Editor Viral 3.0 junta tudo o que tem aqui com o que tem lá.
+
+Conheça a Ilha: https://ilhadoscriadores.tech
+
 ## Créditos e licença
 
 - O bora é software livre, com licença MIT (veja `LICENSE`).
