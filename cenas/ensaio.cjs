@@ -24,6 +24,7 @@ C.Leitor = function () { this.parseFromString = () => P; };
 const ctx = vm.createContext({ console, Math, document, gsap: P });
 try {
   vm.runInContext(fs.readFileSync(process.argv[3], "utf8"), ctx, { filename: "bora.js" });
+  if (process.argv[5]) vm.runInContext(fs.readFileSync(process.argv[5], "utf8"), ctx, { filename: "comum.js" });
   vm.runInContext(fs.readFileSync(process.argv[4], "utf8"), ctx, { filename: "cena.js" });
   const B = ctx.criarBora(C, P, tl, document), encolhe = B.encolhe;
   ultimo = 0; mexe.length = 0;
@@ -37,7 +38,7 @@ try {
     if (a <= fimCena && a - ate > 2) parados.push([+ate.toFixed(2), +a.toFixed(2)]);
     ate = Math.max(ate, b);
   }
-  console.log(JSON.stringify({ ok: true, parados, sons: B.sons, voltou: B.voltou || null, ultimo, usa_eu: usaEu }));
+  console.log(JSON.stringify({ ok: true, parados, impactos: (B.impactos || []).length, sons: B.sons, voltou: B.voltou || null, ultimo, usa_eu: usaEu }));
 } catch (e) {
   const m = String(e.stack || "").match(/cena\.js:(\d+)/);
   console.log(JSON.stringify({ ok: false, erro: String(e.message || e), linha: m ? Number(m[1]) : null }));

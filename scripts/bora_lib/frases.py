@@ -1,0 +1,129 @@
+"""Legenda de frase inteira das cenas: o texto é escrito (ou corrigido) pelo Claude em legenda.txt, uma legenda por linha,
+e aqui cada linha ganha o tempo da fala."""
+from __future__ import annotations
+
+import difflib
+import re
+import unicodedata
+from pathlib import Path
+
+from .caminhos import ErroBora, escrever_texto
+
+LETRAS_LINHA = {True: 26, False: 54}  # em pé, deitada: a legenda é sempre UMA linha
+LEITURA_MAX = 26.0  # letras por segundo: acima disso não dá tempo de ler
+MINIMO_S = .8
+SOLTAS = {"a", "o", "e", "é", "de", "do", "da", "em", "no", "na", "um", "uma", "os", "as", "que", "se", "pra", "para", "com", "por", "mas", "eu", "ele", "ela"}
+CABECALHO = ("# Uma legenda por linha, com a frase inteira e bem escrita. O tempo entra sozinho.\n"
+             "# Sempre uma linha só na tela: frase comprida vira duas legendas, cortada num lugar que faça sentido.\n"
+             "# *palavra* sai na cor do canal.\n")
+
+
+def _norma(p: str) -> str:
+    s = "".join(c for c in unicodedata.normalize("NFD", p.lower()) if not unicodedata.combining(c))
+    return re.sub(r"[^a-z0-9]", "", s)
+
+
+def limpa(linha: str) -> str:
+    return " ".join(linha.replace("*", "").split())
+
+
+def rascunho(palavras: list[dict], em_pe: bool) -> list[str]:
+    """Primeira versão, só com a pontuação e as pausas da transcrição. O Claude reescreve depois."""
+    maximo = LETRAS_LINHA[em_pe]
+    frases, atual = [], []
+    for i, w in enumerate(palavras):
+        atual.append(w["p"])
+        prox = palavras[i + 1] if i + 1 < len(palavras) else None
+        if prox is None or w["p"].rstrip()[-1:] in ".?!" or prox["t"] - w["f"] > .6:
+            frases.append(atual)
+            atual = []
+    saida = []
+    for f in frases:
+        while len(" ".join(f)) > maximo:
+            cabe = [k for k in range(1, len(f)) if len(" ".join(f[:k])) <= maximo]
+            k = max(cabe or [1], key=lambda k: len(" ".join(f[:k])) + (30 if f[k - 1][-1] in ",;:" else 0) - (25 if _norma(f[k - 1]) in SOLTAS else 0))
+            saida.append(" ".join(f[:k]))
+            f = f[k:]
+        if f:
+            saida.append(" ".join(f))
+    return saida
+
+
+def ler(arq: Path) -> list[str]:
+    return [l.strip() for l in arq.read_text(encoding="utf-8-sig").splitlines() if l.strip() and not l.lstrip().startswith("#")]
+
+
+def tempos(linhas: list[str], palavras: list[dict], dur: float) -> list[tuple[float, float]]:
+    """(início, fim) de cada legenda, achando as palavras dela na fala. Aguenta correção de palavra, número e pontuação."""
+    ficha, dono = [], []
+    for i, l in enumerate(linhas):
+        for p in limpa(l).split():
+            if _norma(p):
+                ficha.append(_norma(p))
+                dono.append(i)
+    fala = [w for w in palavras if _norma(w["p"])]
+    achadas: list[list[int]] = [[] for _ in linhas]
+    for tipo, a0, a1, b0, b1 in difflib.SequenceMatcher(None, ficha, [_norma(w["p"]) for w in fala], autojunk=False).get_opcodes():
+        for a in range(a0, a1):
+            if b1 > b0:
+                achadas[dono[a]].append(b0 + (a - a0 if tipo == "equal" else (a - a0) * (b1 - b0) // (a1 - a0)))
+    for i, l in enumerate(linhas):
+        if not achadas[i]:
+            raise ErroBora(f"Não achei na fala a legenda da linha {i + 1}: \"{limpa(l)}\". Ela precisa seguir o que foi dito.")
+    inicios = [max(0.0, fala[min(a)]["t"] - .04) for a in achadas]
+    for i in range(1, len(inicios)):
+        if inicios[i] <= inicios[i - 1]:
+            raise ErroBora(f"As legendas das linhas {i} e {i + 1} estão fora da ordem da fala.")
+    saida = []
+    for i, a in enumerate(achadas):
+        prox = inicios[i + 1] if i + 1 < len(inicios) else dur
+        fim = fala[max(a)]["f"] + .7
+        saida.append((inicios[i], prox if prox - fim < .5 else fim))  # pausa curta: fica até a próxima, sem piscar
+    return saida
+
+
+def avisos(linhas: list[str], ts: list[tuple[float, float]], palavras: list[dict], em_pe: bool) -> list[str]:
+    out, maximo = [], LETRAS_LINHA[em_pe]
+    for n, (l, (a, b)) in enumerate(zip(linhas, ts), 1):
+        t = limpa(l)
+        if len(t) > maximo:
+            out.append(f"linha {n}: comprida demais ({len(t)} letras, cabem {maximo}). Divida em duas legendas.")
+        if b - a < MINIMO_S:
+            out.append(f"linha {n}: fica só {b - a:.1f} s na tela. Junte com a vizinha.")
+        elif len(t) / (b - a) > LEITURA_MAX:
+            out.append(f"linha {n}: rápida demais pra ler ({len(t) / (b - a):.0f} letras por segundo). Encurte ou junte com a vizinha.")
+        if _norma(t.split()[-1]) in SOLTAS:
+            out.append(f"linha {n}: termina em \"{t.split()[-1]}\". Quebre num lugar em que a frase faça sentido.")
+    for w in palavras:
+        if not any(a - .3 <= w["t"] < b + .05 for a, b in ts):
+            out.append(f"sem legenda em {w['t']:.1f} s (\"{w['p']}\").")
+            break
+    return out
+
+
+def escrever_rascunho(arq: Path, palavras: list[dict], em_pe: bool) -> list[str]:
+    linhas = rascunho(palavras, em_pe)
+    escrever_texto(arq, CABECALHO + "\n".join(linhas) + "\n")
+    return linhas
+
+
+def ass(linhas: list[str], ts: list[tuple[float, float]], w: int, h: int, cor: str, saida: Path) -> Path:
+    """Branca, embaixo, só com contorno preto: sem sombra nem faixa atrás."""
+    from .legenda import _limpar, _tempo
+    em_pe = h > w
+    tam = 100 if em_pe else 92
+    pos = f"\\an5\\pos({w // 2},{round(h * .78)})" if em_pe else f"\\an2\\pos({w // 2},{h - 34})"
+    out = ["[Script Info]", "ScriptType: v4.00+", f"PlayResX: {w}", f"PlayResY: {h}", "WrapStyle: 2", "ScaledBorderAndShadow: yes", "",
+           "[V4+ Styles]", "Format: Name, Fontname, Fontsize, PrimaryColour, OutlineColour, BackColour, Bold, BorderStyle, Outline, Shadow, Alignment, Encoding",
+           f"Style: Fala,Poppins,{tam},&H00FFFFFF,&H00080808,&H80000000,-1,1,6,0,2,1",
+           "", "[Events]", "Format: Layer, Start, End, Style, Text"]
+    for l, (a, b) in zip(linhas, ts):
+        partes = _limpar(l, False)
+        pinta = [0]
+
+        def troca(_: re.Match) -> str:
+            pinta[0] ^= 1
+            return f"{{\\c{cor}&}}" if pinta[0] else "{\\c&H00FFFFFF&}"
+        out.append(f"Dialogue: 1,{_tempo(a)},{_tempo(b)},Fala,{{{pos}}}{re.sub(r'[*]', troca, partes)}")
+    escrever_texto(saida, "\n".join(out) + "\n")
+    return saida

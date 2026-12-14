@@ -5,11 +5,13 @@ function criarBora(C, gsap, tl, doc) {
   var root = doc.getElementById("root");
   function limpa(p) { return String(p).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]/g, ""); }
 
+  function comAcento(p) { return String(p).toLowerCase().normalize("NFC").replace(/[^a-z0-9\u00e0-\u00ff]/g, ""); }
+
   // ---------- tempo e som ----------
   // começo da palavra falada; vez = 1 pra primeira vez que ela aparece, 2 pra segunda...
   B.em = function (palavra, vez) {
-    var n = vez || 1, alvo = limpa(palavra), i;
-    for (i = 0; i < C.palavras.length; i++) if (limpa(C.palavras[i].p) === alvo && --n === 0) return Math.max(0, C.palavras[i].t);
+    var n = vez || 1, alvo = limpa(palavra), i, com = comAcento(palavra), igual = C.palavras.some(function (w) { return comAcento(w.p) === com; }); // "e" não pega o "é"
+    for (i = 0; i < C.palavras.length; i++) if ((igual ? comAcento(C.palavras[i].p) === com : limpa(C.palavras[i].p) === alvo) && --n === 0) return Math.max(0, C.palavras[i].t);
     throw new Error("a palavra '" + palavra + "'" + (vez > 1 ? " (vez " + vez + ")" : "") + " não existe na fala desta cena");
   };
   B.som = function (tipo, t, vol) { B.sons.push({ tipo: tipo, t: t, vol: vol == null ? 1 : vol }); };
@@ -17,6 +19,7 @@ function criarBora(C, gsap, tl, doc) {
   // ---------- base ----------
   B.grupo = function () { var e = doc.createElement("div"); e.className = "g"; doc.getElementById("palco").appendChild(e); return e; };
   var palco = B.palco = doc.getElementById("palco");
+  B.fixo = doc.getElementById("fixo"); // não sai do lugar quando uma parte troca pela outra (título do vídeo, logo)
   B.caixa = function (x, y, w, h, o) {
     o = o || {}; var e = doc.createElement("div"); e.className = "o " + (o.classe || ""); e.style.left = x - w / 2 + "px"; e.style.top = y - h / 2 + "px"; e.style.width = w + "px"; e.style.height = h + "px";
     if (o.estilo) e.style.cssText += ";" + o.estilo;
@@ -114,6 +117,54 @@ function criarBora(C, gsap, tl, doc) {
     return B.svg(x, y, w, w, "0 0 100 100", I[nome].replace(/ A\/>/g, ' style="fill:' + c + '"/>').replace(/ Z\/>/g, ' fill="' + miolo + '"/>').replace(/ T\/>/g, ' stroke="' + miolo + '" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>').replace(/COR/g, c), o);
   };
 
+  B.grupoEm = function (x, y, o) { // grupo com centro próprio: move, voa, surge, gira e pulo funcionam no conjunto inteiro
+    var g = B.grupo(); if (o && o.em) o.em.appendChild(g); g.cx = x; g.cy = y; g.style.transformOrigin = x + "px " + y + "px"; return g;
+  };
+  B.chao = function (y, o) { return B.caixa(W / 2, (y + H) / 2 + 30, W + 80, H - y + 60, junta(o, { estilo: "border-top:6px solid rgba(255,255,255,.22);background:linear-gradient(180deg,var(--vidro1),var(--fundo))" })); };
+  B.plateia = function (x, y, colunas, fileiras, larg, o) { // gente em fileiras, a de trás menor; devolve a lista, da frente pra trás
+    var todos = [], l, c; for (l = fileiras - 1; l >= 0; l--) for (c = 0; c < colunas; c++) { var k = 1 - l * 0.12, p = B.pessoa(x + (c - (colunas - 1) / 2 + (l % 2) * 0.5) * larg * 1.12 * k, y - l * larg * 0.62, larg * k, junta(o, { cor: "cinza" })); p.fileira = l; todos.push(p); } return todos.reverse();
+  };
+  B.engrenagem = function (x, y, w, o) { var c = cor(o && o.cor)[0], d = "", i; for (i = 0; i < 8; i++) d += '<rect x="42" y="2" width="16" height="22" rx="4" transform="rotate(' + i * 45 + ' 50 50)" style="fill:' + c + '"/>'; return B.svg(x, y, w, w, "0 0 100 100", d + '<circle cx="50" cy="50" r="36" style="fill:' + c + '"/><circle cx="50" cy="50" r="14" fill="#141416"/>', o); };
+  B.robo = function (x, y, w, o) { // a plataforma (YouTube, aplicativo) em forma de robô; o.nome no peito, g.roda(t, dur) gira as engrenagens
+    o = o || {}; var g = B.grupoEm(x, y, o), k = w / 400;
+    B.svg(x, y, w, w * 1.05, "0 0 400 420", '<defs><linearGradient id="rb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#B9B9C2"/></linearGradient></defs><path d="M200 30V8" stroke="#fff" stroke-width="9"/><circle cx="200" cy="8" r="13" style="fill:var(--destaque)"/><rect x="50" y="356" width="300" height="60" rx="30" fill="#2A2A2E" stroke="#fff" stroke-opacity=".5" stroke-width="5"/><circle cx="88" cy="386" r="15" fill="#B9B9C2"/><circle cx="163" cy="386" r="15" fill="#B9B9C2"/><circle cx="237" cy="386" r="15" fill="#B9B9C2"/><circle cx="312" cy="386" r="15" fill="#B9B9C2"/><rect x="165" y="130" width="70" height="30" fill="#77777D"/><rect x="24" y="152" width="352" height="212" rx="40" fill="url(#rb)"/><rect x="62" y="22" width="276" height="118" rx="48" fill="url(#rb)"/><rect x="86" y="44" width="228" height="74" rx="35" fill="#0D0D0E"/><circle cx="150" cy="81" r="19" style="fill:var(--destaque)"/><circle cx="250" cy="81" r="19" style="fill:var(--destaque)"/><circle cx="156" cy="75" r="6" fill="#fff"/><circle cx="256" cy="75" r="6" fill="#fff"/><rect x="60" y="222" width="280" height="122" rx="26" fill="#141416"/><rect x="96" y="168" width="208" height="42" rx="14" style="fill:var(--destaque)"/><text x="200" y="199" text-anchor="middle" font-size="29" fill="#fff" font-family="Titulo" font-weight="900">' + (o.nome || "PLATAFORMA") + "</text>", { em: g });
+    g.e1 = B.engrenagem(x - 58 * k, y + 73 * k, 108 * k, { em: g }); g.e2 = B.engrenagem(x + 44 * k, y + 73 * k, 92 * k, { cor: "claro", em: g });
+    g.roda = function (t, d) { B.gira(g.e1, t, d, d * 0.5); B.gira(g.e2, t, d, -d * 0.5); }; return g;
+  };
+  function bocas(c) { return '<path class="feliz" d="M76 136q24 24 48 0" stroke="' + c + '" stroke-width="8" stroke-linecap="round"/><path class="triste" d="M80 148q20-18 40 0" stroke="' + c + '" stroke-width="8" stroke-linecap="round" opacity="0"/>'; };
+  B.amigo = function (x, y, w, o) { // outros personagens: o.tipo "bone" (redondo, de boné) ou "fone" (comprido, de fone). O B.humor funciona neles
+    return B.svg(x, y, w, w * 1.15, "0 0 200 230", o && o.tipo === "fone" ? '<path d="M76 180v28M124 180v28" stroke="#2A2A2E" stroke-width="18" stroke-linecap="round"/><path d="M62 214h24M114 214h24" stroke="#fff" stroke-width="16" stroke-linecap="round"/><rect x="36" y="18" width="128" height="172" rx="58" fill="#4A4A52" stroke="#fff" stroke-opacity=".8" stroke-width="5"/><circle cx="76" cy="98" r="19" fill="#fff"/><circle cx="124" cy="98" r="19" fill="#fff"/><circle cx="78" cy="98" r="10" fill="#111"/><circle cx="122" cy="98" r="10" fill="#111"/>' + bocas("#fff") + '<path d="M30 96V80a70 70 0 0 1 140 0v16" style="stroke:var(--destaque)" stroke-width="13"/><rect x="14" y="76" width="30" height="56" rx="14" style="fill:var(--destaque)"/><rect x="156" y="76" width="30" height="56" rx="14" style="fill:var(--destaque)"/>' : '<path d="M70 180v28M130 180v28" stroke="#B9B9C2" stroke-width="18" stroke-linecap="round"/><path d="M56 214h24M120 214h24" stroke="#fff" stroke-width="16" stroke-linecap="round"/><circle cx="100" cy="112" r="80" fill="#F2F2F5"/><path d="M26 142a80 80 0 0 0 148 0a96 60 0 0 1-148 0z" fill="#C9C9D1"/><circle cx="72" cy="106" r="13" fill="#111"/><circle cx="132" cy="106" r="13" fill="#111"/><circle cx="76" cy="101" r="4" fill="#fff"/><circle cx="136" cy="101" r="4" fill="#fff"/>' + bocas("#111") + '<path d="M24 82a78 72 0 0 1 152 0z" style="fill:var(--destaque)"/><path d="M96 66h92a13 13 0 0 1 0 26H96z" style="fill:var(--destaque2)"/><circle cx="100" cy="10" r="8" fill="#fff"/>', o);
+  };
+
+  // ---------- fotos (história com imagens) ----------
+  B.foto = function (arquivo, t0, t1, o) { // foto na tela de t0 a t1, sempre andando devagar
+    o = o || {}; var m = C.imagens[arquivo]; if (!m) throw new Error("não achei a imagem '" + arquivo + "' na pasta imagens. Tem: " + (Object.keys(C.imagens).join(", ") || "nenhuma"));
+    if (!(t1 > t0)) throw new Error("a foto '" + arquivo + "' precisa de um fim depois do começo");
+    var foco = o.foco || [0.5, 0.5], pos = foco[0] * 100 + "% " + foco[1] * 100 + "%", prop = m[0] / m[1], tela = W / H, cabe = o.inteira || prop / tela < 0.62 || prop / tela > 1.7, quadro = !!o.quadro, url = "assets/imagens/" + encodeURIComponent(arquivo);
+    var g = B.caixa(W / 2, H / 2, W, H, { em: o.em, estilo: "overflow:hidden;background:" + (quadro ? "transparent" : "var(--fundo)") }), tom = o.antiga ? "grayscale(1) sepia(.38) contrast(1.08) brightness(.95)" : "none";
+    function img(css) { var i = doc.createElement("img"); i.src = url; i.style.cssText = "position:absolute;display:block;" + css; return i; }
+    var w = W, h = H, alvo;
+    if (cabe && !quadro) g.appendChild(img("left:-6%;top:-6%;width:112%;height:112%;object-fit:cover;filter:blur(34px) brightness(.42) " + (o.antiga ? "grayscale(1) sepia(.38)" : ""))); // fundo: a própria foto, desfocada
+    if (cabe || quadro) { var lim = quadro ? 0.68 : 0.78, esc = Math.min((W * lim) / m[0], (H * lim) / m[1]); w = m[0] * esc; h = m[1] * esc; }
+    alvo = B.caixa(o.x || W / 2, o.y || (cabe || quadro ? H * 0.435 : H / 2), w, h, { em: g, estilo: quadro ? "border:16px solid #F4EFE4;border-bottom-width:54px;box-sizing:content-box;margin:-16px;box-shadow:0 40px 90px rgba(0,0,0,.6)" : cabe ? "box-shadow:0 30px 90px rgba(0,0,0,.55)" : "" });
+    alvo.appendChild(img("left:0;top:0;width:100%;height:100%;object-fit:cover;object-position:" + pos + ";filter:" + tom)); alvo.style.transformOrigin = pos;
+    var mv = o.mov || "entra", z = quadro || cabe ? 0.06 : 0.13, dx = W * 0.035, dy = H * 0.04, de = { scale: 1, x: 0, y: 0, rotation: o.giro || 0 }, pra = { scale: 1 + z, x: 0, y: 0, rotation: o.giro || 0 };
+    if (mv === "sai") { de.scale = 1 + z; pra.scale = 1; } else if (mv !== "entra") { de.scale = pra.scale = quadro || cabe ? 1 : 1.12; var v = { esquerda: [1, 0], direita: [-1, 0], cima: [0, 1], baixo: [0, -1] }[mv]; if (!v) throw new Error("o movimento da foto é entra, sai, esquerda, direita, cima ou baixo (veio '" + mv + "')"); alvo.style.transformOrigin = "50% 50%"; de.x = v[0] * dx; pra.x = -v[0] * dx; de.y = v[1] * dy; pra.y = -v[1] * dy; }
+    pra.duration = t1 - t0 + 0.6; pra.ease = "none"; tl.fromTo(alvo, de, pra, t0);
+    if (t0 > 0) { gsap.set(g, { opacity: 0 }); tl.fromTo(g, { opacity: 0 }, { opacity: 1, duration: o.corte ? 0.02 : 0.45, ease: "none", immediateRender: false }, t0); }
+    if (t1 < C.dur - 0.05) tl.set(g, { opacity: 0 }, t1 + 0.5); // a próxima já cobriu
+    g.alvo = alvo; return g;
+  };
+  B.filme = function () { // cantos escuros e poeira de filme por cima das fotos
+    var e = B.caixa(W / 2, H / 2, W, H, { em: doc.getElementById("fixo"), estilo: "background:radial-gradient(ellipse at 50% 50%,transparent 52%,rgba(0,0,0,.62) 100%)" }), i, j;
+    for (i = 0; i < 14; i++) { var p = B.caixa(0, 0, 3 + (i % 4) * 2, 3 + (i % 3) * 3, { em: e, estilo: "border-radius:50%;background:rgba(255,255,255,.5);opacity:0" }); for (j = 0; j < Math.min(60, C.dur / 1.3); j++) { var t = j * 1.3 + (i * 0.37) % 1.3, a = Math.sin(i * 12.9 + j * 78.2) * 43758.5, b = Math.sin(i * 39.3 + j * 11.1) * 24634.6; a -= Math.floor(a); b -= Math.floor(b); tl.set(p, { x: a * W, y: b * H, opacity: 0.55 }, t); tl.set(p, { opacity: 0 }, t + 0.07); } }
+    return e;
+  };
+  B.lugar = function (texto, t, ate, o) { // data e lugar, no canto de baixo: "Rio de Janeiro, 1950"
+    o = o || {}; var tam = o.tam || 54, w = texto.length * tam * 0.66 + 80, e = B.caixa(o.x || 110 + w / 2, o.y || H - 250, w, tam * 1.9, { em: doc.getElementById("frente"), texto: texto, tam: tam, estilo: "border-left:12px solid " + V + ";background:linear-gradient(90deg,rgba(0,0,0,.72),rgba(0,0,0,.35));white-space:nowrap" });
+    gsap.set(e, { opacity: 0 }); tl.fromTo(e, { opacity: 0, x: -60 }, { opacity: 1, x: 0, duration: 0.35, ease: "power3.out", immediateRender: false }, t); if (ate) tl.to(e, { opacity: 0, duration: 0.3 }, ate); B.som("tique", t, 1); return e;
+  };
+
   // ---------- movimentos ----------
   B.surge = function (e, t, o) { o = o || {}; tl.fromTo(e, { scale: 0, rotation: o.giro || 0 }, { scale: 1, rotation: 0, duration: o.dur || 0.42, ease: "back.out(1.8)" }, t); if (o.som !== false) B.som("pop", t, o.vol); };
   B.entra = function (e, t, lado, o) { o = o || {}; var d = { esquerda: { x: -W }, direita: { x: W }, cima: { y: -H }, baixo: { y: H } }[lado || "baixo"]; d.rotation = o.giro == null ? -8 : o.giro; tl.fromTo(e, d, { x: 0, y: 0, rotation: o.fica || 0, duration: o.dur || 0.6, ease: "back.out(1.2)" }, t); gsap.set(e, { opacity: 0 }); tl.set(e, { opacity: 1 }, t); }; // fora da hora ninguém vê, nem quando o grupo anda
@@ -125,6 +176,10 @@ function criarBora(C, gsap, tl, doc) {
   B.some = function (e, t) { tl.to(e, { scale: 0, opacity: 0, duration: 0.22, ease: "back.in(2)" }, t); };
   B.move = function (e, x, y, t, d, o) { tl.to(e, junta(o, { x: x - e.cx, y: y - e.cy, duration: d || 0.5, ease: "power3.inOut" }), t); };
   B.voa = function (e, x, y, t, d, o) { d = d || 0.5; var alto = Math.min(e.cy, y) - ((o && o.arco) || 70); tl.to(e, { x: x - e.cx, duration: d, ease: "power1.inOut" }, t); tl.to(e, { y: alto - e.cy, duration: d / 2, ease: "power2.out" }, t); tl.to(e, { y: y - e.cy, duration: d / 2, ease: "power2.in" }, t + d / 2); if (!o || o.som !== false) B.som("moeda", t + d, 0.8); };
+  B.gira = function (e, t, d, voltas) { tl.to(e, { rotation: "+=" + (voltas || 1) * 360, duration: d || 1, ease: "none" }, t); };
+  B.anda = function (e, x, y, t, d, n) { // vai pulando até um ponto
+    var x0 = e.px == null ? e.cx : e.px, y0 = e.py == null ? e.cy : e.py, i; n = n || 4; for (i = 1; i <= n; i++) B.voa(e, x0 + ((x - x0) * i) / n, y0 + ((y - y0) * i) / n, t + ((i - 1) * d) / n, d / n, { arco: 60, som: false }); e.px = x; e.py = y;
+  };
   B.pulo = function (e, t, h) { tl.to(e, { y: "-=" + (h || 60), duration: 0.16, ease: "power2.out" }, t); tl.to(e, { y: "+=" + (h || 60), duration: 0.16, ease: "power2.in" }, t + 0.16); };
   B.treme = function (e, t) { tl.to(e, { x: "+=12", duration: 0.05, yoyo: true, repeat: 5, ease: "sine.inOut" }, t); };
   B.pulsa = function (e, t) { tl.fromTo(e, { scale: 1.14 }, { scale: 1, duration: 0.4, ease: "back.out(3)", immediateRender: false }, t); };
@@ -133,6 +188,14 @@ function criarBora(C, gsap, tl, doc) {
   B.faisca = function (x, y, t, o) { for (var k = 0; k < 10; k++) { var a = (k / 10) * Math.PI * 2, s = B.caixa(x, y, 34, 34, junta(o, { estilo: "border-radius:50%;z-index:20;background:" + (k % 2 ? V : "#fff") })); gsap.set(s, { opacity: 0 }); tl.fromTo(s, { opacity: 1, x: 0, y: 0, scale: 1 }, { opacity: 0, x: Math.cos(a) * 430, y: Math.sin(a) * 330, scale: 0.2, duration: 0.7, ease: "power2.out", immediateRender: false }, t); } };
   B.troca = function (a, b, t) { tl.to(a, { y: -H, duration: 0.5, ease: "expo.inOut" }, t); tl.fromTo(b, { y: H }, { y: 0, duration: 0.5, ease: "expo.inOut" }, t); tl.set(a, { opacity: 0 }, t + 0.55); };
   B.enfase = function (texto, t, ate, o) { o = o || {}; var e = B.texto(texto, o.x || W / 2, o.y || H * 0.84, o.tam || Math.min(190, (W * 1.25) / texto.length), { cor: o.cor || "destaque", estilo: "z-index:60;letter-spacing:-.025em;white-space:nowrap;text-shadow:0 10px 40px rgba(0,0,0,.8);color:" + V, em: doc.getElementById("frente") }); gsap.set(e, { opacity: 0 }); tl.set(e, { opacity: 1 }, t); tl.fromTo(e, { scale: 1.7 }, { scale: 1, duration: 0.16, ease: "power4.out", immediateRender: false }, t); if (ate) tl.set(e, { opacity: 0 }, ate); B.som("impacto", t, 1); return e; };
+
+  B.impacto = function (texto, t, o) { // palavra gigante que bate no meio da tela e vai embora; o resto escurece por um instante
+    o = o || {}; var d = o.dur || 0.95, y = o.y || H * 0.44, f = doc.getElementById("frente"), tam = o.tam || Math.min(H * 0.3, (W * 1.36) / Math.max(4, texto.length));
+    var v = B.caixa(W / 2, H / 2, W, H, { em: f, estilo: "background:rgba(0,0,0,.66);opacity:0" }), e = B.caixa(W / 2, y, W, tam * 1.3, { em: f, texto: texto, tam: tam, estilo: "opacity:0;letter-spacing:-.03em;white-space:nowrap;text-shadow:0 14px 50px rgba(0,0,0,.9);color:" + (o.cor === "destaque" ? V : o.cor === "segunda" ? S : "#fff") });
+    tl.to(v, { opacity: 1, duration: 0.08 }, t); tl.to(v, { opacity: 0, duration: 0.16 }, t + d - 0.14);
+    tl.set(e, { opacity: 1 }, t); tl.fromTo(e, { scale: 1.9 }, { scale: 1, duration: 0.14, ease: "power4.out", immediateRender: false }, t); tl.to(e, { scale: 1.06, duration: d - 0.3, ease: "none" }, t + 0.14); tl.to(e, { scale: 1.25, opacity: 0, duration: 0.14, ease: "power2.in" }, t + d - 0.14);
+    B.som("impacto", t, o.vol == null ? 0.6 : o.vol); (B.impactos = B.impactos || []).push(t); return e;
+  };
 
   // ---------- a pessoa (só quando a cena tem o vídeo dela) ----------
   var eu = C.video ? doc.getElementById("eu") : null;
@@ -146,8 +209,12 @@ function criarBora(C, gsap, tl, doc) {
   };
   B.cresce = function (t) { if (!eu) throw new Error("esta cena não tem a pessoa na tela (é só voz)"); tl.to(eu, { x: 0, y: 0, width: W, height: H, borderRadius: 0, borderWidth: 0, duration: 0.7, ease: "expo.inOut" }, t); B.voltou = t + 0.7; };
 
-  // fundo vivo
-  tl.fromTo("#pts", { x: 0, y: 0 }, { x: -48, y: -48, duration: C.dur, ease: "none" }, 0);
-  tl.fromTo("#l1", { x: 0, y: 0 }, { x: 180, y: 140, duration: C.dur, ease: "sine.inOut" }, 0); tl.fromTo("#l2", { x: 0, y: 0 }, { x: -220, y: -150, duration: C.dur, ease: "sine.inOut" }, 0);
+  // fundo vivo; num vídeo em partes, uma parte vai e a outra volta, pra emenda não pular
+  var ida = !(C.parte && C.parte % 2 === 0), P = function (x, y) { return ida ? [{ x: 0, y: 0 }, { x: x, y: y }] : [{ x: x, y: y }, { x: 0, y: 0 }]; }, f = P(-48, -48), f1 = P(180, 140), f2 = P(-220, -150);
+  f[1].duration = f1[1].duration = f2[1].duration = C.dur; f[1].ease = "none"; f1[1].ease = f2[1].ease = "sine.inOut";
+  tl.fromTo("#pts", f[0], f[1], 0); tl.fromTo("#l1", f1[0], f1[1], 0); tl.fromTo("#l2", f2[0], f2[1], 0);
+  // entre uma parte e outra, o desenho sobe e o próximo entra por baixo, como no B.troca
+  if (C.parte > 1) tl.fromTo("#palco", { y: H }, { y: 0, duration: 0.35, ease: "expo.out" }, 0);
+  if (C.parte && C.parte < C.de_partes) tl.to("#palco", { y: -H, duration: 0.3, ease: "expo.in" }, C.dur - 0.3);
   return B;
 }

@@ -11,15 +11,16 @@ from fractions import Fraction
 from pathlib import Path
 
 from . import estilo as estilo_mod
-from . import hyperframes, sons
+from . import frases, gerador, hyperframes, sons
 from .caminhos import ErroBora, bora_home, escapar_caminho_filtro, escrever_texto, pasta_projeto, rodar, slug, trocar
 from .midia import tamanho_saida
 from .projeto import Projeto, carregar
 
 RAIZ = Path(__file__).resolve().parent.parent.parent / "cenas"
-SEGUNDOS_RENDER_POR_SEGUNDO = 12  # medido: 12 s de cena em ~2 min (Ryzen 5 4600G, 1 navegador)
 DUR_MAX = 60.0
-DUR_MAX_VOZ = 90.0
+DUR_MAX_VOZ = 900.0  # 15 min; acima de PARTE_MAX, o desenho é feito em partes
+PARTE_MAX = 75.0
+PARTE_IDEAL = 45.0
 _COR = re.compile(r"^#[0-9A-Fa-f]{6}$")
 ESQUELETO = """// Desenhe aqui. B = peças e movimentos; W e H = largura e altura da tela. Veja etapas/05b-cenas.md.
 function desenhar(B, W, H) {
@@ -64,6 +65,15 @@ def pasta_cena(projeto: Projeto | None, nome: str) -> Path:
     return (projeto.pasta / "cenas" if projeto else bora_home() / "so-voz") / slug(nome)
 
 
+def imagem_da_cena(pasta: Path) -> Path:
+    nova = pasta / "imagem.mp4"
+    return nova if nova.exists() or not (pasta / "imagem.webm").exists() else pasta / "imagem.webm"  # .webm: cena antiga
+
+
+def _pasta_parte(pasta: Path, n: int) -> Path:
+    return pasta / "partes" / f"{n:02d}"
+
+
 def _ler(pasta: Path) -> dict:
     arq = pasta / "cena.json"
     if not arq.exists():
@@ -100,7 +110,7 @@ def aprovadas(p: Projeto) -> list[dict]:
         if c.get("edl") != marca:
             raise ErroBora(f"A cena '{c['nome']}' foi feita com os cortes de antes. Refaça com 'cena nova' no tempo novo, "
                            f"ou tire ela do vídeo: cena tirar --projeto \"<nome>\" --nome \"{c['nome']}\".")
-        if not (c["pasta"] / "imagem.webm").exists():
+        if not imagem_da_cena(c["pasta"]).exists():
             raise ErroBora(f"A cena '{c['nome']}' ainda não foi gerada. Rode: cena montar.")
     for a, b in zip(lista, lista[1:]):
         if b["q_ini"] < a["q_fim"]:
@@ -120,87 +130,31 @@ def sons_do_video(p: Projeto) -> list[dict]:
 
 # ---------------- legenda do vídeo só de voz ----------------
 
-LEGENDA_LETRAS = 21  # cabe numa linha, longe dos botões do aplicativo
-LEGENDA_PALAVRAS = 4
-LEGENDA_MINIMO_S = .55  # menos que isso pisca e não dá pra ler
+def legendas(pasta: Path, c: dict) -> tuple[list[str], list[tuple[float, float]], list[str]]:
+    """Linhas do legenda.txt (escreve um rascunho se não existe), o tempo de cada uma e os avisos."""
+    em_pe, arq = c["h"] > c["w"], pasta / "legenda.txt"
+    linhas = frases.ler(arq) if arq.exists() else frases.escrever_rascunho(arq, c["palavras"], em_pe)
+    if not linhas:
+        raise ErroBora(f"O {arq} está vazio. Escreva uma legenda por linha, ou apague o arquivo pra ter um rascunho novo.")
+    ts = frases.tempos(linhas, c["palavras"], c["dur"])
+    return linhas, ts, frases.avisos(linhas, ts, c["palavras"], em_pe)
 
 
-def frases_legenda(palavras: list[dict]) -> list[list[dict]]:
-    """Pedaços curtos, de uma linha: quebram na pontuação, na pausa e quando a linha enche."""
-    frases: list[list[dict]] = []
-    nova_frase = True
-    for w in palavras:
-        if not any(c.isalnum() for c in w["p"]):
-            continue
-        if not nova_frase:
-            atual = frases[-1]
-            nova_frase = (len(atual) >= LEGENDA_PALAVRAS or w["t"] - atual[-1]["f"] > .35
-                          or len(" ".join(x["p"] for x in atual)) + 1 + len(w["p"]) > LEGENDA_LETRAS)
-        if nova_frase:
-            frases.append([])
-        frases[-1].append(w)
-        nova_frase = w["p"].rstrip()[-1] in ",.;:?!"
-    return _sem_piscar(frases)
-
-
-def _sem_piscar(frases: list[list[dict]]) -> list[list[dict]]:
-    """Pedaço rápido demais se junta ao vizinho; se não couber na linha, pega palavras dele até dar tempo de ler."""
-    letras = lambda g: len(" ".join(w["p"] for w in g))  # noqa: E731
-    i = 0
-    while i < len(frases):
-        g = frases[i]
-        fim = frases[i + 1][0]["t"] if i + 1 < len(frases) else g[-1]["f"] + .3
-        if fim - g[0]["t"] >= LEGENDA_MINIMO_S:
-            i += 1
-            continue
-        antes = frases[i - 1] if i and g[0]["t"] - frases[i - 1][-1]["f"] < .35 else None
-        depois = frases[i + 1] if i + 1 < len(frases) and frases[i + 1][0]["t"] - g[-1]["f"] < .35 else None
-        if antes and letras(antes + g) <= LEGENDA_LETRAS and antes[-1]["p"][-1] not in ".?!":
-            frases[i - 1:i + 1] = [antes + g]
-        elif depois and letras(g + depois) <= LEGENDA_LETRAS and g[-1]["p"][-1] not in ".?!":
-            frases[i:i + 2] = [g + depois]
-        else:
-            while (antes and len(antes) > 1 and antes[-1]["p"][-1] not in ",.;:?!" and fim - g[0]["t"] < LEGENDA_MINIMO_S
-                   and letras([antes[-1]] + g) <= LEGENDA_LETRAS and g[0]["t"] - antes[0]["t"] > LEGENDA_MINIMO_S):
-                g.insert(0, antes.pop())
-            while (depois and len(depois) > 1 and g[-1]["p"][-1] not in (".?!" if len(g) == 1 else ",.;:?!") and depois[0]["t"] - g[0]["t"] < LEGENDA_MINIMO_S
-                   and letras(g + [depois[0]]) <= LEGENDA_LETRAS):
-                g.append(depois.pop(0))
-            i += 1
-    return frases
-
-
-def legenda_da_cena(c: dict, saida: Path) -> Path:
-    """Uma linha branca, parada, logo abaixo da animação. Só as palavras fortes levam a cor do canal."""
-    from .legenda import _limpar, _tempo, cor_ass
-    em_pe = c["h"] > c["w"]
-    y, tam = (round(c["h"] * .78), 120) if em_pe else (round(c["h"] * .92), 92)
-    limpa = lambda s: re.sub(r"[^\w]", "", s.lower())  # noqa: E731
-    fortes = {limpa(x) for x in c.get("fortes", [])}
-    cor = cor_ass(_mistura(c["cores"]["destaque"], "#FFFFFF", .22))  # mais clara que nas peças, pra ler no escuro
-    linhas = ["[Script Info]", "ScriptType: v4.00+", f"PlayResX: {c['w']}", f"PlayResY: {c['h']}", "WrapStyle: 2", "ScaledBorderAndShadow: yes", "",
-              "[V4+ Styles]",
-              "Format: Name, Fontname, Fontsize, PrimaryColour, OutlineColour, BackColour, Bold, BorderStyle, Outline, Shadow, Alignment, Encoding",
-              f"Style: Fala,Poppins Black,{tam},&H00FFFFFF,&H00080808,&H80000000,0,1,9,3,5,1",
-              "", "[Events]", "Format: Layer, Start, End, Style, Text"]
-    frases = frases_legenda(c["palavras"])
-    for i, g in enumerate(frases):
-        depois = frases[i + 1][0]["t"] if i + 1 < len(frases) else c["dur"]
-        fim = depois if depois - g[-1]["f"] < .5 else g[-1]["f"] + .3
-        partes = []
-        for w in g:
-            t = _limpar(w["p"], False)
-            t = t.rstrip(",.;:") if w is g[-1] else t
-            partes.append(f"{{\\c{cor}&}}{t}{{\\c&H00FFFFFF&}}" if limpa(w["p"]) in fortes else t)
-        linhas.append(f"Dialogue: 0,{_tempo(g[0]['t'])},{_tempo(fim)},Fala,{{\\pos({c['w'] // 2},{y})}}{' '.join(partes)}")
-    escrever_texto(saida, "\n".join(linhas) + "\n")
-    return saida
+def legenda_da_cena(pasta: Path, c: dict) -> Path:
+    from .legenda import cor_ass
+    linhas, ts, _ = legendas(pasta, c)
+    if c.get("fortes"):  # atalho: as palavras fortes ganham cor sem precisar marcar no arquivo
+        fortes = {frases._norma(x) for x in c["fortes"]}
+        linhas = [" ".join(f"*{p}*" if frases._norma(p) in fortes and "*" not in p else p for p in l.split()) for l in linhas]
+    return frases.ass(linhas, ts, c["w"], c["h"], cor_ass(_mistura(c["cores"]["destaque"], "#FFFFFF", .22)), pasta / "legenda.ass")
 
 
 def aviso_parado(r: dict) -> str:
     """A cena que fica parada cansa: diz onde, pro Claude pôr algum movimento ali."""
-    ps = r.get("parados") or []
-    return "" if not ps else ("\nATENÇÃO: nada se mexe em " + ", ".join(f"{a:.1f} a {b:.1f} s" for a, b in ps)
+    ps, n, dur = r.get("parados") or [], r.get("impactos") or 0, r.get("dur") or 0
+    muito = (f"\nATENÇÃO: {n} textos gigantes (B.impacto) em {dur:.0f} s é demais: deixe no máximo {max(1, round(dur / 8))}, os mais "
+             "importantes.") if dur and n > max(1, round(dur / 8)) else ""
+    return muito if not ps else muito + ("\nATENÇÃO: nada se mexe em " + ", ".join(f"{a:.1f} a {b:.1f} s" for a, b in ps)
                               + ". Ponha um movimento ligado à fala nesse trecho, ou traga as peças mais tarde.")
 
 
@@ -211,16 +165,27 @@ def _palavras_da_cena(palavras: list[dict], de: float, ate: float) -> list[dict]
             for w in palavras if de - .05 <= w["ini"] < ate]
 
 
+def fala_com_tempos(palavras: list[dict]) -> str:
+    """[4.20] dinheiro ... [9.10] dinheiro(2): o número é a vez, do jeito que o B.em conta."""
+    vezes: dict[str, int] = {}
+    partes = []
+    for w in palavras:
+        k = re.sub(r"[^a-z0-9à-ÿ]", "", w["p"].lower())
+        vezes[k] = vezes.get(k, 0) + 1
+        partes.append(f"[{w['t']:.2f}] {w['p']}" + (f"({vezes[k]})" if vezes[k] > 1 else ""))
+    return " ".join(partes)
+
+
 def _base(pasta: Path, c: dict) -> dict:
     desenho = pasta / "cena.js"
     if desenho.exists() and desenho.read_text(encoding="utf-8") != ESQUELETO:
         shutil.copyfile(desenho, pasta / "cena-anterior.js")  # refazer a cena não perde o desenho de antes
     pasta.mkdir(parents=True, exist_ok=True)
-    for velho in ("imagem.webm", "cena.mp4", "folha.jpg"):
+    for velho in ("imagem.webm", "imagem.mp4", "imagem.marca", "cena.mp4", "folha.jpg", "legenda.txt"):
         (pasta / velho).unlink(missing_ok=True)
     escrever_texto(desenho, ESQUELETO)
     _gravar(pasta, c)
-    fala = " ".join(f"[{w['t']:.2f}] {w['p']}" for w in c["palavras"])
+    fala = fala_com_tempos(c["palavras"])
     return {"pasta": str(pasta), "desenho": str(desenho), "dur": c["dur"], "w": c["w"], "h": c["h"], "fala": fala,
             "texto": f"Cena '{c['nome']}' criada: {c['dur']:.2f} s, {c['w']}x{c['h']}.\nDesenhe em: {desenho}\nFala: {fala}"}
 
@@ -262,7 +227,7 @@ def nova(p: Projeto, nome: str, de: float, ate: float, rosto: tuple[float, float
 
 
 def nova_so_voz(nome: str, voz: Path, canal: str | None, formato: str, cores: tuple[str, str, str] | None = None,
-                palavras: Path | None = None, permitir_download: bool = False, legenda: bool | None = None) -> dict:
+                palavras: Path | None = None, permitir_download: bool = False, legenda: bool | None = None, fps: int = 60) -> dict:
     """Vídeo só com a voz: o áudio inteiro vira uma animação, em pé (9:16) ou deitada (16:9)."""
     voz = Path(voz)
     if not voz.exists():
@@ -272,7 +237,7 @@ def nova_so_voz(nome: str, voz: Path, canal: str | None, formato: str, cores: tu
     rodar(["ffmpeg", "-v", "error", "-y", "-i", voz, "-vn", "-ac", "1", "-ar", sons.SR, pasta / "voz.wav"])
     dur = _dur(pasta / "voz.wav")
     if not 2 <= dur <= DUR_MAX_VOZ:
-        raise ErroBora(f"O áudio precisa ter de 2 a {DUR_MAX_VOZ:.0f} segundos (esse tem {dur:.1f} s). Divida em partes.")
+        raise ErroBora(f"O áudio precisa ter de 2 a {DUR_MAX_VOZ:.0f} segundos (esse tem {dur:.1f} s). Faça em dois vídeos.")
     if palavras:
         ws = json.loads(Path(palavras).read_text(encoding="utf-8"))
     else:
@@ -281,11 +246,56 @@ def nova_so_voz(nome: str, voz: Path, canal: str | None, formato: str, cores: tu
         ws = transcrever_fonte(pasta / "fala.wav", pasta / "palavras.json", permitir_download=permitir_download)
     w, h = (1080, 1920) if formato == "9:16" else (1920, 1080)
     cores = cores or (cores_do_canal(canal) if canal else ("#E5121D", "#FFFFFF", "#0D0D0E"))
-    q = int(dur * 60)
-    return _base(pasta, {"versao": 1, "nome": nome, "projeto": None, "de": 0.0, "dur": q / 60, "q_ini": 0, "q_fim": q,
-                         "w": w, "h": h, "fps": [60, 1], "video": False, "rosto": [.5, .4], "cores": tema(*cores),
+    q = int(dur * fps)
+    c = {"versao": 1, "nome": nome, "projeto": None, "de": 0.0, "dur": q / fps, "q_ini": 0, "q_fim": q,
+                         "w": w, "h": h, "fps": [fps, 1], "video": False, "rosto": [.5, .4], "cores": tema(*cores),
                          "palavras": _palavras_da_cena(ws, 0, dur), "aprovada": False,
-                         "legenda": formato == "9:16" if legenda is None else legenda})
+                         "legenda": True if legenda is None else legenda}
+    return _base(pasta, c) if c["dur"] <= PARTE_MAX else _base_em_partes(pasta, c)
+
+
+def dividir(palavras: list[dict], dur: float) -> list[float]:
+    """Onde cortar um áudio longo em partes: na maior pausa perto de PARTE_IDEAL, de preferência no fim de uma frase."""
+    cortes, ini = [], 0.0
+    while dur - ini > PARTE_MAX:
+        melhor = None
+        for a, b in zip(palavras, palavras[1:]):
+            meio = (a["f"] + b["t"]) / 2
+            if ini + 20 <= meio <= ini + PARTE_MAX - 8 and dur - meio >= 12:
+                nota = min(b["t"] - a["f"], 1.2) + (.8 if a["p"].rstrip()[-1:] in ".?!" else 0) - abs(meio - ini - PARTE_IDEAL) / 40
+                if melhor is None or nota > melhor[0]:
+                    melhor = (nota, meio)
+        ini = melhor[1] if melhor else ini + PARTE_IDEAL  # trecho sem nenhuma fala: corta no tempo
+        cortes.append(ini)
+    return cortes
+
+
+def _base_em_partes(pasta: Path, c: dict) -> dict:
+    antigas = pasta / "partes"
+    if antigas.exists():
+        shutil.rmtree(pasta / "partes-anteriores", ignore_errors=True)
+        antigas.rename(pasta / "partes-anteriores")  # refazer não perde o desenho de antes
+    for velho in ("imagem.webm", "imagem.mp4", "imagem.marca", "cena.mp4", "folha.jpg", "cena.js", "legenda.txt"):
+        (pasta / velho).unlink(missing_ok=True)
+    fps = c["fps"][0]
+    qs = [0, *(round(t * fps) for t in dividir(c["palavras"], c["dur"])), c["q_fim"]]
+    c["partes"] = [[a, b] for a, b in zip(qs, qs[1:])]
+    (pasta / "imagens").mkdir(exist_ok=True)
+    _gravar(pasta, c)
+    textos, total = [], len(c["partes"])
+    for n, (a, b) in enumerate(c["partes"], 1):
+        sub, de, dur = _pasta_parte(pasta, n), a / fps, (b - a) / fps
+        sub.mkdir(parents=True)
+        ws = [{"p": w["p"], "t": round(w["t"] - de, 3), "f": round(w["f"] - de, 3)} for w in c["palavras"] if de - .05 <= w["t"] < b / fps - .05]
+        parte = {k: v for k, v in c.items() if k != "partes"}
+        _gravar(sub, {**parte, "nome": f"{c['nome']} (parte {n})", "parte": n, "de_partes": total, "dur": dur, "q_ini": 0, "q_fim": b - a, "palavras": ws})
+        escrever_texto(sub / "cena.js", ESQUELETO)
+        rodar(["ffmpeg", "-v", "error", "-y", "-ss", f"{de:.6f}", "-t", f"{dur:.6f}", "-i", pasta / "voz.wav", sub / "voz.wav"])
+        textos.append(f"Parte {n} ({de:.1f} a {b / fps:.1f} s, dura {dur:.1f} s). Desenhe em: {sub / 'cena.js'}\nFala: "
+                      + fala_com_tempos(ws))
+    return {"pasta": str(pasta), "dur": c["dur"], "w": c["w"], "h": c["h"], "partes": total,
+            "texto": f"Vídeo '{c['nome']}' criado: {c['dur']:.1f} s, {c['w']}x{c['h']}, em {total} partes. Cada parte tem o próprio "
+                     "cena.js, e os tempos da fala começam do zero em cada uma.\n\n" + "\n\n".join(textos)}
 
 
 def _dur(arq: Path) -> float:
@@ -296,7 +306,22 @@ def _dur(arq: Path) -> float:
 
 def ensaiar(pasta: Path, c: dict) -> dict:
     """Roda o desenho sem navegador: pega palavra que não existe, peça errada e tempo torto, e anota os sons."""
-    r = rodar(["node", RAIZ / "ensaio.cjs", pasta / "cena.json", RAIZ / "bora.js", pasta / "cena.js"], checar=False)
+    if c.get("partes"):
+        juntos, fps = {"sons": [], "parados": [], "impactos": 0, "dur": c["dur"]}, c["fps"][0]
+        for n, (a, _) in enumerate(c["partes"], 1):
+            sub = _pasta_parte(pasta, n)
+            pc = _ler(sub)
+            pc["imagens"] = c["imagens"]
+            _gravar(sub, pc)
+            try:
+                d = ensaiar(sub, pc)
+            except ErroBora as e:
+                raise ErroBora(f"Parte {n}: {e}") from None
+            juntos["sons"] += [dict(s, t=s["t"] + a / fps) for s in d["sons"]]
+            juntos["impactos"] += d.get("impactos") or 0
+            juntos["parados"] += [[x + a / fps, y + a / fps] for x, y in d.get("parados") or []]
+        return juntos
+    r = rodar(["node", RAIZ / "ensaio.cjs", pasta / "cena.json", RAIZ / "bora.js", pasta / "cena.js", *_comum(pasta)], checar=False)
     try:
         d = json.loads(r.stdout.strip().splitlines()[-1])
     except (IndexError, ValueError):
@@ -314,13 +339,25 @@ def ensaiar(pasta: Path, c: dict) -> dict:
         if d["voltou"] > c["dur"] + .01:
             raise ErroBora(f"A pessoa só termina de voltar em {d['voltou']:.2f} s, depois do fim da cena ({c['dur']:.2f} s). "
                            "Chame o B.cresce antes.")
+    d["dur"] = c["dur"]
     return d
+
+
+def _onde_imagens(pasta: Path) -> Path:
+    """As partes de um vídeo longo usam a mesma pasta "imagens", a do vídeo."""
+    return (pasta.parent.parent if pasta.parent.name == "partes" else pasta) / "imagens"
+
+
+def _comum(pasta: Path) -> list[Path]:
+    """Desenho que se repete nas partes de um vídeo longo (os personagens da história): <vídeo>/comum.js, opcional."""
+    arq = pasta.parent.parent / "comum.js"
+    return [arq] if pasta.parent.name == "partes" and arq.exists() else []
 
 
 def imagens_da_cena(pasta: Path) -> dict[str, list[int]]:
     """{nome: [largura, altura]} dos PNG e JPG que a pessoa pôs na pasta "imagens" da cena."""
     achadas = {}
-    for arq in sorted((pasta / "imagens").glob("*")):
+    for arq in sorted((_onde_imagens(pasta)).glob("*")):
         if arq.suffix.lower() in (".png", ".jpg", ".jpeg"):
             r = rodar(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height", "-of", "csv=p=0:s=x", arq])
             achadas[arq.name] = [int(v) for v in r.stdout.strip().split("x")[:2]]
@@ -337,11 +374,11 @@ def compor(pasta: Path, c: dict, nome: str = "comp") -> Path:
     if c.get("imagens"):
         (comp / "assets" / "imagens").mkdir()
         for nome in c["imagens"]:
-            shutil.copyfile(pasta / "imagens" / nome, comp / "assets" / "imagens" / nome)
+            shutil.copyfile(_onde_imagens(pasta) / nome, comp / "assets" / "imagens" / nome)
     w, h, dur, cor = c["w"], c["h"], c["dur"], c["cores"]
     maior = round(max(w, h) * .68)
     variaveis = "".join(f"--{k}:{v};" for k, v in cor.items())
-    dados = json.dumps({k: c[k] for k in ("w", "h", "dur", "video", "rosto", "palavras", "imagens")}, ensure_ascii=False).replace("<", "\\u003c")
+    dados = json.dumps({k: c[k] for k in ("w", "h", "dur", "video", "rosto", "palavras", "imagens", "parte", "de_partes") if k in c}, ensure_ascii=False).replace("<", "\\u003c")
     eu = (f'<div id="eu" style="width:{w}px;height:{h}px"><video id="v" src="assets/eu.mp4" muted playsinline data-start="0" '
           f'data-duration="{dur}" data-track-index="0"></video></div>') if c["video"] else ""
     html = f"""<!doctype html><html lang="pt-BR"><head><meta charset="UTF-8"><link rel="icon" href="data:,"><style>
@@ -352,9 +389,10 @@ html,body,#root{{width:{w}px;height:{h}px}}
 #l1{{width:{maior}px;height:{maior}px;left:{-round(w * .25)}px;top:{-round(h * .28)}px;background:radial-gradient(circle,{cor['luz1']},{cor['destaque']}00 68%)}}
 #l2{{width:{maior}px;height:{maior}px;left:{round(w * .28)}px;top:{round(h * .5)}px;background:radial-gradient(circle,{cor['luz2']},{cor['segunda']}00 68%)}}
 </style></head><body><div id="root" data-composition-id="cena" data-start="0" data-width="{w}" data-height="{h}" data-duration="{dur}" data-fps="{c['fps'][0]}/{c['fps'][1]}">
-<div id="l1" class="luz"></div><div id="l2" class="luz"></div><div id="pts"></div><div id="palco" class="g"></div>{eu}<div id="frente" class="g" style="z-index:60"></div></div>
+<div id="l1" class="luz"></div><div id="l2" class="luz"></div><div id="pts"></div><div id="palco" class="g"></div>{eu}<div id="frente" class="g" style="z-index:60"></div><div id="fixo" class="g" style="z-index:55"></div></div>
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script><script>
 {(RAIZ / 'bora.js').read_text(encoding='utf-8')}
+{''.join(a.read_text(encoding='utf-8') for a in _comum(pasta))}
 {(pasta / 'cena.js').read_text(encoding='utf-8')}
 var C={dados};C.Leitor=DOMParser;var tl=gsap.timeline({{paused:true}});desenhar(criarBora(C,gsap,tl,document),C.w,C.h);
 window.__timelines=window.__timelines||{{}};window.__timelines["cena"]=tl;
@@ -383,21 +421,19 @@ def folha(pasta: Path, c: dict, tempos: list[float] | None = None) -> Path:
 def olhar(pasta: Path, tempos: list[float] | None = None) -> tuple[Path, str]:
     """Folha de quadros direto do navegador, em segundos, sem gerar o vídeo: é pra acertar posição antes do montar."""
     c = _ler(pasta)
+    if c.get("partes"):
+        raise ErroBora(f"Esse vídeo tem {len(c['partes'])} partes. Diga qual quer olhar: --parte 1.")
     c["imagens"] = imagens_da_cena(pasta)
     _gravar(pasta, c)
     ensaio = ensaiar(pasta, c)
-    loc = hyperframes.localizar()
-    if not loc["ok"]:
-        raise ErroBora("Pra olhar a cena precisa do Node, do HyperFrames e do Edge ou Chrome. Rode o comando 'conferir'.")
+    f = gerador.ferramentas()
     ts = [min(max(0.0, t), c["dur"] - .02) for t in (tempos or [c["dur"] * (i + .5) / 20 for i in range(20)])]
     deitada = c["w"] > c["h"]
     comp, quadros = compor(pasta, c, "comp-olhar"), pasta / "olhar"
     shutil.rmtree(quadros, ignore_errors=True)
     quadros.mkdir()
-    mods = hyperframes.pasta_hf() / "node_modules"
-    gsap = mods / "hyperframes" / "dist" / "vendor" / "npm" / "gsap@3.14.2" / "dist" / "gsap.min.js"
     try:
-        r = rodar(["node", RAIZ / "olhar.cjs", mods / "puppeteer-core", loc["navegador"], gsap, comp, quadros,
+        r = rodar(["node", RAIZ / "olhar.cjs", f["pptr"], f["nav"], f["gsap"], comp, quadros,
                    ",".join(f"{t:.3f}" for t in ts), c["w"], c["h"], .3], checar=False)
         if r.returncode:
             raise ErroBora(f"Não consegui abrir a cena no navegador: {(r.stderr or '').strip()[-400:]}")
@@ -412,10 +448,20 @@ def olhar(pasta: Path, tempos: list[float] | None = None) -> tuple[Path, str]:
 
 
 def _gerar_imagem(pasta: Path, c: dict) -> None:
+    if c.get("partes"):
+        total = len(c["partes"])
+        for n in range(1, total + 1):
+            print(f"Parte {n} de {total}", file=sys.stderr, flush=True)
+            _gerar_imagem(_pasta_parte(pasta, n), _ler(_pasta_parte(pasta, n)))
+        lista, parcial = pasta / "lista.txt", pasta / "imagem.parcial.mp4"
+        lista.write_text("".join(f"file 'partes/{n:02d}/imagem.mp4'\n" for n in range(1, total + 1)), encoding="utf-8")
+        rodar(["ffmpeg", "-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", lista, "-c", "copy", parcial])
+        trocar(parcial, pasta / "imagem.mp4")
+        lista.unlink(missing_ok=True)
+        return
     comp = compor(pasta, c)
-    minutos = max(1, round(c["dur"] * SEGUNDOS_RENDER_POR_SEGUNDO / 60))
-    print(f"Gerando a cena de {c['dur']:.1f} s (uns {minutos} minutos)...", file=sys.stderr, flush=True)
-    hyperframes.renderizar_clipe(comp, pasta / "imagem.webm", Fraction(*c["fps"]))
+    gerador.gerar(comp, pasta / "imagem.mp4", c["w"], c["h"], Fraction(*c["fps"]), c["q_fim"] - c["q_ini"], com_pessoa=c["video"])
+    (pasta / "imagem.webm").unlink(missing_ok=True)
     shutil.rmtree(comp, ignore_errors=True)
 
 
@@ -433,7 +479,7 @@ def montar(pasta: Path, musica: Path | None = None, *, legenda: bool | None = No
     r = ensaiar(pasta, c)
     if musica and not Path(musica).exists():
         raise ErroBora(f"Não achei a música: {musica}")
-    if reusar and not (pasta / "imagem.webm").exists():
+    if reusar and not imagem_da_cena(pasta).exists():
         raise ErroBora("A cena ainda não foi gerada. Rode o cena montar sem o --reusar.")
     if not reusar:
         _gerar_imagem(pasta, c)
@@ -441,7 +487,7 @@ def montar(pasta: Path, musica: Path | None = None, *, legenda: bool | None = No
     sons.faixa(r["sons"], n, pasta / "sons.wav")
     lufs_voz, _ = medir_lufs(pasta / "voz.wav")
     ganho = max(-20.0, min(24.0, sons.REFERENCIA_LUFS - lufs_voz))
-    entradas = ["-i", pasta / "imagem.webm", "-i", pasta / "voz.wav", "-i", pasta / "sons.wav"]
+    entradas = ["-i", imagem_da_cena(pasta), "-i", pasta / "voz.wav", "-i", pasta / "sons.wav"]
     st = "aformat=channel_layouts=stereo"
     f = f"[1:a]volume={ganho:.2f}dB,alimiter=limit=0.8:level=0,{st},asplit[v][k];[2:a]{st}[s];"
     if musica:
@@ -455,12 +501,12 @@ def montar(pasta: Path, musica: Path | None = None, *, legenda: bool | None = No
     f += f":normalize=0,alimiter=limit=0.8:level=0,apad=whole_len={n},atrim=end_sample={n}[a]"
     leg = not c["video"] and c.get("legenda")
     if leg:
-        ass = legenda_da_cena(c, pasta / "legenda.ass")
+        ass = legenda_da_cena(pasta, c)
         f += f";[0:v]subtitles={escapar_caminho_filtro(ass)}:fontsdir={escapar_caminho_filtro(RAIZ / 'fontes')}[v0]"
     parcial = pasta / "cena.parcial.mp4"
     rodar(["ffmpeg", "-v", "error", "-y", *entradas, "-filter_complex", f, "-map", "[v0]" if leg else "0:v", "-map", "[a]", "-t", c["dur"],
            "-r", f"{c['fps'][0]}/{c['fps'][1]}", "-c:v", "libx264", "-preset", "medium", "-crf", "18", "-pix_fmt", "yuv420p",
-           "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", parcial])
+           "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", parcial])
     trocar(parcial, pasta / "cena.mp4")
     c["sons"] = r["sons"]
     c["aprovada"] = False  # desenho novo pede aprovação nova
@@ -474,6 +520,17 @@ def montar(pasta: Path, musica: Path | None = None, *, legenda: bool | None = No
 
 def _proj(args) -> Projeto | None:
     return carregar(pasta_projeto(args.projeto)) if args.projeto else None
+
+
+def _alvo(p: Projeto | None, args) -> Path:
+    """A pasta da cena, ou a de uma parte dela (--parte)."""
+    pasta = pasta_cena(p, args.nome)
+    if not args.parte:
+        return pasta
+    total = len(_ler(pasta).get("partes") or [])
+    if not 1 <= args.parte <= total:
+        raise ErroBora(f"Esse vídeo tem {total} partes." if total else "Esse vídeo não tem partes: tire o --parte.")
+    return _pasta_parte(pasta, args.parte)
 
 
 def _tres_cores(args) -> tuple[str, str, str] | None:
@@ -498,7 +555,7 @@ def _cmd_nova(args):
     elif args.voz:
         r = nova_so_voz(args.nome, Path(args.voz), args.canal, args.formato, _tres_cores(args),
                         Path(args.palavras) if args.palavras else None, args.permitir_download,
-                        None if args.legenda is None else args.legenda == "sim")
+                        None if args.legenda is None else args.legenda == "sim", int(args.fps))
     else:
         raise ErroBora("Diga de onde vem a cena: --projeto \"<nome>\" (vídeo com a pessoa) ou --voz \"<áudio>\" (só a voz).")
     return r if args.json else r["texto"]
@@ -510,14 +567,14 @@ def _cmd_montar(args):
         raise ErroBora("No projeto com a pessoa, a música vem do comando 'som'. O --musica é só pra vídeo de voz.")
     if p and (args.legenda or args.fortes):
         raise ErroBora("Dentro da cena com a pessoa não tem legenda. O --legenda e o --fortes são só pra vídeo de voz.")
-    r = montar(pasta_cena(p, args.nome), Path(args.musica) if args.musica else None,
+    r = montar(_alvo(p, args), Path(args.musica) if args.musica else None,
                legenda=None if args.legenda is None else args.legenda == "sim",
                fortes=args.fortes.split(",") if args.fortes else None, reusar=args.reusar)
     return r if args.json else r["texto"]
 
 
 def _cmd_folha(args):
-    pasta = pasta_cena(_proj(args), args.nome)
+    pasta = _alvo(_proj(args), args)
     c = _ler(pasta)
     if not (pasta / "cena.mp4").exists():
         raise ErroBora("A cena ainda não foi gerada. Rode: cena montar.")
@@ -525,8 +582,20 @@ def _cmd_folha(args):
 
 
 def _cmd_olhar(args):
-    f, aviso = olhar(pasta_cena(_proj(args), args.nome), [float(x) for x in args.tempos.split(",")] if args.tempos else None)
+    f, aviso = olhar(_alvo(_proj(args), args), [float(x) for x in args.tempos.split(",")] if args.tempos else None)
     return f"{f}\nOs quadros vão da esquerda pra direita, na ordem dos tempos. A legenda não aparece aqui.{aviso}"
+
+
+def _cmd_legenda(args):
+    if args.projeto:
+        raise ErroBora("A legenda de frase é do vídeo só de voz. No vídeo gravado, use o comando 'legendar'.")
+    pasta = pasta_cena(None, args.nome)
+    c = _ler(pasta)
+    nova_ = not (pasta / "legenda.txt").exists()
+    linhas, ts, av = legendas(pasta, c)
+    corpo = "\n".join(f"{n:3d} [{a:6.2f} a {b:6.2f}] {l}" for n, (l, (a, b)) in enumerate(zip(linhas, ts), 1))
+    return (f"{pasta / 'legenda.txt'}" + (" (rascunho: reescreva frase por frase e rode de novo)" if nova_ else "") + f"\n{corpo}\n"
+            + ("ARRUME:\n  " + "\n  ".join(av) if av else "Legenda certa: tudo cabe, dá tempo de ler e cobre a fala inteira."))
 
 
 def _cmd_quadro(args):
@@ -548,7 +617,7 @@ def _marcar(args, sim: bool):
         raise ErroBora("Vídeo só de voz não precisa disso: o arquivo pronto é o cena.mp4.")
     pasta = pasta_cena(p, args.nome)
     c = _ler(pasta)
-    if sim and not (pasta / "imagem.webm").exists():
+    if sim and not imagem_da_cena(pasta).exists():
         raise ErroBora("A cena ainda não foi gerada. Rode: cena montar.")
     c["aprovada"] = sim
     _gravar(pasta, c)
@@ -579,6 +648,8 @@ def registrar(sub) -> None:
         a.add_argument("--projeto", help="projeto do vídeo (sem ele, é um vídeo só de voz)")
         if nome not in ("listar", "quadro"):
             a.add_argument("--nome", required=True, help="nome da cena")
+        if nome in ("montar", "olhar", "folha"):
+            a.add_argument("--parte", type=int, help="só uma parte, num vídeo longo de voz")
         a.set_defaults(funcao=func)
         return a
 
@@ -592,13 +663,15 @@ def registrar(sub) -> None:
     a.add_argument("--formato", choices=("9:16", "16:9"), default="9:16", help="em pé ou deitado (vídeo só de voz)")
     for k in ("destaque", "segunda", "fundo"):
         a.add_argument(f"--{k}", help=f"cor ({k}) no formato #RRGGBB, no vídeo só de voz")
-    a.add_argument("--legenda", choices=("sim", "nao"), help="legenda no vídeo só de voz (em pé já vem ligada)")
+    a.add_argument("--legenda", choices=("sim", "nao"), help="legenda no vídeo só de voz (já vem ligada)")
+    a.add_argument("--fps", choices=("30", "60"), default="60", help="quadros por segundo do vídeo só de voz (30 gera na metade do tempo)")
     a.add_argument("--permitir-download", action="store_true", help="pode baixar o modelo de transcrição")
     a = novo("montar", "confere o desenho, gera a cena e a folha de quadros", _cmd_montar)
     a.add_argument("--musica", help="música de fundo (só pra vídeo de voz)")
     a.add_argument("--legenda", choices=("sim", "nao"), help="liga ou desliga a legenda (só pra vídeo de voz)")
     a.add_argument("--fortes", help="palavras da legenda que saem na cor do canal, separadas por vírgula")
     a.add_argument("--reusar", action="store_true", help="aproveita a imagem já gerada e refaz só legenda, música e som")
+    novo("legenda", "escreve o rascunho da legenda e confere tempo, tamanho e quebra", _cmd_legenda)
     a = novo("quadro", "tira um quadro com régua, pra achar o --rosto", _cmd_quadro)
     a.add_argument("--em", type=float, required=True, help="tempo no vídeo cortado (s)")
     a = novo("olhar", "quadros da cena em segundos, sem gerar o vídeo", _cmd_olhar)

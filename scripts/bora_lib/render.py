@@ -380,8 +380,9 @@ def renderizar(p: Projeto, *, previa: bool = False) -> Path:
     if previa:
         cmd += ["-t", str(PREVIA_S)]
     cmd += ["-i", audio]
+    from .cenas import imagem_da_cena
     for c in lista_cenas:
-        cmd += ["-i", c["pasta"] / "imagem.webm"]
+        cmd += ["-i", imagem_da_cena(c["pasta"])]
     cmd += [*args_script_filtro(arq_filtro), "-map", "[vout]", "-map", f"{len(grupos)}:a:0",
             "-c:v", "libx264", "-preset", preset, "-crf", crf, "-pix_fmt", "yuv420p",
             "-r", f"{info['fps_num']}/{info['fps_den']}",

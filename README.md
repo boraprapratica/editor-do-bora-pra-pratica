@@ -24,10 +24,12 @@ Nesta versão, o modo **vídeo gravado** (você falando pra câmera ou gravaçã
 - dá zoom nos cortes, põe a música baixinha por baixo da voz e deixa o volume no padrão do YouTube;
 - revisa o vídeo final sozinho e mostra quadros pra você escolher a thumb.
 
-No modo **só a sua voz**, um áudio de até 90 segundos vira um vídeo de animação com legenda, em pé (Shorts) ou
+No modo **só a sua voz**, um áudio de até 15 minutos vira um vídeo de animação com legenda, em pé (Shorts) ou
 deitado, sem você aparecer.
 
-Em breve: Shorts cortados de um vídeo longo e história com imagens.
+No modo **história com imagens**, a sua narração vira um documentário com fotos que andam devagar na tela.
+
+Em breve: Shorts cortados de um vídeo longo.
 
 ## O que você precisa
 
@@ -81,6 +83,21 @@ Move-Item (Join-Path $tmp "bora-main") "$env:USERPROFILE\.claude\skills\bora"
 ```
 
 Se a pasta `bora` já existir lá, é uma atualização: use `/bora atualizar`.
+
+### No ChatGPT (Codex) ou no Antigravity
+
+O bora foi feito e testado no Claude Code. Como ele usa o formato aberto de skills (`SKILL.md`), o Codex, da OpenAI, e o
+Antigravity, do Google, também conseguem ler. **Ainda em teste nesses dois.** Precisa ser o programa instalado no computador:
+no site do ChatGPT não funciona, porque ele não mexe nos seus arquivos.
+
+1. Crie a pasta `C:\bora` e abra ela no programa.
+2. Cole esta frase e envie:
+
+   ```
+   Baixe https://github.com/boraprapratica/bora na pasta C:\bora\.agents\skills\bora e leia o SKILL.md. É uma skill de edição de vídeo.
+   ```
+
+3. Abra uma conversa nova na mesma pasta e escreva `$bora` (Codex) ou "use a skill bora" (Antigravity).
 
 ## Primeiros passos
 

@@ -7,7 +7,7 @@ from fractions import Fraction
 
 import pytest
 
-from bora_lib import cenas, hyperframes, render, sons
+from bora_lib import cenas, frases, hyperframes, render, sons
 from bora_lib.caminhos import ErroBora
 
 precisa_node = pytest.mark.skipif(not shutil.which("node"), reason="sem Node")
@@ -122,15 +122,30 @@ def test_filtro_poe_a_cena_entre_o_zoom_e_a_legenda(tmp_path):
     assert "overlay" not in sem and "[junto]ZOOM," in sem
 
 
-def test_legenda_da_voz_quebra_curto_e_pinta_so_as_fortes(tmp_path):
-    ps = [{"p": p, "t": i * .3, "f": i * .3 + .25} for i, p in enumerate("Você tem vários vídeos da hora, porque é novo.".split())]
-    frases = [" ".join(w["p"] for w in g) for g in cenas.frases_legenda(ps)]
-    assert frases == ["Você tem vários", "vídeos da hora,", "porque é novo."]
-    c = {"w": 1080, "h": 1920, "dur": 4.0, "palavras": ps, "fortes": ["novo"], "cores": cenas.tema("#E5121D", "#FFFFFF", "#0D0D0E")}
-    ass = cenas.legenda_da_cena(c, tmp_path / "l.ass").read_text(encoding="utf-8")
-    falas = [x for x in ass.splitlines() if x.startswith("Dialogue")]
-    assert len(falas) == 3 and "0:00:00.00,0:00:00.90" in falas[0] and "\\pos(540,1498)" in falas[0]
-    assert "{\\c&" in falas[2] and "}novo{" in falas[2] and "{\\c" not in falas[0] and "hora," not in falas[1]
+def _fala(texto, passo=.3):
+    return [{"p": p, "t": round(i * passo, 3), "f": round(i * passo + passo - .05, 3)} for i, p in enumerate(texto.split())]
+
+
+def test_legenda_segue_a_fala_mesmo_corrigida():
+    ps = _fala("ele tira umas metrica dessas quinhentas pessoas né e aí vê quem deu laique no vídeo")
+    linhas = ["Ele tira umas *métricas* dessas 500 pessoas", "e vê quem deu *like* no vídeo."]
+    ts = frases.tempos(linhas, ps, 6.0)
+    assert ts[0][0] == 0 and ts[1][0] == pytest.approx(8 * .3 - .04, abs=.01) and ts[0][1] == ts[1][0]
+    assert frases.avisos(linhas, ts, ps, False) == []
+    with pytest.raises(ErroBora, match="Não achei na fala"):
+        frases.tempos([], ps, 6.0) or frases.tempos(["nada disso"], [], 6.0)
+
+
+def test_legenda_e_sempre_uma_linha_e_avisa_o_que_esta_ruim(tmp_path):
+    ps = _fala("um dois três quatro cinco seis sete oito nove dez onze doze treze catorze quinze dezesseis dezessete dezoito dezenove")
+    assert all(len(frases.limpa(l)) <= 54 for l in frases.rascunho(ps, False)) and all(len(l) <= 26 for l in frases.rascunho(ps, True))
+    ruim = ["um dois três quatro cinco seis sete oito nove dez onze doze treze catorze", "quinze"]
+    av = frases.avisos(ruim, frases.tempos(ruim, ps, 5.7), ps, False)
+    assert any("comprida demais" in a for a in av)
+    c = {"w": 1080, "h": 1920, "dur": 5.7, "palavras": ps, "fortes": ["dois"], "cores": cenas.tema("#E5121D", "#FFFFFF", "#0D0D0E")}
+    (tmp_path / "legenda.txt").write_text("# nota\num dois três\nquatro *cinco* seis\n", encoding="utf-8")
+    falas = [x for x in cenas.legenda_da_cena(tmp_path, c).read_text(encoding="utf-8").splitlines() if ",Fala," in x and x.startswith("Dialogue")]
+    assert len(falas) == 2 and "\\N" not in "".join(falas) and "}dois{" in falas[0] and "}cinco{" in falas[1]
 
 
 @pytest.mark.lento
@@ -155,3 +170,88 @@ def test_ensaio_acusa_trecho_parado(tmp_path):
     r = _ensaio(tmp_path, 'var m = B.moeda(100, 100); B.surge(m, 0.2); B.flutua(m, 0.7, 3); B.pulsa(m, B.dur - 0.5);')
     assert len(r["parados"]) == 1 and r["parados"][0][0] < 1 and "nada se mexe" in cenas.aviso_parado(r)
     assert cenas.aviso_parado({"parados": []}) == ""
+
+
+def test_audio_longo_divide_nas_pausas_e_no_fim_da_frase():
+    ps, t = [], 0.0
+    for k in range(400):  # 200 s de fala: frase termina a cada 20 palavras, com pausa de 0,5 s
+        fim = k % 20 == 19
+        ps.append({"p": "fim." if fim else "fala", "t": round(t, 3), "f": round(t + .4, 3)})
+        t += .9 if fim else .45
+    cortes = cenas.dividir(ps, t)
+    partes = [b - a for a, b in zip([0, *cortes], [*cortes, t])]
+    assert all(12 <= d <= cenas.PARTE_MAX for d in partes) and sum(partes) == pytest.approx(t)
+    for c in cortes:  # nunca no meio de palavra, sempre depois de um ponto
+        antes = [w for w in ps if w["f"] <= c][-1]
+        assert antes["p"] == "fim." and not any(w["t"] < c < w["f"] for w in ps)
+    assert cenas.dividir(ps[:50], 25.0) == []
+    assert all(d <= cenas.PARTE_MAX for d in [cenas.dividir([], 200.0)[0]])
+
+
+def _longo(tmp_path, bora_home_tmp, dur=90):
+    voz = tmp_path / "v.wav"
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", f"sine=300:duration={dur}", str(voz)], check=True)
+    ws = tmp_path / "p.json"
+    ws.write_text(json.dumps([{"palavra": f"p{k}.", "ini": k, "fim": k + .5} for k in range(dur)]), encoding="utf-8")
+    return cenas.nova_so_voz("Longo", voz, None, "16:9", palavras=ws, fps=30), cenas.pasta_cena(None, "Longo")
+
+
+@precisa_node
+def test_video_longo_em_partes_soma_os_sons_no_tempo_certo(tmp_path, bora_home_tmp):
+    r, pasta = _longo(tmp_path, bora_home_tmp)
+    c = cenas._ler(pasta)
+    assert r["partes"] == len(c["partes"]) == 2 and c["partes"][0][1] == c["partes"][1][0] and c["partes"][-1][1] == c["q_fim"]
+    ini2 = c["partes"][1][0] / 30
+    p2 = cenas._ler(pasta / "partes" / "02")
+    assert p2["parte"] == 2 and p2["de_partes"] == 2 and 0 <= p2["palavras"][0]["t"] < 1
+    palavra = p2["palavras"][3]
+    c["imagens"] = {}
+    with pytest.raises(ErroBora, match="Parte 1"):
+        cenas.ensaiar(pasta, c)
+    for n in (1, 2):
+        ps = cenas._ler(pasta / "partes" / f"{n:02d}")["palavras"]
+        (pasta / "partes" / f"{n:02d}" / "cena.js").write_text(
+            f'function desenhar(B, W, H) {{ B.surge(B.moeda(900, 500), B.em("{ps[3]["p"]}")); }}', encoding="utf-8")
+    d = cenas.ensaiar(pasta, c)
+    assert d["sons"][-1]["t"] == pytest.approx(ini2 + palavra["t"], abs=.01)
+    cenas.nova_so_voz("Longo", tmp_path / "v.wav", None, "16:9", palavras=tmp_path / "p.json")
+    assert (pasta / "partes-anteriores" / "02" / "cena.js").exists()
+
+
+@pytest.mark.lento
+@pytest.mark.skipif(not hyperframes.localizar()["ok"], reason="sem HyperFrames")
+def test_gerador_da_os_quadros_certos_e_nao_refaz(tmp_path):
+    from bora_lib import gerador
+    c = {**BASE, "dur": 5.0, "q_ini": 0, "q_fim": 300, "w": 640, "h": 360, "imagens": {}, "cores": cenas.tema("#E5121D", "#FFFFFF", "#0D0D0E")}
+    (tmp_path / "cena.js").write_text("function desenhar(B, W, H) { B.move(B.moeda(60, 180, 60), 580, 180, 0, 5); }", encoding="utf-8")
+    sai = tmp_path / "imagem.mp4"
+    gerador.gerar(cenas.compor(tmp_path, c), sai, 640, 360, Fraction(60), 300)
+    n = subprocess.run(["ffprobe", "-v", "error", "-count_packets", "-show_entries", "stream=nb_read_packets", "-of", "csv=p=0", str(sai)], capture_output=True, text=True).stdout
+    assert int(n) == 300 and not (tmp_path / "imagem-pedacos").exists()
+    antes = sai.stat().st_mtime_ns
+    gerador.gerar(cenas.compor(tmp_path, c), sai, 640, 360, Fraction(60), 300)
+    assert sai.stat().st_mtime_ns == antes
+
+
+@precisa_node
+def test_em_separa_e_de_e_com_acento(tmp_path):
+    ps = [{"p": p, "t": float(i), "f": i + .5} for i, p in enumerate(["é", "e", "Não,", "é", "e"])]
+    r = _ensaio(tmp_path, 'B.som("pop", B.em("e")); B.som("pop", B.em("e", 2)); B.som("pop", B.em("é", 2)); B.som("pop", B.em("nao")); B.surge(B.moeda(1, 1), 1);', palavras=ps)
+    assert [s["t"] for s in r["sons"]][:4] == [1, 4, 3, 2]
+    assert cenas.fala_com_tempos(ps).endswith("[3.00] é(2) [4.00] e(2)")
+
+
+@precisa_node
+def test_fotos_da_historia(tmp_path):
+    im = {"a.jpg": [1600, 900], "b.jpg": [600, 900]}
+    _ensaio(tmp_path, 'B.filme(); B.foto("a.jpg", 0, 4, { mov: "sai", antiga: true }); B.foto("b.jpg", 4, 8, { quadro: true, giro: 2 }); B.lugar("Paris, 1906", 1, 3);', imagens=im)
+    for corpo, erro in (('B.foto("x.jpg", 0, 2);', "não achei a imagem"), ('B.foto("a.jpg", 3, 3);', "precisa de um fim"), ('B.foto("a.jpg", 0, 2, { mov: "gira" });', "movimento da foto")):
+        with pytest.raises(ErroBora, match=erro):
+            _ensaio(tmp_path, corpo, imagens=im)
+
+
+@precisa_node
+def test_avisa_quando_tem_texto_gigante_demais(tmp_path):
+    r = _ensaio(tmp_path, 'for (var i = 0; i < 4; i++) B.impacto("OI", 0.5 + i * 1.8);')
+    assert r["impactos"] == 4 and "textos gigantes" in cenas.aviso_parado(r)
+    assert "textos gigantes" not in cenas.aviso_parado(_ensaio(tmp_path, 'B.impacto("OI", 1);'))

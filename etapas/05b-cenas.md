@@ -45,10 +45,34 @@ Só com a voz:
 ```
 
 - `--canal "<canal>"` usa as cores do canal no lugar das três cores.
-- Até 90 segundos por áudio.
+- Até 15 minutos por áudio. Com mais de 75 segundos, o vídeo já nasce **dividido em partes** (veja abaixo).
+- Sai em 60 quadros por segundo. Num PC fraco, ou num vídeo longo com pressa, ofereça `--fps 30`: gera na metade do tempo.
 
 O comando mostra a fala, com o tempo antes de cada palavra (`[4.20] dinheiro` = "dinheiro" começa aos 4,20 s da cena),
 e diz onde está o `cena.js`.
+
+### Áudio longo: em partes
+
+O comando corta nas pausas da fala, em partes de uns 45 segundos, e mostra a fala e o `cena.js` de cada uma
+(`partes/01/cena.js`, `partes/02/cena.js`...). Como trabalhar:
+
+1. Leia a fala **inteira** e escreva a história do vídeo em poucas linhas: o que cada parte mostra e o que se repete nelas
+   (o mesmo personagem, o mesmo cartão). Mostre pra pessoa antes de desenhar.
+2. Desenhe uma parte por vez. Em cada uma, os tempos começam do **zero** e `B.em("palavra")` só enxerga a fala dela.
+3. Olhe cada parte com `cena olhar --nome "<nome>" --parte 2`. A troca de uma parte pra outra é sozinha: o desenho sobe e o
+   próximo entra por baixo. Deixe uns 0,4 s sem nada importante no começo e no fim de cada parte, e alguma peça já na tela
+   no tempo 0.
+4. Dentro da parte, troque de cenário a cada ideia com `B.troca`, como num vídeo curto. Varie: se a parte 1 foi de cartões, a
+   2 pode ser um caminho, um gráfico, um palco cheio de gente.
+5. O que fica parado o vídeo todo (título, logo) vai em `{ em: B.fixo }`, igual em todas as partes.
+6. Mostre a parte 1 gerada (`cena montar --nome "<nome>" --parte 1`) e só depois do ok faça as outras.
+7. `cena montar --nome "<nome>"` gera o que falta e junta tudo com a voz, os sons, a música e a legenda. Parte que não mudou
+   não é feita de novo, e se o PC desligar no meio, é só rodar outra vez que ele continua.
+
+Personagem ou cenário que se repete: escreva a função uma vez em `comum.js`, na pasta do vídeo (ao lado de `partes`), e chame
+em todas as partes.
+
+As imagens da pessoa ficam na pasta `imagens` do vídeo, e todas as partes usam a mesma.
 
 ## 3. Pense na história antes de escrever
 
@@ -61,7 +85,10 @@ Escreva pra você mesmo, em 3 a 6 linhas: "quando ela fala X, acontece Y". Regra
    menos 400 px (deitada) ou 350 px (em pé). Cartão é do tamanho do que vai dentro, nunca uma caixa grande e vazia. As
    peças ficam alinhadas entre si, com uns 40 a 60 px de respiro, e centralizadas na altura da tela.
 4. **Nunca fica parado.** A cada 1 a 2 segundos alguma coisa muda. O fundo já se mexe sozinho.
-5. **Uma ênfase só por cena, ou nenhuma.** `B.enfase` põe uma palavra forte batendo na tela com som. É um detalhe.
+5. **Texto grande de impacto.** Com a pessoa na tela, uma ênfase por cena no máximo (`B.enfase`): é um detalhe. Só com a voz,
+   `B.impacto("437 MIL", t)` joga a palavra gigante no meio e some em 1 segundo. **Um a cada 8 a 12 segundos, nunca mais que
+   isso**: demais cansa, vira um monte de batida e esconde a animação. Escolha só o que a pessoa precisa guardar: número, nome de quem aparece na história, a virada, a conclusão. De 1 a 3 palavras, as que foram
+   ditas, alternando a cor.
 6. **Só o que foi dito.** Não invente número, resultado, views nem nome. Gráfico vai sem números.
 7. **Nada de rosto, nome ou @ de outra pessoa, nem logotipo de marca.** Use personagens e ícones.
 8. **Sem som na troca de cena.** Som é de coisa batendo, surgindo ou caindo, e as peças já trazem o delas.
@@ -109,6 +136,10 @@ com a ideia e só troque o conteúdo. Tudo fica centrado em y = 540, a altura da
 | Antes e depois, isso ou aquilo | cartões em (330, 540, 500, 600) e (900, 540, 500, 600) |
 | Três passos | cartões em (225, 540, 340, 420), (620, 540, 340, 420) e (1015, 540, 340, 420), com fios entre eles |
 
+**Deitada, só com a voz (tela cheia):** vale de x = 100 a x = 1820. Quatro jeitos que funcionam: um herói grande no meio com
+coisas chegando dos dois lados; personagem em x = 400 e o que acontece com ele em x = 1250; chão em y = 880 com gente e
+objetos em cima; plateia embaixo e um telão em (960, 330). Mude de jeito a cada cenário.
+
 Dentro de um cartão com título, use da altura 110 até 40 antes do fim, e **preencha**: 6 moedas em 2 fileiras de 3, com
 larg 150, enchem um cartão de 640; um ícone sozinho vai com 45% da largura do cartão, no meio. Se duas coisas dividem o
 cartão em momentos diferentes (moedas, depois um gráfico), a primeira sai antes de a outra entrar, e cada uma usa o
@@ -145,6 +176,11 @@ Todas aceitam no fim um `{ em: grupo }`. As cores são `"destaque"`, `"segunda"`
 | Vídeo (retângulo com play) | `B.video(x, y, larg, { cor: "cinza" })`; com `pe: true` fica em pé, como um Short |
 | Personagem (tevezinha com rosto) | `B.personagem(x, y, larg, { cor, velho: true })`, `B.humor(p, "triste", t)` (só no que não é velho) |
 | Segurança de óculos | `B.seguranca(x, y, larg)` |
+| Outro personagem | `B.amigo(x, y, larg, { tipo: "bone" })` (redondo, de boné) ou `"fone"` (comprido, de fone); o `B.humor` funciona neles |
+| Robô da plataforma | `var r = B.robo(x, y, larg, { nome: "YOUTUBE" })`, e `r.roda(t, dur)` gira as engrenagens do peito |
+| Engrenagem | `B.engrenagem(x, y, larg, { cor })` |
+| Chão | `B.chao(y)` (y é a altura do piso) |
+| Plateia em fileiras | `B.plateia(x, y, colunas, fileiras, larg)` devolve a lista de pessoas, a da frente primeiro |
 | Pessoa do público | `B.pessoa(x, y, larg, { cor })` |
 | Barreira listrada | `B.barreira(x, y, larg)` |
 | Barra que enche | `B.barra(x, y, larg, "CONFIANÇA")`, `B.enche(barra, 0.6, t, dur)` |
@@ -178,17 +214,23 @@ Peça dentro de peça: `{ em: cartao }` usa posições contadas do canto de cima
 | Andar até um ponto | `B.move(peca, x, y, t, dur)` |
 | Voar em arco, com som de moeda | `B.voa(peca, x, y, t, dur)` |
 | Pular, tremer, pulsar | `B.pulo(peca, t, altura)`, `B.treme(peca, t)`, `B.pulsa(peca, t)` |
+| Girar | `B.gira(peca, t, dur, voltas)` |
+| Ir pulando até um ponto | `B.anda(peca, x, y, t, dur, pulos)` |
 | Balançar de leve | `B.flutua(peca, t, dur)` |
 | Virar uma coisa em outra | `B.vira(velha, nova, t)` |
 | Faíscas | `B.faisca(x, y, t)` |
 | Trocar de cenário | `B.troca(grupoA, grupoB, t)` |
 | Palavra de ênfase, com impacto | `B.enfase("COMIGO", t, ate)` |
+| Palavra gigante que escurece o resto por 1 segundo | `B.impacto("RETENÇÃO", t, { cor: "destaque", dur: 1 })` |
 | Um som sozinho | `B.som("impacto", t, 0.5)` (impacto, pop, moeda, tique) |
 
 - Peça sem movimento de entrada já está na tela desde o começo. `surge`, `bate`, `entra` e `aparece` escondem a peça até
   a hora deles. `fio`, `grafico` e `enfase` já nascem escondidos e entram no `t` que você passa.
+- Pra mover, girar ou fazer surgir várias peças juntas, use `var g = B.grupoEm(x, y)` e crie as peças com `{ em: g }`: ele tem
+  centro próprio. O `B.grupo()` comum é só pra cenário inteiro.
+- `voa` sobe antes de descer e passa por cima do que está no caminho; `{ arco: 20 }` deixa quase reto.
 - `bate` começa bem maior que a peça. Em ícone grande dentro de cartão, use `surge`.
-- `B.em("muito", 3)` é a terceira vez que "muito" aparece na cena (conte na linha "Fala:" do `cena nova`). Se a palavra não existir, o `cena montar` avisa.
+- `B.em("muito", 3)` é a terceira vez que "muito" aparece na cena: a linha "Fala:" já mostra a vez, assim: `muito(3)`. Se a palavra não existir, o `cena montar` avisa.
 - Não use dois movimentos do mesmo tipo na mesma peça ao mesmo tempo (dois `move`, ou `surge` com `pulsa`).
 - `pulo`, `treme`, `move` e `voa` mexem na posição; `surge`, `bate` e `pulsa` mexem no tamanho.
 
@@ -220,7 +262,8 @@ Arrume o `cena.js` e olhe de novo até ficar bom. Só então gere.
 "<python do venv>" "<pasta da skill>/scripts/bora.py" cena montar --projeto "<nome>" --nome "calendario"
 ```
 
-Demora uns 10 a 15 segundos por segundo de cena (15 s de cena = uns 3 minutos), então rode em segundo plano. Ele confere o desenho antes e diz a
+Demora de 2 a 6 segundos por segundo de cena, conforme o PC (1 minuto de animação = de 2 a 6 minutos). O comando diz a
+previsão: avise a pessoa e rode em segundo plano. Ele confere o desenho antes e diz a
 linha do erro. No vídeo só de voz, tire o `--projeto` e, se a pessoa tiver uma música, passe `--musica "<arquivo>"`.
 
 **Olhe a folha de quadros antes de mostrar.** A que ele gera tem 12 quadros espaçados por igual. Tire outra com os
@@ -230,10 +273,19 @@ instantes que importam, uns 0,3 s depois de cada palavra:
 "<python do venv>" "<pasta da skill>/scripts/bora.py" cena folha --projeto "<nome>" --nome "calendario" --tempos 4.0,6.5,9.4
 ```
 
-**Legenda (só com a voz).** Em pé ela já vem ligada, porque muita gente vê sem som ou na rua. É uma linha branca e curta
-logo abaixo da animação. Passe `--fortes "novo,30,dias"` no `cena montar` pra pôr de 4 a 8 palavras importantes na cor do
-canal. Pra desligar, `--legenda nao`. Pra mudar só legenda ou música sem gerar a imagem de novo, junte `--reusar` (passe o
-`--musica` outra vez). Confira a legenda palavra por palavra: transcrição erra nome e número.
+**Legenda (só com a voz).** Já vem ligada: muita gente vê sem som ou na rua. Ela tem que ser **perfeita**:
+
+1. Rode `cena legenda --nome "<nome>"`. Ele escreve um rascunho em `legenda.txt`, na pasta do vídeo, uma legenda por linha.
+2. **Reescreva tudo**, frase por frase, como um bom legendador: português certo, pontuação, nomes e números certos, sem "né" e
+   repetição que só atrapalham. O sentido é o que a pessoa falou, sem inventar.
+3. É sempre **uma linha só na tela**. Cada legenda é um pedaço que faz sentido sozinho ("o primeiro vídeo já veio com muita
+   qualidade,"). Nunca corte no meio de uma ideia, nem deixe palavra solta ("novo", "que", "vídeo") sozinha.
+4. Marque com asteriscos o que importa, de 1 a 2 por frase: `umas *500 pessoas*` sai na cor do canal.
+5. Rode `cena legenda` de novo: ele encaixa cada linha no tempo da fala e diz o que ficou comprido, rápido ou mal cortado.
+   Arrume até aparecer "Legenda certa".
+
+Pra trocar só legenda ou música sem gerar a imagem, use `cena montar` com `--reusar` (e o `--musica` outra vez). Pra desligar,
+`--legenda nao`. Na tela deitada a legenda fica abaixo de y = 950: nada importante ali.
 
 Corrija e gere de novo se achar:
 

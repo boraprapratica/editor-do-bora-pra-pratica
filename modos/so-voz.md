@@ -1,7 +1,7 @@
 # Modo 2: só a sua voz, com animação
 
 Pra quem não quer aparecer, tem canal de animação ou quer aproveitar um áudio (de live, de podcast próprio, do
-celular). Um áudio de até 90 segundos vira um vídeo animado, em pé (9:16) ou deitado (16:9).
+celular). Um áudio de até 15 minutos vira um vídeo animado, em pé (9:16) ou deitado (16:9).
 
 ## O caminho
 
@@ -15,6 +15,6 @@ celular). Um áudio de até 90 segundos vira um vídeo animado, em pé (9:16) ou
 4. **História.** Siga a `etapas/05b-cenas.md`. Conte a história inteira em 3 a 6 ideias, uma por vez na tela, e mostre
    pra ela em poucas linhas antes de desenhar. Um personagem que aparece do começo ao fim ajuda a prender.
 5. **Gerar.** `cena nova` com `--voz`, escrever o `cena.js`, `cena montar` e olhar a folha de quadros.
-6. **Legenda.** Em pé já vem ligada. Escolha as palavras fortes com `--fortes` e confira o texto com a fala.
+6. **Legenda.** Escreva a `legenda.txt` frase por frase (`cena legenda`), sempre uma linha na tela. Veja a etapa 05b.
 7. **Música.** Pergunte se ela quer. Se o arquivo pedir crédito, lembre de pôr na descrição.
 8. **Entregar.** O `cena.mp4` é o vídeo pronto. Fica em `<pasta bora>\so-voz\<nome>\`.

@@ -39,7 +39,11 @@ dá sugestões e pede aprovação.
 ## Onde fica cada coisa
 
 - **Pasta da skill:** a pasta deste SKILL.md (o Claude Code mostra como "Base directory for this skill").
-  Normalmente `C:\Users\<nome>\.claude\skills\bora`.
+  Normalmente `C:\Users\<nome>\.claude\skills\bora`; no ChatGPT (Codex) e no Antigravity, `C:\bora\.agents\skills\bora`.
+- **Outro programa que não o Claude Code** (Codex, Antigravity): tudo aqui vale igual. Muda só o jeito de chamar: onde diz
+  `/bora`, a pessoa pode escrever `$bora` (Codex) ou "use a skill bora"; onde diz `/clear`, é abrir uma conversa nova; onde
+  diz "app do Claude", é o programa que ela está usando. Se um comando for barrado pela proteção do programa (baixar,
+  abrir o navegador pra gerar a animação), explique o que ele faz e peça a permissão dela. Nunca desligue a proteção.
 - **Pasta bora:** `C:\bora`. Se a variável de ambiente `BORA_HOME` existir, a pasta bora é a dela.
   - `venv\` é o ambiente do Python da skill (criado no `preparar-ambiente`);
   - `modelos\` guarda o modelo de transcrição;
@@ -105,14 +109,15 @@ Mostre assim:
 O que vamos fazer hoje?
 1. Vídeo gravado (você falando ou gravação de tela)
 2. Só a sua voz, com animação (Shorts em pé ou vídeo deitado, sem aparecer)
-3. Shorts cortados de um vídeo longo (em breve)
-4. História com imagens (em breve)
+3. História com imagens: a sua voz contando, com fotos que andam na tela
+4. Shorts cortados de um vídeo longo (em breve)
 ```
 
 - **1:** abra `modos/video-gravado.md` e siga.
 - **2:** abra `modos/so-voz.md` e siga.
-- **3 e 4:** diga que esse modo ainda está sendo feito e chega numa atualização (`/bora atualizar`). Ofereça
-  o 1 ou o 2 por enquanto. Não tente fazer o modo com outros meios.
+- **3:** abra `modos/historia-com-imagens.md` e siga.
+- **4:** diga que esse modo ainda está sendo feito e chega numa atualização (`/bora atualizar`). Ofereça
+  um dos outros por enquanto. Não tente fazer o modo com outros meios.
 
 ## Modo 1: vídeo gravado, etapa por etapa
 

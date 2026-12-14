@@ -62,7 +62,7 @@ function desenhar(B, W, H) {
   var cad = B.cadeado(540, 975, 250, { em: e }); B.bate(cad, B.em("priva")); B.sai(cad, B.em("refaz") - 0.25, "baixo", { giro: 60 });
   var rf = B.selo("REFAZ, NÃO REPOSTA", 540, 1285, { tam: 70, em: e }); B.surge(rf, B.em("aquele") + 0.1); B.some(rf, 35.2);
   B.pulsa(bom, B.em("entende"));
-  B.sai(gate3, B.em("e", 10), "esquerda", { dur: 0.25 }); B.desloca(carta, 0, -130, B.em("posta"), 0.45); B.som("pop", B.em("posta"), 1);
+  B.sai(gate3, B.em("posta") - 0.15, "esquerda", { dur: 0.25 }); B.desloca(carta, 0, -130, B.em("posta"), 0.45); B.som("pop", B.em("posta"), 1);
   pub3.forEach(function (p, n) { B.pulo(p, B.em("posta") + 0.2 + n * 0.07, 60); B.pulo(p, B.em("novo", 4) + 0.05 + n * 0.05, 40); });
   var eu4 = B.personagem(540, 1370, 300, { em: e }); B.entra(eu4, B.em("posta"), "baixo", { dur: 0.4, giro: 0 });
 }

@@ -125,9 +125,8 @@ def test_menu_de_modos():
     i = next(k for k, l in enumerate(linhas) if l.startswith("1. Vídeo gravado (você falando ou gravação de tela)"))
     assert "em breve" not in linhas[i]
     assert linhas[i + 1].startswith("2. Só a sua voz") and "em breve" not in linhas[i + 1]
-    for n in range(3, 5):
-        assert linhas[i + n - 1].startswith(f"{n}. "), f"o menu precisa seguir com o modo {n}"
-        assert "em breve" in linhas[i + n - 1], f"o modo {n} precisa aparecer como 'em breve'"
+    assert linhas[i + 2].startswith("3. História com imagens") and "em breve" not in linhas[i + 2]
+    assert linhas[i + 3].startswith("4. Shorts") and "em breve" in linhas[i + 3]
 
 
 def test_skill_tem_as_regras_do_roteador():
