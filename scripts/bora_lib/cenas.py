@@ -333,7 +333,7 @@ def ensaiar(pasta: Path, c: dict) -> dict:
             raise ErroBora(f"Não existe o som '{s['tipo']}'. Os que existem: {', '.join(sons.TIPOS)}.")
     if d["ultimo"] == 0:
         raise ErroBora(f"O desenho está vazio. Escreva a cena em {pasta / 'cena.js'}.")
-    if c["video"]:
+    if c["video"] and not c.get("short"):
         if not d["usa_eu"] or d["voltou"] is None:
             raise ErroBora("Numa cena com a pessoa, ela precisa encolher (B.encolhe) e voltar pra tela cheia no fim (B.cresce).")
         if d["voltou"] > c["dur"] + .01:
@@ -378,8 +378,9 @@ def compor(pasta: Path, c: dict, nome: str = "comp") -> Path:
     w, h, dur, cor = c["w"], c["h"], c["dur"], c["cores"]
     maior = round(max(w, h) * .68)
     variaveis = "".join(f"--{k}:{v};" for k, v in cor.items())
-    dados = json.dumps({k: c[k] for k in ("w", "h", "dur", "video", "rosto", "palavras", "imagens", "parte", "de_partes") if k in c}, ensure_ascii=False).replace("<", "\\u003c")
-    eu = (f'<div id="eu" style="width:{w}px;height:{h}px"><video id="v" src="assets/eu.mp4" muted playsinline data-start="0" '
+    dados = json.dumps({k: c[k] for k in ("w", "h", "dur", "video", "rosto", "palavras", "imagens", "parte", "de_partes", "eu0") if k in c}, ensure_ascii=False).replace("<", "\\u003c")
+    e0 = c.get("eu0") or {"x": 0, "y": 0, "w": w, "h": h}  # onde a pessoa começa (no Short com o vídeo deitado, no meio)
+    eu = (f'<div id="eu" style="width:{e0["w"]}px;height:{e0["h"]}px;border-radius:{e0.get("r", 0)}px;border-width:{e0.get("b", 0)}px;transform:translate({e0["x"]}px,{e0["y"]}px)"><video id="v" src="assets/eu.mp4" muted playsinline data-start="0" '
           f'data-duration="{dur}" data-track-index="0"></video></div>') if c["video"] else ""
     html = f"""<!doctype html><html lang="pt-BR"><head><meta charset="UTF-8"><link rel="icon" href="data:,"><style>
 @font-face{{font-family:"Titulo";src:url("assets/titulo.ttf");font-weight:100 900}}
@@ -499,7 +500,7 @@ def montar(pasta: Path, musica: Path | None = None, *, legenda: bool | None = No
     else:
         f += "[k]anullsink;[v][s]amix=inputs=2"
     f += f":normalize=0,alimiter=limit=0.8:level=0,apad=whole_len={n},atrim=end_sample={n}[a]"
-    leg = not c["video"] and c.get("legenda")
+    leg = (not c["video"] or c.get("short")) and c.get("legenda")
     if leg:
         ass = legenda_da_cena(pasta, c)
         f += f";[0:v]subtitles={escapar_caminho_filtro(ass)}:fontsdir={escapar_caminho_filtro(RAIZ / 'fontes')}[v0]"
@@ -588,8 +589,11 @@ def _cmd_olhar(args):
 
 def _cmd_legenda(args):
     if args.projeto:
-        raise ErroBora("A legenda de frase é do vídeo só de voz. No vídeo gravado, use o comando 'legendar'.")
-    pasta = pasta_cena(None, args.nome)
+        raise ErroBora("A legenda de frase é do vídeo só de voz e dos Shorts. No vídeo gravado, use o comando 'legendar'.")
+    return texto_legenda(pasta_cena(None, args.nome))
+
+
+def texto_legenda(pasta: Path) -> str:
     c = _ler(pasta)
     nova_ = not (pasta / "legenda.txt").exists()
     linhas, ts, av = legendas(pasta, c)

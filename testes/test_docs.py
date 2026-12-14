@@ -126,7 +126,7 @@ def test_menu_de_modos():
     assert "em breve" not in linhas[i]
     assert linhas[i + 1].startswith("2. Só a sua voz") and "em breve" not in linhas[i + 1]
     assert linhas[i + 2].startswith("3. História com imagens") and "em breve" not in linhas[i + 2]
-    assert linhas[i + 3].startswith("4. Shorts") and "em breve" in linhas[i + 3]
+    assert linhas[i + 3].startswith("4. Shorts") and "em breve" not in linhas[i + 3]
 
 
 def test_skill_tem_as_regras_do_roteador():

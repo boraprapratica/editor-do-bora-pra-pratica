@@ -138,7 +138,7 @@ def test_legenda_segue_a_fala_mesmo_corrigida():
 
 def test_legenda_e_sempre_uma_linha_e_avisa_o_que_esta_ruim(tmp_path):
     ps = _fala("um dois três quatro cinco seis sete oito nove dez onze doze treze catorze quinze dezesseis dezessete dezoito dezenove")
-    assert all(len(frases.limpa(l)) <= 54 for l in frases.rascunho(ps, False)) and all(len(l) <= 26 for l in frases.rascunho(ps, True))
+    assert all(len(frases.limpa(l)) <= 54 for l in frases.rascunho(ps, False)) and all(len(l) <= 34 for l in frases.rascunho(ps, True))
     ruim = ["um dois três quatro cinco seis sete oito nove dez onze doze treze catorze", "quinze"]
     av = frases.avisos(ruim, frases.tempos(ruim, ps, 5.7), ps, False)
     assert any("comprida demais" in a for a in av)

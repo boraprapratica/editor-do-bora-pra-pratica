@@ -31,11 +31,11 @@ try {
   B.encolhe = (...a) => { usaEu = true; return encolhe(...a); };
   ctx.desenhar(B, C.w, C.h);
   // trechos parados: nada se mexe por mais de 2 s (na cena com a pessoa, só conta enquanto ela está no quadro)
-  const parados = [], fimCena = usaEu ? B.voltou || C.dur : C.dur;
+  const parados = [], short = !!C.short, fimCena = usaEu ? B.voltou || C.dur : C.dur;
   let ate = null;
   for (const [a, b] of mexe.sort((x, y) => x[0] - y[0]).concat([[fimCena, fimCena]])) {
     if (ate === null) { ate = usaEu ? b : 0; if (usaEu) continue; }
-    if (a <= fimCena && a - ate > 2) parados.push([+ate.toFixed(2), +a.toFixed(2)]);
+    if (!short && a <= fimCena && a - ate > 2) parados.push([+ate.toFixed(2), +a.toFixed(2)]);
     ate = Math.max(ate, b);
   }
   console.log(JSON.stringify({ ok: true, parados, impactos: (B.impactos || []).length, sons: B.sons, voltou: B.voltou || null, ultimo, usa_eu: usaEu }));

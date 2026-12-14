@@ -110,14 +110,13 @@ O que vamos fazer hoje?
 1. Vídeo gravado (você falando ou gravação de tela)
 2. Só a sua voz, com animação (Shorts em pé ou vídeo deitado, sem aparecer)
 3. História com imagens: a sua voz contando, com fotos que andam na tela
-4. Shorts cortados de um vídeo longo (em breve)
+4. Shorts de um vídeo longo: a live ou o vídeo do canal vira vários cortes em pé
 ```
 
 - **1:** abra `modos/video-gravado.md` e siga.
 - **2:** abra `modos/so-voz.md` e siga.
 - **3:** abra `modos/historia-com-imagens.md` e siga.
-- **4:** diga que esse modo ainda está sendo feito e chega numa atualização (`/bora atualizar`). Ofereça
-  um dos outros por enquanto. Não tente fazer o modo com outros meios.
+- **4:** abra `modos/shorts-de-video-longo.md` e siga.
 
 ## Modo 1: vídeo gravado, etapa por etapa
 

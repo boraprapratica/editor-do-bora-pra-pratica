@@ -9,13 +9,14 @@ from pathlib import Path
 
 from .caminhos import ErroBora, escrever_texto
 
-LETRAS_LINHA = {True: 26, False: 54}  # em pé, deitada: a legenda é sempre UMA linha
+LETRAS_LINHA = {True: 34, False: 54}  # em pé, deitada: a legenda é sempre UMA linha
 LEITURA_MAX = 26.0  # letras por segundo: acima disso não dá tempo de ler
 MINIMO_S = .8
+ASTERISCO = "\ue000"  # \\* no legenda.txt é um asterisco de verdade na tela
 SOLTAS = {"a", "o", "e", "é", "de", "do", "da", "em", "no", "na", "um", "uma", "os", "as", "que", "se", "pra", "para", "com", "por", "mas", "eu", "ele", "ela"}
 CABECALHO = ("# Uma legenda por linha, com a frase inteira e bem escrita. O tempo entra sozinho.\n"
              "# Sempre uma linha só na tela: frase comprida vira duas legendas, cortada num lugar que faça sentido.\n"
-             "# *palavra* sai na cor do canal.\n")
+             "# *palavra* sai na cor do canal. Pra aparecer um asterisco na tela, escreva \\*\n")
 
 
 def _norma(p: str) -> str:
@@ -24,7 +25,7 @@ def _norma(p: str) -> str:
 
 
 def limpa(linha: str) -> str:
-    return " ".join(linha.replace("*", "").split())
+    return " ".join(linha.replace("\\*", ASTERISCO).replace("*", "").replace(ASTERISCO, "*").split())
 
 
 def rascunho(palavras: list[dict], em_pe: bool) -> list[str]:
@@ -88,11 +89,11 @@ def avisos(linhas: list[str], ts: list[tuple[float, float]], palavras: list[dict
         t = limpa(l)
         if len(t) > maximo:
             out.append(f"linha {n}: comprida demais ({len(t)} letras, cabem {maximo}). Divida em duas legendas.")
-        if b - a < MINIMO_S:
+        if b - a < (.45 if t[-1] in "?!" else MINIMO_S):
             out.append(f"linha {n}: fica só {b - a:.1f} s na tela. Junte com a vizinha.")
         elif len(t) / (b - a) > LEITURA_MAX:
             out.append(f"linha {n}: rápida demais pra ler ({len(t) / (b - a):.0f} letras por segundo). Encurte ou junte com a vizinha.")
-        if _norma(t.split()[-1]) in SOLTAS:
+        if _norma(t.split()[-1]) in SOLTAS and t[-1] not in ".?!":
             out.append(f"linha {n}: termina em \"{t.split()[-1]}\". Quebre num lugar em que a frase faça sentido.")
     for w in palavras:
         if not any(a - .3 <= w["t"] < b + .05 for a, b in ts):
@@ -111,19 +112,19 @@ def ass(linhas: list[str], ts: list[tuple[float, float]], w: int, h: int, cor: s
     """Branca, embaixo, só com contorno preto: sem sombra nem faixa atrás."""
     from .legenda import _limpar, _tempo
     em_pe = h > w
-    tam = 100 if em_pe else 92
+    tam = 98 if em_pe else 92
     pos = f"\\an5\\pos({w // 2},{round(h * .78)})" if em_pe else f"\\an2\\pos({w // 2},{h - 34})"
     out = ["[Script Info]", "ScriptType: v4.00+", f"PlayResX: {w}", f"PlayResY: {h}", "WrapStyle: 2", "ScaledBorderAndShadow: yes", "",
            "[V4+ Styles]", "Format: Name, Fontname, Fontsize, PrimaryColour, OutlineColour, BackColour, Bold, BorderStyle, Outline, Shadow, Alignment, Encoding",
            f"Style: Fala,Poppins,{tam},&H00FFFFFF,&H00080808,&H80000000,-1,1,6,0,2,1",
            "", "[Events]", "Format: Layer, Start, End, Style, Text"]
     for l, (a, b) in zip(linhas, ts):
-        partes = _limpar(l, False)
+        partes = _limpar(l.replace("\\*", ASTERISCO), False)
         pinta = [0]
 
         def troca(_: re.Match) -> str:
             pinta[0] ^= 1
             return f"{{\\c{cor}&}}" if pinta[0] else "{\\c&H00FFFFFF&}"
-        out.append(f"Dialogue: 1,{_tempo(a)},{_tempo(b)},Fala,{{{pos}}}{re.sub(r'[*]', troca, partes)}")
+        out.append(f"Dialogue: 1,{_tempo(a)},{_tempo(b)},Fala,{{{pos}}}{re.sub(r'[*]', troca, partes).replace(ASTERISCO, '*')}")
     escrever_texto(saida, "\n".join(out) + "\n")
     return saida

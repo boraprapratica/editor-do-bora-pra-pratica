@@ -197,17 +197,29 @@ function criarBora(C, gsap, tl, doc) {
     B.som("impacto", t, o.vol == null ? 0.6 : o.vol); (B.impactos = B.impactos || []).push(t); return e;
   };
 
+  B.titulo = function (cima, baixo, o) { // título fixo no alto do Short: duas faixas, a de cima na cor do canal
+    o = o || {}; var g = doc.getElementById("fixo"), y = o.y || H * 0.115, lim = W * 0.84, t1 = Math.min(92, (lim * 1.42) / Math.max(5, cima.length)), t2 = baixo ? Math.min(118, (lim * 1.42) / Math.max(5, baixo.length)) : 0;
+    function faixa(txt, yy, tam, fundo, cor, giro) { var w = Math.min(W - 60, txt.length * tam * 0.665 + tam * 0.8), e = B.caixa(W / 2, yy, w, tam * 1.28, { em: g, texto: txt, tam: tam, estilo: "letter-spacing:-.025em;white-space:nowrap;border-radius:" + tam * 0.12 + "px;background:" + fundo + ";color:" + cor }); gsap.set(e, { rotation: giro }); return e; }
+    var a = faixa(cima, y, t1, V, "var(--sobre-destaque)", -1.4), b = baixo ? faixa(baixo, y + t1 * 0.62 + t2 * 0.66, t2, "#0B0B0D", "#fff", -1.4) : null; return [a, b];
+  };
+
+  B.painel = function (t0, t1) { // no Short em caixa: a animação entra no lugar da pessoa, de t0 a t1. Devolve o grupo; as posições são de 0 a 1000 (largura) e 0 a 960 (altura)
+    var c = C.eu0; if (!c || !c.r) throw new Error("o B.painel é só do Short no layout caixa"); if (!(t1 > t0)) throw new Error("o B.painel precisa de um fim depois do começo");
+    var e = B.caixa(c.x + c.w / 2, c.y + c.h / 2, c.w, c.h, { em: doc.getElementById("fixo"), estilo: "overflow:hidden;border-radius:" + c.r + "px;border:" + c.b + "px solid " + V + ";background:radial-gradient(ellipse at 50% 40%,var(--brilho) 0%,var(--meio) 55%,var(--fundo) 100%);opacity:0" });
+    var g = doc.createElement("div"); g.className = "g"; e.appendChild(g); tl.set(e, { opacity: 1 }, t0); tl.fromTo(g, { y: 90 }, { y: 0, duration: 0.3, ease: "expo.out" }, t0); tl.set(e, { opacity: 0 }, t1); return g;
+  };
+
   // ---------- a pessoa (só quando a cena tem o vídeo dela) ----------
-  var eu = C.video ? doc.getElementById("eu") : null;
+  var eu = C.video ? doc.getElementById("eu") : null, e0 = C.eu0 || { x: 0, y: 0, w: W, h: H }; if (eu) gsap.set(eu, { x: e0.x, y: e0.y });
   B.encolhe = function (t, o) { // o.forma "quadro" (em pé) ou "circulo"; x, y = centro
     if (!eu) throw new Error("esta cena não tem a pessoa na tela (é só voz)"); o = o || {};
-    var ci = o.forma === "circulo", w = o.w || (ci ? 540 : 600), h = o.h || (ci ? w : 750), x = o.x || W * 0.8, y = o.y || H / 2, esc = Math.max(w / W, h / H), lw = W * esc, lh = H * esc;
+    var ci = o.forma === "circulo", w = o.w || (ci ? 540 : 600), h = o.h || (ci ? w : 750), x = o.x || (H > W ? W / 2 : W * 0.8), y = o.y || (H > W ? H * 0.6 : H / 2), esc = Math.max(w / W, h / H), lw = W * esc, lh = H * esc;
     var px = lw > w + 1 ? ((C.rosto[0] * lw - w / 2) / (lw - w)) * 100 : 50, py = lh > h + 1 ? ((C.rosto[1] * lh - h / 2) / (lh - h)) * 100 : 50; px = Math.max(0, Math.min(100, px)); py = Math.max(0, Math.min(100, py));
     eu.querySelector("video").style.objectPosition = px.toFixed(1) + "% " + py.toFixed(1) + "%";
     tl.to(eu, { x: x - w / 2, y: y - h / 2, width: w, height: h, borderRadius: ci ? w / 2 : 44, borderWidth: 6, duration: 0.75, ease: "expo.inOut" }, t);
     tl.to(eu, { boxShadow: "0 40px 90px rgba(0,0,0,.6)", duration: 0.01 }, t + 0.3);
   };
-  B.cresce = function (t) { if (!eu) throw new Error("esta cena não tem a pessoa na tela (é só voz)"); tl.to(eu, { x: 0, y: 0, width: W, height: H, borderRadius: 0, borderWidth: 0, duration: 0.7, ease: "expo.inOut" }, t); B.voltou = t + 0.7; };
+  B.cresce = function (t) { if (!eu) throw new Error("esta cena não tem a pessoa na tela (é só voz)"); tl.to(eu, { x: e0.x, y: e0.y, width: e0.w, height: e0.h, borderRadius: e0.r || 0, borderWidth: e0.b || 0, duration: 0.7, ease: "expo.inOut" }, t); B.voltou = t + 0.7; };
 
   // fundo vivo; num vídeo em partes, uma parte vai e a outra volta, pra emenda não pular
   var ida = !(C.parte && C.parte % 2 === 0), P = function (x, y) { return ida ? [{ x: 0, y: 0 }, { x: x, y: y }] : [{ x: x, y: y }, { x: 0, y: 0 }]; }, f = P(-48, -48), f1 = P(180, 140), f2 = P(-220, -150);

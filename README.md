@@ -29,7 +29,8 @@ deitado, sem você aparecer.
 
 No modo **história com imagens**, a sua narração vira um documentário com fotos que andam devagar na tela.
 
-Em breve: Shorts cortados de um vídeo longo.
+No modo **Shorts de um vídeo longo**, uma live ou um vídeo do canal vira vários cortes em pé, com título, legenda, pausas
+cortadas e animação onde ajuda.
 
 ## O que você precisa
 
