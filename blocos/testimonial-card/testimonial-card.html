@@ -1,0 +1,155 @@
+<!-- Adaptado de heygen-com/hyperframes (Apache-2.0), Copyright 2026 HeyGen, Inc.: registry/components/testimonial-card/testimonial-card.html. Mudanças: campo único em português, comentario (a frase entre aspas), com o rótulo fixo "Comentário" escrito pelo script; sem nome, @, foto/inicial, estrelas e nota (o original tinha autor, handle e avaliação); o cartão enche a caixa (elástico, cqw/cqh) com superfície em rgba branco e tinta em rgba preto (sem --bg, --surface, --border e cores fixas do original), rótulo na cor de destaque com var(--on-brand); o tamanho do texto é ajustado pelo tamanho da caixa e pela contagem de letras; o cartão já está meio visível no quadro 0 e assenta em 0,05 s; some sozinho no fim da duração, que vem da caixa que monta o bloco; sem clipe interno. -->
+<!doctype html>
+<!--
+  testimonial-card: HyperFrames video primitive (ui-props / holdable / prove)
+
+  Concept: a token-themed testimonial card proves a claim in one clean reveal. The rating and quote rise into reading
+  position first, then the avatar, author name, and handle settle beneath with a small stagger.
+
+  Use when: a scene needs customer testimony to substantiate a product claim without recreating a platform-specific
+  social post.
+-->
+<!--
+  Nesta versão (bora): variável (texto)
+    - comentario: o comentário inteiro (até 140 letras), escrito entre aspas. O rótulo "Comentário" é fixo.
+  O cartão e o comentário já estão na tela no quadro 0 (meio apagados) e assentam em 0,05 s; some sozinho 0,05 s antes
+  do fim da duração (0,4 s de saída).
+-->
+<html
+  lang="pt-BR"
+  data-composition-id="testimonial-card"
+  data-composition-duration="4"
+  data-composition-variables='[
+    { "id": "comentario", "type": "string", "role": "content", "label": "Comentário", "description": "O comentário inteiro (até 140 letras).", "default": "SEU COMENTÁRIO AQUI" }
+  ]'
+>
+  <head>
+    <meta charset="UTF-8" />
+    <title>Cartão de comentário</title>
+  </head>
+  <body>
+    <template>
+      <div id="root" data-composition-id="testimonial-card" data-duration="4">
+        <style>
+          *,
+          *::before,
+          *::after {
+            box-sizing: border-box;
+          }
+          #root {
+            position: absolute;
+            inset: 0;
+            overflow: hidden;
+            container-type: size;
+            isolation: isolate;
+            pointer-events: none;
+          }
+          .tc-frame {
+            position: absolute;
+            inset: 0;
+          }
+          .tc-card {
+            position: absolute;
+            left: 3cqw;
+            right: 3cqw;
+            top: 4cqh;
+            bottom: 4cqh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            gap: 5cqh;
+            padding: 6cqh 4cqw;
+            border-radius: 3cqh;
+            background: rgba(255, 255, 255, 1);
+            box-shadow: 0 1.4cqh 4cqh rgba(0, 0, 0, 0.35);
+            color: rgba(0, 0, 0, 0.88);
+            will-change: opacity, transform;
+          }
+          .tc-label {
+            align-self: flex-start;
+            padding: 1.6cqh 2.4cqw;
+            border-radius: 50cqh;
+            background: var(--brand);
+            color: var(--on-brand);
+            font-family: var(--font-display);
+            font-size: var(--tc-label-size, 6cqh);
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            line-height: 1;
+            text-transform: uppercase;
+          }
+          .tc-quote {
+            margin: 0;
+            font-family: var(--font-body);
+            font-size: var(--tc-quote-size, 8cqh);
+            font-weight: 600;
+            line-height: 1.22;
+            overflow-wrap: anywhere;
+          }
+        </style>
+
+        <div class="tc-frame">
+          <div class="tc-card">
+            <div class="tc-label"></div>
+            <p class="tc-quote"></p>
+          </div>
+        </div>
+
+        <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+        <script>
+          (function () {
+            "use strict";
+
+            var root = document.getElementById("root");
+            var frame = root.querySelector(".tc-frame");
+            var card = root.querySelector(".tc-card");
+            var labelEl = root.querySelector(".tc-label");
+            var quoteEl = root.querySelector(".tc-quote");
+            var vars =
+              window.__hyperframes && window.__hyperframes.getVariables
+                ? window.__hyperframes.getVariables()
+                : {};
+
+            var comentario = vars.comentario == null ? "" : String(vars.comentario).trim().replace(/\s+/g, " ");
+            comentario = Array.from(comentario).slice(0, 140).join("");
+            labelEl.textContent = "Comentário"; // rótulo fixo, em português
+            quoteEl.textContent = comentario === "" ? "" : "“" + comentario + "”";
+            card.setAttribute("aria-label", comentario);
+
+            // Tamanho do texto: o maior que cabe na área do cartão (contagem de letras, sem medir o desenho).
+            var W = root.offsetWidth || root.getBoundingClientRect().width || 960;
+            var H = root.offsetHeight || root.getBoundingClientRect().height || 420;
+            var len = Array.from(comentario).length + 2;
+            var largura = W * 0.94 - W * 0.08; // cartão menos o respiro dos lados
+            var altura = H * 0.92 - H * 0.12 - H * 0.25; // cartão menos o respiro e o rótulo
+            var tamanho = H * 0.15;
+            var minimo = H * 0.05;
+            while (tamanho > minimo) {
+              var porLinha = Math.max(1, Math.floor(largura / (tamanho * 0.52)));
+              var linhas = Math.ceil((len * 1.12) / porLinha);
+              if (linhas * tamanho * 1.22 <= altura) break;
+              tamanho -= H * 0.004;
+            }
+            root.style.setProperty("--tc-quote-size", ((tamanho / H) * 100).toFixed(3) + "cqh");
+            root.style.setProperty("--tc-label-size", Math.min(6, (tamanho / H) * 100 * 0.7).toFixed(3) + "cqh");
+
+            // Duração: a da caixa que monta o bloco (a raiz perde o data-duration na montagem).
+            var dono = root.closest("[data-duration]");
+            var duration = Math.max(1, parseFloat(dono ? dono.dataset.duration : "") || 4);
+
+            var tl = gsap.timeline({ paused: true });
+            // Já na tela no quadro 0 (meio apagado), assenta em 0,05 s.
+            tl.fromTo(card, { opacity: 0.6, y: "2cqh" }, { opacity: 1, y: "0cqh", duration: 0.05, ease: "power3.out" }, 0);
+            var OUT = 0.4;
+            tl.to(card, { opacity: 0, y: "-3cqh", duration: OUT, ease: "power2.in" }, Math.max(0.5, duration - 0.05 - OUT));
+            tl.set(frame, { visibility: "hidden" }, duration - 0.05);
+
+            tl.seek(0);
+            window.__timelines = window.__timelines || {};
+            window.__timelines["testimonial-card"] = tl;
+          })();
+        </script>
+      </div>
+    </template>
+  </body>
+</html>

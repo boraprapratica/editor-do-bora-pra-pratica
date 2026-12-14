@@ -1,0 +1,285 @@
+<!-- Adaptado de heygen-com/hyperframes (Apache-2.0), Copyright 2026 HeyGen, Inc.: registry/blocks/mk-progress-stat/mk-progress-stat.html. Mudanças: virou subcomposição elástica (enche a caixa, tamanhos em cqw/cqh) com os campos numero, sufixo, legenda e porcento em português; número lido e escrito no formato brasileiro; a contagem e a barra começam no quadro 0 e chegam juntas em 1,2 s; cores e fonte do estilo (número e barra na cor de destaque, texto na cor do estilo, trilho em rgba branco), com sombra pra ler sobre o vídeo; sem legenda de baixo, sem esquema claro e escuro; sai subindo e some 0,05 s antes do fim, a duração vem da caixa que monta o bloco; sem clipe interno. -->
+<!doctype html>
+<!--
+  Nesta versão (bora): variáveis, todas em texto
+    - numero: o número que sobe contando ("72", "4,5", "1.250"). Se não der pra ler como número, aparece parado.
+    - sufixo: texto depois do número (%, mil).
+    - legenda: o que o número mede (aparece embaixo do número).
+    - porcento: até onde a barra enche, de 0 a 100. Vazio: se o sufixo for % a barra enche até o próprio número;
+      senão, sem barra.
+  O número e a barra começam no quadro 0 (em zero) e sobem juntos até o valor em 1,2 s, na mesma curva. O
+  cartão some 0,05 s antes do fim da duração (que vem da caixa que monta o bloco).
+-->
+<html
+  lang="pt-BR"
+  data-composition-id="mk-progress-stat"
+  data-composition-duration="4"
+  data-composition-variables='[
+    { "id": "numero", "type": "string", "role": "content", "label": "Número", "description": "O número que sobe contando (72, 4,5).", "default": "0" },
+    { "id": "sufixo", "type": "string", "role": "content", "label": "Depois do número", "description": "Texto depois do número (%, mil).", "default": "" },
+    { "id": "legenda", "type": "string", "role": "content", "label": "Legenda", "description": "O que o número mede.", "default": "" },
+    { "id": "porcento", "type": "string", "role": "content", "label": "Barra", "description": "Até onde a barra enche, de 0 a 100. Vazio: usa o número se o sufixo for %, senão sem barra.", "default": "" }
+  ]'
+>
+  <head>
+    <meta charset="UTF-8" />
+    <title>Número com barra de progresso</title>
+  </head>
+  <body>
+    <template>
+      <div id="root" data-composition-id="mk-progress-stat" data-duration="4">
+        <style>
+          *,
+          *::before,
+          *::after {
+            box-sizing: border-box;
+          }
+
+          #root {
+            position: absolute;
+            inset: 0;
+            overflow: hidden;
+            container-type: size;
+            isolation: isolate;
+            color: var(--fg);
+            font-family: var(--font-display, sans-serif);
+            pointer-events: none;
+          }
+
+          .ps-frame {
+            position: absolute;
+            inset: 0;
+            display: grid;
+            place-items: center;
+          }
+
+          .ps-group {
+            width: min(86cqw, 150cqh);
+            text-shadow: 0 1.2cqh 5cqh color-mix(in srgb, #000 55%, transparent);
+          }
+
+          .ps-num {
+            display: flex;
+            align-items: baseline;
+            color: var(--brand);
+            font-size: var(--ps-font-size, min(16cqw, 38cqh));
+            font-variant-numeric: tabular-nums;
+            font-weight: 800;
+            line-height: 1;
+            letter-spacing: -0.03em;
+            white-space: nowrap;
+          }
+
+          .ps-suffix {
+            margin-left: 0.1em;
+            color: var(--fg);
+            font-size: 0.5em;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+          }
+
+          .ps-suffix:empty {
+            display: none;
+          }
+
+          .ps-value {
+            display: inline-block;
+          }
+
+          .ps-label {
+            margin-top: 2.5cqh;
+            font-family: var(--font-body, sans-serif);
+            font-size: var(--ps-label-size, min(5cqw, 10cqh));
+            font-weight: 700;
+            letter-spacing: -0.005em;
+            line-height: 1.1;
+          }
+
+          .ps-label:empty {
+            display: none;
+          }
+
+          .ps-track {
+            position: relative;
+            margin-top: 4cqh;
+            height: 3.4cqh;
+            border-radius: 2cqh;
+            background: rgba(255, 255, 255, 0.28);
+            box-shadow: 0 0.6cqh 3cqh rgba(0, 0, 0, 0.4);
+            overflow: hidden;
+          }
+
+          .ps-fill {
+            position: absolute;
+            inset: 0;
+            border-radius: 2cqh;
+            background: var(--brand);
+            transform-origin: 0% 50%;
+          }
+        </style>
+
+        <div class="ps-frame">
+          <div class="ps-group">
+            <div class="ps-num" role="img">
+              <span class="ps-value" aria-hidden="true"></span>
+              <span class="ps-suffix" aria-hidden="true"></span>
+            </div>
+            <div class="ps-label"></div>
+            <div class="ps-track"><div class="ps-fill"></div></div>
+          </div>
+        </div>
+
+        <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+        <script>
+          (function () {
+            "use strict";
+
+            var root = document.getElementById("root");
+            var frame = root.querySelector(".ps-frame");
+            var group = root.querySelector(".ps-group");
+            var numEl = root.querySelector(".ps-num");
+            var valueEl = root.querySelector(".ps-value");
+            var suffixEl = root.querySelector(".ps-suffix");
+            var labelEl = root.querySelector(".ps-label");
+            var track = root.querySelector(".ps-track");
+            var fill = root.querySelector(".ps-fill");
+            var vars =
+              window.__hyperframes && window.__hyperframes.getVariables
+                ? window.__hyperframes.getVariables()
+                : {};
+
+            function pick(value) {
+              return value == null ? "" : String(value).trim();
+            }
+
+            // <numeros>
+            // Número como se lê no Brasil: "12.500" é doze mil e quinhentos, "4,5" é quatro e meio.
+            // Devolve { valor, casas } ou null se não for número.
+            function lerNumero(texto) {
+              var s = String(texto == null ? "" : texto).replace(/\s+/g, "");
+              if (!/^-?[\d.,]+$/.test(s)) return null;
+              var negativo = s.charAt(0) === "-";
+              if (negativo) s = s.slice(1);
+              var inteiro = s;
+              var fracao = "";
+              if (s.indexOf(",") >= 0) {
+                var partes = s.split(",");
+                if (partes.length > 2) return null;
+                inteiro = partes[0].replace(/\./g, "");
+                fracao = partes[1];
+              } else if (s.indexOf(".") >= 0 && !/^\d{1,3}(\.\d{3})+$/.test(s)) {
+                var pontos = s.split(".");
+                if (pontos.length > 2) return null;
+                inteiro = pontos[0];
+                fracao = pontos[1];
+              } else {
+                inteiro = s.replace(/\./g, "");
+              }
+              if (!/^\d+$/.test(inteiro) || (fracao !== "" && !/^\d+$/.test(fracao))) return null;
+              var valor = Number(inteiro + (fracao ? "." + fracao : ""));
+              return { valor: negativo ? -valor : valor, casas: fracao.length };
+            }
+
+            function formatar(valor, casas) {
+              var partes = Math.abs(valor).toFixed(casas).split(".");
+              var texto = partes[0].replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+              if (partes.length > 1) texto += "," + partes[1];
+              return valor < 0 && Number(Math.abs(valor).toFixed(casas)) !== 0 ? "-" + texto : texto;
+            }
+            // </numeros>
+
+            var numeroTexto = pick(vars.numero);
+            var suffix = pick(vars.sufixo);
+            var label = pick(vars.legenda);
+            var numero = lerNumero(numeroTexto);
+
+            suffixEl.textContent = suffix;
+            labelEl.textContent = label;
+            numEl.setAttribute("aria-label", numeroTexto + suffix + (label ? " " + label : ""));
+
+            // Até onde a barra enche (0 a 1); sem isso, a barra some.
+            var fracao = null;
+            var porcentoTexto = pick(vars.porcento);
+            var porcento = porcentoTexto === "" ? null : lerNumero(porcentoTexto);
+            if (porcento) fracao = porcento.valor / 100;
+            else if (porcentoTexto === "" && numero && suffix === "%") fracao = numero.valor / 100;
+            if (fracao === null || !Number.isFinite(fracao)) track.style.display = "none";
+            else fracao = Math.max(0, Math.min(1, fracao));
+
+            // Ajuste pela contagem de letras (o desenho ainda não tem medida quando o bloco monta).
+            var endText = numero ? formatar(numero.valor, numero.casas) : numeroTexto;
+            var numberLength = Math.max(1, Array.from(endText).length + (suffix ? 0.8 : 0));
+            var numberCqw = Math.min(16, 78 / numberLength);
+            root.style.setProperty("--ps-font-size", "min(" + numberCqw.toFixed(3) + "cqw, 38cqh)");
+            var labelLength = Math.max(1, Array.from(label).length);
+            var labelCqw = Math.min(5, 84 / (labelLength * 0.62));
+            root.style.setProperty("--ps-label-size", "min(" + labelCqw.toFixed(3) + "cqw, 10cqh)");
+
+            // Duração: a da caixa que monta o bloco (a raiz perde o data-duration na montagem).
+            var dono = root.closest("[data-duration]");
+            var duration = Math.max(1.2, parseFloat(dono ? dono.dataset.duration : "") || 4);
+
+            var COUNT = Math.min(1.2, Math.max(0.5, duration - 1.2)); // a contagem e a barra chegam juntas
+            var OUT = 0.35;
+            var OUT_START = Math.max(COUNT + 0.2, duration - OUT - 0.05);
+            var ROWS_PER_SECOND = 60;
+
+            var tl = gsap.timeline({ paused: true });
+
+            // Já aparece no quadro 0 (meio apagado) e assenta em 0,1 s.
+            tl.fromTo(group, { opacity: 0.6, y: "2cqh" }, { opacity: 1, y: "0cqh", duration: 0.1, ease: "power3.out" }, 0);
+
+            // A contagem: cada valor é um <span> que só aparece na sua hora (trocar o texto direto pelo GSAP
+            // bagunça os números: "2.200" viraria "2.2"), então a linha do tempo só liga e desliga spans.
+            function linha(texto, visivel) {
+              var span = document.createElement("span");
+              span.textContent = texto;
+              span.style.display = visivel ? "inline-block" : "none";
+              valueEl.appendChild(span);
+              return span;
+            }
+            var easeName = "power2.out";
+            if (numero) {
+              var zero = formatar(0, numero.casas);
+              var atual = linha(zero, true);
+              var countEase = gsap.parseEase(easeName);
+              var lastRow = Math.max(1, Math.round(COUNT * ROWS_PER_SECOND));
+              var previous = zero;
+              for (var row = 1; row <= lastRow; row += 1) {
+                var shown = row === lastRow ? endText : formatar(numero.valor * countEase(row / lastRow), numero.casas);
+                if (shown !== previous) {
+                  var instante = COUNT * (row / lastRow);
+                  var proximo = linha(shown, false);
+                  tl.set(atual, { display: "none" }, instante);
+                  tl.set(proximo, { display: "inline-block" }, instante);
+                  atual = proximo;
+                  previous = shown;
+                }
+              }
+            } else {
+              linha(numeroTexto, true);
+            }
+
+            // A barra enche na mesma curva da contagem.
+            if (fracao !== null) {
+              gsap.set(fill, { scaleX: 0 });
+              tl.to(fill, { scaleX: fracao, duration: COUNT, ease: easeName }, 0);
+            }
+
+            // Saída: o cartão sobe e some, tudo escondido 0,05 s antes do fim.
+            tl.to(
+              group,
+              { opacity: 0, y: "-3cqh", duration: Math.max(0.1, duration - 0.05 - OUT_START - 0.02), ease: "power2.in" },
+              OUT_START,
+            );
+            tl.set(frame, { visibility: "hidden" }, duration - 0.05);
+
+            tl.seek(0);
+            window.__timelines = window.__timelines || {};
+            window.__timelines["mk-progress-stat"] = tl;
+          })();
+        </script>
+      </div>
+    </template>
+  </body>
+</html>

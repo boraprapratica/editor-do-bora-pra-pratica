@@ -1,0 +1,32 @@
+{
+  "nome": "limpo",
+  "base": "limpo",
+  "ritmo": "medio",
+  "formato": "rosto",
+  "legenda": {
+    "fonte": "Segoe UI",
+    "tamanho": 64,
+    "cor_texto": "#FFFFFF",
+    "cor_destaque": "#4FC3F7",
+    "borda": "caixa",
+    "posicao": "baixo",
+    "palavras_por_vez": 3,
+    "maiusculas": false
+  },
+  "zoom": "nenhum",
+  "musica": true,
+  "musica_db": -16,
+  "efeitos": {
+    "densidade": "pouco",
+    "familia": [
+      "palavra",
+      "tarjas",
+      "setas"
+    ],
+    "sons": true,
+    "cor_fundo": "#0E1A24",
+    "fonte_titulo": null,
+    "pessoa": "",
+    "canal": ""
+  }
+}

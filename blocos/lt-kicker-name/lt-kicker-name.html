@@ -1,0 +1,138 @@
+<!-- Adaptado de heygen-com/hyperframes (Apache-2.0), Copyright 2026 HeyGen, Inc.: registry/blocks/lt-kicker-name/lt-kicker-name.html. Mudanças: virou subcomposição elástica (enche a caixa, tamanhos em cqw/cqh) com os campos etiqueta e nome; cores e fontes do estilo (a etiqueta usa a cor de destaque, com texto preto ou branco, o que contrastar mais); entrada encurtada (o nome já aparece no quadro 0 e assenta em 0,05 s); nome encolhe pra caber na caixa; saída presa no fim da duração da caixa. -->
+<!doctype html>
+<!--
+  Nesta versão (bora): o nome sobe já meio visível e assenta em 0,05 s (a batida, no quadro da palavra);
+  a etiqueta cai logo depois e a linha se desenha. A saída começa 0,55 s antes do fim e tudo some
+  0,05 s antes do fim. A duração vem da caixa que monta o bloco (o HyperFrames tira o data-duration da
+  raiz quando monta). Sem etiqueta, fica só o nome com a linha.
+-->
+<html
+  lang="pt-BR"
+  data-composition-id="lt-kicker-name"
+  data-composition-duration="4"
+  data-composition-variables='[
+    { "id": "etiqueta", "type": "string", "role": "content", "label": "Etiqueta", "description": "Texto curto em cima do nome (o canal, o assunto). Vazio: sem etiqueta.", "default": "" },
+    { "id": "nome", "type": "string", "role": "content", "label": "Nome", "description": "Nome de quem fala.", "default": "SEU NOME" }
+  ]'
+>
+  <head>
+    <meta charset="UTF-8" />
+    <title>Tarja com etiqueta e nome</title>
+  </head>
+  <body>
+    <template>
+      <div id="root" data-composition-id="lt-kicker-name" data-duration="4">
+        <style>
+          #root {
+            position: absolute;
+            inset: 0;
+            overflow: hidden;
+            container-type: size;
+            pointer-events: none;
+          }
+          #root .lt {
+            position: absolute;
+            left: 3cqw;
+            bottom: 9cqh;
+            max-width: 94cqw;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 4.5cqh;
+          }
+          #root .lt-kickwrap {
+            overflow: hidden;
+          }
+          #root .lt-kicker {
+            display: inline-block;
+            font-family: var(--font-body, sans-serif);
+            font-size: min(9cqh, 4.6cqw);
+            font-weight: 700;
+            color: var(--on-brand);
+            background: var(--brand);
+            padding: 0.28em 0.62em;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            white-space: nowrap;
+          }
+          #root .lt-name {
+            font-family: var(--font-display, sans-serif);
+            font-size: min(29cqh, 8.6cqw);
+            font-weight: 700;
+            color: var(--fg);
+            line-height: 0.98;
+            letter-spacing: -0.015em;
+            text-transform: uppercase;
+            white-space: nowrap;
+            text-shadow: 0 0.8cqh 9cqh rgba(0, 0, 0, 0.5);
+          }
+          #root .lt-baseline {
+            height: min(2cqh, 0.8cqw);
+            width: 100%;
+            background: var(--brand);
+            border-radius: 1cqh;
+            transform-origin: 0% 50%;
+          }
+        </style>
+
+        <div class="lt">
+          <div class="lt-kickwrap">
+            <span class="lt-kicker"></span>
+          </div>
+          <div class="lt-name"></div>
+          <div class="lt-baseline"></div>
+        </div>
+
+        <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+        <script>
+          (function () {
+            "use strict";
+
+            var root = document.getElementById("root");
+            var wrap = root.querySelector(".lt");
+            var kickwrap = root.querySelector(".lt-kickwrap");
+            var kicker = root.querySelector(".lt-kicker");
+            var nameEl = root.querySelector(".lt-name");
+            var baseline = root.querySelector(".lt-baseline");
+            var vars =
+              window.__hyperframes && window.__hyperframes.getVariables
+                ? window.__hyperframes.getVariables()
+                : {};
+
+            var etiqueta = vars.etiqueta == null ? "" : String(vars.etiqueta).trim();
+            var nome = vars.nome == null ? "" : String(vars.nome).trim();
+            kicker.textContent = etiqueta;
+            nameEl.textContent = nome;
+            if (!etiqueta) kickwrap.style.display = "none";
+
+            // Nome comprido encolhe pra caber (0,66 em por letra maiúscula, com folga), sem medir o DOM.
+            var nomeCqw = Math.min(8.6, 90 / (Math.max(1, nome.length) * 0.66));
+            nameEl.style.fontSize = "min(29cqh, " + nomeCqw.toFixed(2) + "cqw)";
+
+            // Duração: a da caixa que monta o bloco (a raiz perde o data-duration na montagem).
+            var dono = root.closest("[data-duration]");
+            var duration = Math.max(1, parseFloat(dono ? dono.dataset.duration : "") || 4);
+            var SAI = Math.max(0.35, duration - 0.55);
+
+            window.__timelines = window.__timelines || {};
+            var tl = gsap.timeline({ paused: true });
+
+            // Name lands first (a batida, 0,05 s), kicker drops in, accent baseline draws.
+            tl.fromTo(nameEl, { yPercent: 38, opacity: 0.5 }, { yPercent: 0, opacity: 1, duration: 0.05, ease: "power2.out" }, 0);
+            tl.fromTo(kicker, { yPercent: 115 }, { yPercent: 0, duration: 0.3, ease: "back.out(2)" }, 0.04);
+            tl.fromTo(baseline, { scaleX: 0 }, { scaleX: 1, duration: 0.45, ease: "power4.out" }, 0);
+
+            // Exit: baseline retracts, text lifts, hard kill.
+            tl.to(baseline, { scaleX: 0, duration: 0.3, ease: "power2.in" }, SAI);
+            tl.to(nameEl, { yPercent: -24, opacity: 0, duration: 0.32, ease: "power2.in" }, SAI + 0.05);
+            tl.to(kicker, { yPercent: -115, duration: 0.3, ease: "power2.in" }, SAI + 0.07);
+            tl.set(wrap, { visibility: "hidden" }, duration - 0.05);
+
+            tl.seek(0);
+            window.__timelines["lt-kicker-name"] = tl;
+          })();
+        </script>
+      </div>
+    </template>
+  </body>
+</html>

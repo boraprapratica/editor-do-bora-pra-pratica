@@ -1,0 +1,242 @@
+<!-- Adaptado de heygen-com/hyperframes (Apache-2.0), Copyright 2026 HeyGen, Inc.: registry/components/per-word-rise/per-word-rise.html. Mudanças: campo texto em português (some split, accent e exit); cor só pelos tokens do estilo (texto na cor do estilo, com sombra, sem fundo); a primeira palavra já está na tela no quadro 0 e assenta em 0,05 s; as cues (segundos, separados por vírgula) mandam nas outras palavras; saída presa no fim da duração; duração lida da caixa que monta o bloco; sem clipe interno. -->
+<!doctype html>
+<!--
+  per-word-rise: HyperFrames video primitive (text effects / reveal)
+
+  Words rise into place with a controlled cascade and a small blur-to-sharp
+  settle. Each word lands with a short overshoot-free settle tail, then the
+  finished line holds still until the exit.
+
+  Variables:
+    - texto: the line of text.
+    - cues: seconds from the start of the clip, comma-separated, one per word.
+      The first word is always on screen at frame 0 and lands at 0.05 s; the
+      other cues say when each next word lands. Empty: a steady cascade.
+
+  Mount contract: the runtime clones only this template. #root fills the host
+  box, establishes the container query basis, has no data-width or
+  data-height, and registers one paused timeline under the literal
+  per-word-rise key.
+-->
+<!--
+  Nesta versão (bora): a primeira palavra já aparece no quadro 0 e assenta em 0,05 s (a batida, no quadro
+  da palavra dita). As cues (segundos desde o começo do efeito, separados por vírgula, ex.: "0, 0.5, 1.1")
+  são o INÍCIO de cada palavra falada (cues = início de cada palavra falada; a palavra aparece no cue,
+  nunca antes, e assenta até 0,1 s depois); sem cues, elas vêm num ritmo fixo. Tudo termina no fim da
+  duração: as palavras saem pra cima 0,4 s antes e somem 0,05 s antes do fim. A duração vem da caixa que
+  monta o bloco (o HyperFrames tira o data-duration da raiz quando monta).
+-->
+<html
+  lang="pt-BR"
+  data-composition-id="per-word-rise"
+  data-composition-duration="3"
+  data-composition-variables='[
+    { "id": "texto", "type": "string", "role": "content", "label": "Frase", "description": "Texto cujas palavras sobem uma a uma.", "default": "SUA FRASE AQUI" },
+    { "id": "cues", "type": "string", "role": "timing", "label": "Tempos", "description": "Segundos (desde o começo do efeito) em que cada palavra assenta, separados por vírgula. Vazio: ritmo fixo.", "default": "" }
+  ]'
+>
+  <head>
+    <meta charset="UTF-8" />
+    <title>Palavras que sobem</title>
+  </head>
+  <body>
+    <template>
+      <div id="root" data-composition-id="per-word-rise" data-duration="3">
+        <style>
+          *,
+          *::before,
+          *::after {
+            box-sizing: border-box;
+          }
+
+          #root {
+            position: absolute;
+            inset: 0;
+            overflow: hidden;
+            container-type: size;
+            isolation: isolate;
+            color: var(--fg);
+            font-family: var(--font-display, sans-serif);
+            pointer-events: none;
+          }
+
+          .pwr-stage {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            flex-wrap: wrap;
+            align-content: center;
+            align-items: baseline;
+            justify-content: center;
+            padding: 0 4cqw;
+            column-gap: 0.28em;
+            row-gap: 0.1em;
+            color: var(--fg);
+            font-size: var(--pwr-font-size, min(9cqw, 28cqh));
+            font-weight: 800;
+            line-height: 1.05;
+            letter-spacing: -0.035em;
+            text-align: center;
+            text-shadow: 0 1.2cqh 4.5cqh color-mix(in srgb, #000 55%, transparent);
+          }
+
+          .pwr-unit {
+            --pwr-blur: 0cqh;
+            display: inline-block;
+            flex: 0 0 auto;
+            filter: blur(var(--pwr-blur));
+            will-change: transform, filter, opacity;
+          }
+        </style>
+
+        <div class="pwr-stage" role="img"></div>
+
+        <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+        <script>
+          (function () {
+            "use strict";
+
+            var root = document.getElementById("root");
+            var stage = root.querySelector(".pwr-stage");
+            var vars =
+              window.__hyperframes && window.__hyperframes.getVariables
+                ? window.__hyperframes.getVariables()
+                : {};
+
+            var text = vars.texto == null ? "" : String(vars.texto).trim();
+            var cuesValue = vars.cues == null ? "" : String(vars.cues);
+            // Cada cue guarda o lugar: uma cue ruim vira null e é preenchida depois, sem empurrar as seguintes.
+            var cues = cuesValue.trim() === "" ? [] : cuesValue.split(",").map(function (token) {
+              var trimmed = token.trim();
+              var seconds = trimmed === "" ? NaN : Number(trimmed);
+              return Number.isFinite(seconds) && seconds >= 0 ? seconds : null;
+            });
+
+            stage.setAttribute("aria-label", text);
+
+            // Ajuste pela contagem de letras (o desenho ainda não tem medida quando o bloco monta);
+            // 0,66 em por letra maiúscula, com folga, e a frase pode quebrar em duas linhas.
+            var characterCount = Math.max(1, Array.from(text).length);
+            var linhas = characterCount > 16 ? 2 : 1;
+            var fittedCqw = Math.min(9, (88 * linhas) / (characterCount * 0.7));
+            root.style.setProperty(
+              "--pwr-font-size",
+              "min(" + fittedCqw.toFixed(3) + "cqw, " + (linhas === 2 ? 22 : 30) + "cqh)",
+            );
+
+            var segments = text === "" ? [] : text.split(/\s+/);
+
+            var units = segments.map(function (segment, index) {
+              var unit = document.createElement("span");
+              unit.className = "pwr-unit";
+              unit.textContent = segment;
+              unit.setAttribute("aria-hidden", "true");
+              stage.appendChild(unit);
+              return unit;
+            });
+
+            // Duração: a da caixa que monta o bloco (a raiz perde o data-duration na montagem).
+            var dono = root.closest("[data-duration]");
+            var duration = Math.max(0.6, parseFloat(dono ? dono.dataset.duration : "") || 3);
+
+            var FIRST_LAND = 0.05; // a batida: a primeira palavra assenta no quadro da palavra dita
+            var RISE = 0.1; // subida curta: a palavra aparece na cue e assenta até 0,1 s depois
+            var OUT = 0.4;
+            var OUT_START = Math.max(FIRST_LAND + 0.1, duration - OUT);
+            var CASCADE = 0.3;
+
+            // Landing ease: overshoot-free decel with a settle tail (pure function of progress, seek-safe).
+            var LAND_SPLIT = 0.78;
+            var LAND_RESIDUAL = 0.07;
+            var LAND_SEAM_SLOPE = ((1 - LAND_RESIDUAL) / LAND_SPLIT) * 0.5;
+            function landEase(p) {
+              if (p <= 0) return 0;
+              if (p >= 1) return 1;
+              if (p < LAND_SPLIT) {
+                var x = p / LAND_SPLIT;
+                var inv = 1 - x;
+                return (1 - LAND_RESIDUAL) * (0.5 * (1 - inv * inv * inv) + 0.5 * x);
+              }
+              var u = (p - LAND_SPLIT) / (1 - LAND_SPLIT);
+              var b = LAND_SEAM_SLOPE * (1 - LAND_SPLIT);
+              var c = 3 * LAND_RESIDUAL - 2 * b;
+              var d = b - 2 * LAND_RESIDUAL;
+              return 1 - LAND_RESIDUAL + b * u + c * u * u + d * u * u * u;
+            }
+
+            // Quando cada palavra começa (a cue é o INÍCIO da palavra falada: ela aparece na cue, nunca antes):
+            // a primeira já está na tela e assenta em 0,05 s; as outras entram na própria cue. Cue que falta ou
+            // é inválida fica no lugar e é preenchida pela anterior mais o passo médio; passando do limite, trava.
+            var valid = cues.filter(function (c) { return c !== null; });
+            var gap = CASCADE;
+            if (valid.length >= 2) gap = Math.max(0.1, (valid[valid.length - 1] - valid[0]) / (valid.length - 1));
+            var starts = [];
+            units.forEach(function (unit, index) {
+              if (index === 0) {
+                starts.push(0);
+                return;
+              }
+              var c = index < cues.length ? cues[index] : null;
+              if (c === null) c = starts[index - 1] + gap;
+              starts.push(Math.max(FIRST_LAND + 0.05, c));
+            });
+
+            // R13: a palavra nunca aparece antes do cue; cue tão tarde que ela não assenta até o fim (depois de
+            // duração - 0,15 s): a palavra não aparece. A saída encurta pra terminar na duração.
+            var shown = starts.map(function (start, index) { return index === 0 || start <= duration - 0.15; });
+            var lastSettle = 0;
+
+            var tl = gsap.timeline({ paused: true });
+
+            units.forEach(function (unit, index) {
+              if (!shown[index]) {
+                gsap.set(unit, { opacity: 0 });
+                return;
+              }
+              // A primeira palavra já está meio visível no quadro 0; as outras só existem a partir da cue.
+              var from =
+                index === 0
+                  ? { opacity: 0.55, y: "2.5cqh", "--pwr-blur": "0.6cqh" }
+                  : { opacity: 0, y: "6cqh", "--pwr-blur": "1cqh" };
+              tl.fromTo(
+                unit,
+                from,
+                {
+                  opacity: 1,
+                  y: "0cqh",
+                  "--pwr-blur": "0cqh",
+                  duration: index === 0 ? FIRST_LAND : RISE,
+                  ease: landEase,
+                },
+                starts[index],
+              );
+              lastSettle = Math.max(lastSettle, starts[index] + (index === 0 ? FIRST_LAND : RISE));
+            });
+
+            // Saída: as palavras sobem e somem, tudo escondido 0,05 s antes do fim. Cue tardia: nada some antes de a
+            // última palavra assentar (R13).
+            var outStart = Math.max(OUT_START, Math.min(lastSettle, duration - 0.1));
+            var outLength = Math.max(0.05, duration - 0.05 - outStart);
+            tl.to(
+              units,
+              {
+                opacity: 0,
+                y: "-4.5cqh",
+                "--pwr-blur": "0.7cqh",
+                duration: Math.max(0.05, outLength * 0.7),
+                stagger: { amount: outLength * 0.3, from: "start" },
+                ease: "power2.in",
+              },
+              outStart,
+            );
+            tl.set(stage, { visibility: "hidden" }, duration - 0.05);
+
+            tl.seek(0);
+            window.__timelines = window.__timelines || {};
+            window.__timelines["per-word-rise"] = tl;
+          })();
+        </script>
+      </div>
+    </template>
+  </body>
+</html>

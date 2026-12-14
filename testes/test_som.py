@@ -1,0 +1,227 @@
+import json
+import subprocess
+import wave
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+from bora_lib import som
+from bora_lib.caminhos import ErroBora
+
+
+def _ff(*args):
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", *args], check=True, capture_output=True)
+
+
+def _amostras(arq: Path) -> int:
+    with wave.open(str(arq), "rb") as w:
+        return w.getnframes()
+
+
+def _ler(arq: Path) -> np.ndarray:
+    """Canal esquerdo como float, 48 kHz."""
+    r = subprocess.run(["ffmpeg", "-loglevel", "error", "-i", str(arq), "-ac", "1", "-ar", "48000", "-f", "f32le", "-"],
+                       capture_output=True, check=True)
+    return np.frombuffer(r.stdout, dtype="<f4")
+
+
+def _nivel_db(sinal: np.ndarray, ini: float, fim: float, freq: float) -> float:
+    trecho = sinal[int(ini * 48000):int(fim * 48000)]
+    trecho = trecho * np.hanning(len(trecho))
+    espectro = np.abs(np.fft.rfft(trecho))
+    freqs = np.fft.rfftfreq(len(trecho), 1 / 48000)
+    banda = espectro[np.abs(freqs - freq) < 15]
+    return 20 * np.log10(banda.max() + 1e-12)
+
+
+def _wav(arq: Path, lavfi: str, dur: float) -> Path:
+    _ff("-f", "lavfi", "-i", lavfi, "-t", str(dur), "-ac", "2", "-ar", "48000", "-c:a", "pcm_s16le", str(arq))
+    return arq
+
+
+@pytest.fixture
+def voz_ruido(tmp_path):
+    return _wav(tmp_path / "voz ruído.wav", "anoisesrc=color=pink:amplitude=0.05:sample_rate=48000,tremolo=f=3:d=0.5", 6)
+
+
+def test_normalizar_alvo(tmp_path, voz_ruido):
+    saida = som.normalizar(voz_ruido, tmp_path / "norm.wav")
+    lufs, pico = som.medir_lufs(saida)
+    assert -15.0 <= lufs <= -13.0
+    assert pico <= -1.3
+    assert _amostras(saida) == _amostras(voz_ruido)
+
+
+def test_ducking(tmp_path):
+    voz = _wav(tmp_path / "voz.wav", "sine=f=1000:sample_rate=48000,volume='if(lt(t,5),2.4,0)':eval=frame", 10)
+    musica = _wav(tmp_path / "música.wav", "sine=f=200:sample_rate=48000,volume=2.4", 10)
+    saida = som.mixar(voz, musica, tmp_path / "mix.wav", musica_db=-14, fim_ultima_palavra=9.9)
+    mix = _ler(saida)
+    com_voz = _nivel_db(mix, 2.0, 3.5, 200)
+    sem_voz = _nivel_db(mix, 6.0, 7.5, 200)
+    assert sem_voz - com_voz >= 6.0
+    assert len(mix) == _amostras(voz)
+
+
+def test_musica_curta_repete_e_some_no_fim(tmp_path):
+    voz = _wav(tmp_path / "voz.wav", "sine=f=1000:sample_rate=48000,volume=1.6", 14)
+    musica = _wav(tmp_path / "curta.wav", "sine=f=200:sample_rate=48000,volume=2.4", 5)
+    saida = som.mixar(voz, musica, tmp_path / "mix.wav", musica_db=-14, fim_ultima_palavra=13.5)
+    mix = _ler(saida)
+    assert len(mix) == _amostras(voz)
+    meio = _nivel_db(mix, 2.0, 3.5, 200)
+    # a música repete sem buraco: mais adiante (depois da emenda em ~5 s) o nível é parecido
+    assert abs(_nivel_db(mix, 8.0, 9.5, 200) - meio) < 3
+    # o fade de 2 s termina no fim do arquivo (12 s a 14 s): a janela final é bem mais baixa
+    assert _nivel_db(mix, 12.5, 14.0, 200) < meio - 6
+
+
+def test_sem_musica_so_voz(tmp_path, voz_ruido):
+    saida = som.mixar(voz_ruido, None, tmp_path / "mix.wav", musica_db=-14, fim_ultima_palavra=5.0)
+    a, b = _ler(voz_ruido), _ler(saida)
+    assert len(a) == len(b)
+    assert np.max(np.abs(a - b)) < 1e-3
+
+
+def test_limpar_voz_tira_grave(tmp_path):
+    entrada = _wav(tmp_path / "grave.wav", "sine=f=40:sample_rate=48000,volume=0.5", 3)
+    saida = som.limpar_voz(entrada, tmp_path / "limpa.wav")
+    assert _nivel_db(_ler(saida), 0.5, 2.5, 40) < _nivel_db(_ler(entrada), 0.5, 2.5, 40) - 6
+    assert _amostras(saida) == _amostras(entrada)
+
+
+def test_medir_lufs_silencio(tmp_path):
+    arq = _wav(tmp_path / "mudo.wav", "anullsrc=r=48000:cl=stereo", 2)
+    lufs, _ = som.medir_lufs(arq)
+    assert lufs <= -60
+
+
+def _projeto(bora_home_tmp, musica_flag=True):
+    from bora_lib import estilo as est
+    from bora_lib.projeto import Projeto
+    from bora_lib.caminhos import pasta_projeto, pasta_canal
+    e = est.carregar_preset("bora")
+    e.musica = musica_flag
+    e.musica_db = -14
+    canal = pasta_canal("canal teste")
+    canal.mkdir(parents=True)
+    (canal / "estilo.json").write_text(json.dumps(__import__("dataclasses").asdict(e)), encoding="utf-8")
+    pasta = pasta_projeto("meu vídeo")
+    (pasta / "trabalho").mkdir(parents=True)
+    (pasta / "musica").mkdir()
+    p = Projeto(nome="meu vídeo", pasta=pasta, canal="canal teste")
+    p.salvar()
+    _wav(pasta / "trabalho" / "voz.wav", "anoisesrc=color=pink:amplitude=0.05:sample_rate=48000,tremolo=f=3:d=0.5", 4)
+    (pasta / "trabalho" / "palavras-saida.json").write_text(
+        json.dumps([{"texto": "oi", "ini": 0.1, "fim": 3.0}], ensure_ascii=False), encoding="utf-8")
+    return p
+
+
+def test_pipeline_sem_musica_na_pasta_avisa_e_segue(bora_home_tmp, capsys):
+    p = _projeto(bora_home_tmp)
+    r = som.processar(p)
+    err = capsys.readouterr().err
+    assert "Biblioteca de Áudio do YouTube" in err
+    assert r["musica"] is None
+    assert _amostras(p.caminho("trabalho/mix.wav")) == _amostras(p.caminho("trabalho/voz.wav"))
+    lufs, pico = som.medir_lufs(p.caminho("trabalho/mix.wav"))
+    assert -15 <= lufs <= -13 and pico <= -1.3
+
+
+def test_pipeline_com_musica(bora_home_tmp):
+    p = _projeto(bora_home_tmp)
+    _wav(p.caminho("musica/faixa.wav"), "sine=f=300:sample_rate=48000,volume=0.3", 2)
+    r = som.processar(p)
+    assert r["musica"].endswith("faixa.wav")
+    assert _amostras(p.caminho("trabalho/mix.wav")) == _amostras(p.caminho("trabalho/voz.wav"))
+    assert not p.caminho("trabalho/mix-bruto.wav").exists()
+    assert not p.caminho("trabalho/voz-limpa.wav").exists()  # R20.9: temporário grande apagado depois de usar
+    # R20.6: o som anota se a música entrou mesmo na mistura (os créditos do vídeo final dependem disso)
+    assert json.loads(p.caminho("trabalho/som.json").read_text(encoding="utf-8"))["musica"] == "faixa.wav"
+    lufs, pico = som.medir_lufs(p.caminho("trabalho/mix.wav"))
+    assert -15 <= lufs <= -13 and pico <= -1.3
+
+
+def test_medir_como_aac_ve_o_pico_do_video_final(tmp_path):
+    # o AAC passa do pico do WAV (dente de serra: -1,5 dBTP no WAV, perto de 0 no AAC); a medida é a do AAC
+    v = _wav(tmp_path / "dente serra.wav",
+             "aevalsrc='0.6*(2*mod(220*t,1)-1)*gt(sin(2*PI*2*t),0.9)+0.02*sin(2*PI*300*t)':s=48000", 6)
+    n = som.normalizar(v, tmp_path / "norm.wav")
+    _, pico_wav = som.medir_lufs(n)
+    lufs, pico = som.medir_como_aac(n)
+    assert pico > pico_wav + 0.5
+    assert -15 <= lufs <= -13
+    assert sorted(x.name for x in tmp_path.iterdir()) == ["dente serra.wav", "norm.wav"]  # não deixa sobra
+
+
+def test_pico_confere_depois_do_aac(bora_home_tmp, monkeypatch):
+    # caso real (teste de ponta a ponta): mix.wav em -1,5 dBTP virou -0,8 dBTP no MP4, porque o AAC passa do pico.
+    # Aqui o "AAC" é simulado com +0,7 dB de pico: o som tem de baixar o teto até o vídeo final ficar no limite,
+    # sem perder o volume (-14 LUFS), e contar o pico do vídeo final.
+    p = _projeto(bora_home_tmp, musica_flag=False)
+    monkeypatch.setattr(som, "medir_como_aac", lambda arq: (lambda l, pk: (l, pk + 0.7))(*som.medir_lufs(arq)))
+    r = som.processar(p)
+    lufs_wav, pico_wav = som.medir_lufs(p.caminho("trabalho/mix.wav"))
+    assert r["pico_dbtp"] <= som.PICO_DBTP + 0.2
+    assert pico_wav <= som.PICO_DBTP - 0.5
+    assert -14.5 <= lufs_wav <= -13.5 and -14.5 <= r["lufs"] <= -13.5
+    assert r["avisos"] == []
+    assert _amostras(p.caminho("trabalho/mix.wav")) == _amostras(p.caminho("trabalho/voz.wav"))
+    assert not p.caminho("trabalho/mix-bruto.wav").exists()
+
+
+def test_ducking_voz_baixa(tmp_path):
+    # voz a ~-36 dBFS: sem igualar a chave, o limiar 0.03 nunca dispararia
+    voz = _wav(tmp_path / "voz.wav", "sine=f=1000:sample_rate=48000,volume='if(lt(t,5),0.15,0)':eval=frame", 10)
+    musica = _wav(tmp_path / "m.wav", "sine=f=200:sample_rate=48000,volume=2.4", 10)
+    mix = _ler(som.mixar(voz, musica, tmp_path / "mix.wav", musica_db=-14, fim_ultima_palavra=9.9))
+    assert _nivel_db(mix, 6.0, 7.5, 200) - _nivel_db(mix, 2.0, 3.5, 200) >= 6.0
+
+
+def test_creditos(bora_home_tmp):
+    p = _projeto(bora_home_tmp)
+    assert "créditos" in som.creditos_musica(p).lower() or "credito" in som.creditos_musica(p).lower()
+    p.caminho("musica/creditos.txt").write_text("Música: Fulano - Canção\n", encoding="utf-8")
+    assert "Fulano" in som.creditos_musica(p)
+
+
+def _f32(arq: Path) -> np.ndarray:
+    """Canal esquerdo cru (sem reamostrar)."""
+    r = subprocess.run(["ffmpeg", "-loglevel", "error", "-i", str(arq), "-map_channel", "0.0.0", "-f", "f32le", "-"],
+                       capture_output=True)
+    if r.returncode:
+        r = subprocess.run(["ffmpeg", "-loglevel", "error", "-i", str(arq), "-af", "pan=mono|c0=c0", "-f", "f32le", "-"],
+                           capture_output=True, check=True)
+    return np.frombuffer(r.stdout, dtype="<f4").astype(float)
+
+
+def test_musica_curta_repete_sem_cadeia_de_copias(tmp_path, monkeypatch):
+    # R20.8: a repetição era asplit + acrossfade em cadeia, que guardava a música inteira de saída na memória.
+    # Agora: um laço (a música com o fim já misturado no começo) repetido com -stream_loop; mesmo som, mesmo tamanho.
+    musica = _wav(tmp_path / "curta.wav", "aevalsrc='0.3*sin(2*PI*220*t)*(1+t)/3':s=48000", 2)
+    comandos = []
+    original = som.rodar
+
+    def espia(cmd, **kw):
+        texto = " ".join(str(c) for c in cmd)
+        for c in cmd:
+            if str(c).endswith(".txt") and Path(str(c)).exists():
+                texto += " " + Path(str(c)).read_text(encoding="utf-8")
+        comandos.append(texto)
+        return original(cmd, **kw)
+
+    monkeypatch.setattr(som, "rodar", espia)
+    saida = som._preparar_musica(musica, 30.0, tmp_path / "m.wav")
+    assert not any("asplit" in c for c in comandos)
+    y = _f32(saida)
+    assert len(y) == 30 * 48000
+    # referência: começo + (meio + fim misturado no começo) repetido; crossfade de min(3 s, d/3)
+    m = _f32(musica)
+    ns = round(min(som.CROSSFADE, 2 / 3) * 48000)
+    i = np.arange(ns)
+    x = m[len(m) - ns:] * (ns - 1 - i) / ns + m[:ns] * i / ns
+    laco = np.concatenate([m[ns:len(m) - ns], x])
+    ref = np.concatenate([m[:ns]] + [laco] * 30)[:30 * 48000]
+    assert np.max(np.abs(y - ref)) < 2e-3
+    assert sorted(a.name for a in tmp_path.iterdir()) == ["curta.wav", "m.wav"]  # sem sobra

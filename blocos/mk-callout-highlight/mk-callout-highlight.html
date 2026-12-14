@@ -1,0 +1,263 @@
+<!-- Adaptado de heygen-com/hyperframes (Apache-2.0), Copyright 2026 HeyGen, Inc.: registry/blocks/mk-callout-highlight/mk-callout-highlight.html. Mudanças: virou subcomposição elástica (enche a caixa, tamanhos em cqw/cqh) com os campos texto e destaque (a própria palavra) em português; a frase fica num cartão escuro (rgba preto) e cada palavra aparece no seu cue (início da palavra falada), nunca antes; a parte de destaque ganha um bloco na cor do estilo (texto com var(--on-brand)); cor e fonte só pelos tokens do estilo; some sozinho no fim da duração, que vem da caixa que monta o bloco; sem clipe interno. -->
+<!doctype html>
+<!--
+  Nesta versão (bora): variáveis
+    - texto: a frase.
+    - destaque: a palavra (ou palavras seguidas) que ganha o bloco de cor, escrita como na frase (primeira
+      ocorrência, sem diferenciar maiúsculas). Vazio ou sem achar: nenhuma palavra ganha o bloco.
+    - cues: segundos desde o começo do efeito, separados por vírgula, UM POR PALAVRA, cada um é o INÍCIO da
+      palavra falada (ex.: "0, 0.4, 0.9"). A palavra aparece no seu cue, nunca antes, e assenta em 0,1 s. A
+      primeira já está meio visível no quadro 0 e assenta em 0,05 s. Sem cues: ritmo fixo.
+  O original varria um destaque palavra a palavra numa frase já escrita; aqui a frase se escreve no ritmo da
+  fala (o que ainda não foi dito não aparece). O cartão some 0,05 s antes do fim da duração.
+-->
+<html
+  lang="pt-BR"
+  data-composition-id="mk-callout-highlight"
+  data-composition-duration="4"
+  data-composition-variables='[
+    { "id": "texto", "type": "string", "role": "content", "label": "Frase", "description": "A frase, uma palavra de cada vez.", "default": "SUA FRASE AQUI" },
+    { "id": "destaque", "type": "string", "role": "content", "label": "Palavra de destaque", "description": "A palavra (ou palavras seguidas) que ganha o bloco de cor, escrita como na frase. Vazio: sem bloco.", "default": "" },
+    { "id": "cues", "type": "string", "role": "timing", "label": "Tempos", "description": "Segundos (desde o começo do efeito) em que cada palavra começa a ser dita, separados por vírgula. Vazio: ritmo fixo.", "default": "" }
+  ]'
+>
+  <head>
+    <meta charset="UTF-8" />
+    <title>Frase em cartão com destaque</title>
+  </head>
+  <body>
+    <template>
+      <div id="root" data-composition-id="mk-callout-highlight" data-duration="4">
+        <style>
+          *,
+          *::before,
+          *::after {
+            box-sizing: border-box;
+          }
+
+          #root {
+            position: absolute;
+            inset: 0;
+            overflow: hidden;
+            container-type: size;
+            isolation: isolate;
+            color: var(--fg);
+            font-family: var(--font-display, sans-serif);
+            pointer-events: none;
+          }
+
+          .mc-stage {
+            position: absolute;
+            inset: 0;
+            display: grid;
+            place-items: center;
+            padding: 0 5cqw;
+          }
+
+          .mc-card {
+            max-width: 90cqw;
+            padding: 4.5cqh 3.2cqw;
+            border-radius: 3cqh;
+            border: 0.4cqh solid rgba(255, 255, 255, 0.16);
+            background: rgba(0, 0, 0, 1);
+            box-shadow: 0 1.6cqh 6cqh rgba(0, 0, 0, 0.4);
+          }
+
+          .mc-text {
+            margin: 0;
+            text-align: left;
+            font-size: var(--mc-font-size, min(5.5cqw, 12cqh));
+            font-weight: 700;
+            line-height: 1.32;
+            letter-spacing: -0.015em;
+          }
+
+          .mc-word {
+            display: inline-block;
+            will-change: transform, opacity;
+          }
+
+          .mc-em {
+            position: relative;
+            display: inline-block;
+            white-space: nowrap;
+            margin: 0 0.14em;
+          }
+
+          .mc-em .mc-word {
+            position: relative;
+            z-index: 1;
+            color: var(--on-brand);
+          }
+
+          .mc-bg {
+            position: absolute;
+            left: -0.22em;
+            right: -0.22em;
+            top: 0.06em;
+            bottom: -0.04em;
+            z-index: 0;
+            border-radius: 0.2em;
+            background: var(--brand);
+            transform-origin: 0% 50%;
+          }
+        </style>
+
+        <div class="mc-stage">
+          <div class="mc-card">
+            <p class="mc-text"></p>
+          </div>
+        </div>
+
+        <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+        <script>
+          (function () {
+            "use strict";
+
+            var root = document.getElementById("root");
+            var stage = root.querySelector(".mc-stage");
+            var card = root.querySelector(".mc-card");
+            var textEl = root.querySelector(".mc-text");
+            var vars =
+              window.__hyperframes && window.__hyperframes.getVariables
+                ? window.__hyperframes.getVariables()
+                : {};
+
+            var text = vars.texto == null ? "" : String(vars.texto).trim().replace(/\s+/g, " ");
+            var destaque = vars.destaque == null ? "" : String(vars.destaque).trim().replace(/\s+/g, " ");
+            var cuesValue = vars.cues == null ? "" : String(vars.cues);
+            // Cada cue guarda o lugar: uma cue ruim vira null e é preenchida depois, sem empurrar as seguintes.
+            var cues = cuesValue.trim() === "" ? [] : cuesValue.split(",").map(function (token) {
+              var trimmed = token.trim();
+              var seconds = trimmed === "" ? NaN : Number(trimmed);
+              return Number.isFinite(seconds) && seconds >= 0 ? seconds : null;
+            });
+
+            textEl.setAttribute("aria-label", text);
+
+            // Ajuste pela contagem de letras (o desenho ainda não tem medida quando o bloco monta).
+            var characters = Math.max(1, Array.from(text).length);
+            var fitted = Math.max(3.6, Math.min(7.5, 215 / characters));
+            root.style.setProperty("--mc-font-size", "min(" + fitted.toFixed(3) + "cqw, 12cqh)");
+
+            var words = text === "" ? [] : text.split(" ");
+            var spans = [];
+            var position = 0;
+            words.forEach(function (word) {
+              spans.push([position, position + word.length]);
+              position += word.length + 1;
+            });
+            var matchAt = destaque === "" ? -1 : text.toLowerCase().indexOf(destaque.toLowerCase());
+            var emFrom = -1;
+            var emTo = -1;
+            if (matchAt >= 0) {
+              words.forEach(function (word, index) {
+                if (spans[index][1] > matchAt && spans[index][0] < matchAt + destaque.length) {
+                  if (emFrom < 0) emFrom = index;
+                  emTo = index;
+                }
+              });
+            }
+
+            var emEl = null;
+            var bgEl = null;
+            var wordEls = [];
+            var parent = textEl;
+            words.forEach(function (word, index) {
+              if (index > 0) parent.appendChild(document.createTextNode(" "));
+              if (index === emFrom) {
+                emEl = document.createElement("span");
+                emEl.className = "mc-em";
+                bgEl = document.createElement("span");
+                bgEl.className = "mc-bg";
+                bgEl.setAttribute("aria-hidden", "true");
+                emEl.appendChild(bgEl);
+                textEl.appendChild(emEl);
+                parent = emEl;
+              }
+              var wordEl = document.createElement("span");
+              wordEl.className = "mc-word";
+              wordEl.textContent = word;
+              parent.appendChild(wordEl);
+              wordEls.push(wordEl);
+              if (index === emTo && emEl) parent = textEl;
+            });
+
+            // Duração: a da caixa que monta o bloco (a raiz perde o data-duration na montagem).
+            var dono = root.closest("[data-duration]");
+            var duration = Math.max(1, parseFloat(dono ? dono.dataset.duration : "") || 4);
+
+            var FIRST_LAND = 0.05; // a batida: a primeira palavra assenta no quadro da palavra dita
+            var RISE = 0.1; // a palavra aparece no cue e assenta até 0,1 s depois
+            var OUT = 0.4;
+            var OUT_START = Math.max(0.6, duration - OUT);
+            var CASCADE = 0.3;
+
+            // Quando cada palavra começa (a cue é o INÍCIO da palavra falada: ela aparece na cue, nunca antes).
+            var valid = cues.filter(function (c) { return c !== null; });
+            var gap = CASCADE;
+            if (valid.length >= 2) gap = Math.max(0.1, (valid[valid.length - 1] - valid[0]) / (valid.length - 1));
+            var starts = [];
+            wordEls.forEach(function (el, index) {
+              if (index === 0) {
+                starts.push(0);
+                return;
+              }
+              var c = index < cues.length ? cues[index] : null;
+              if (c === null) c = starts[index - 1] + gap;
+              starts.push(Math.max(FIRST_LAND + 0.05, c));
+            });
+
+            // R13: a palavra nunca aparece antes do cue; cue tão tarde que ela não assenta até o fim (depois de
+            // duração - 0,15 s): a palavra não aparece. A saída encurta pra terminar na duração.
+            var shown = starts.map(function (start, index) { return index === 0 || start <= duration - 0.15; });
+            var lastSettle = 0;
+
+            var tl = gsap.timeline({ paused: true });
+
+            wordEls.forEach(function (el, index) {
+              if (!shown[index]) {
+                gsap.set(el, { opacity: 0 });
+                return;
+              }
+              // A primeira palavra já está meio visível no quadro 0; as outras só existem a partir da cue.
+              var from = index === 0 ? { opacity: 0.55, y: "2cqh" } : { opacity: 0, y: "4cqh" };
+              tl.fromTo(
+                el,
+                from,
+                { opacity: 1, y: "0cqh", duration: index === 0 ? FIRST_LAND : RISE, ease: "power3.out" },
+                starts[index],
+              );
+              lastSettle = Math.max(lastSettle, starts[index] + (index === 0 ? FIRST_LAND : RISE));
+            });
+
+            // O bloco de cor abre da esquerda junto com a primeira palavra do destaque.
+            if (bgEl && !shown[emFrom]) gsap.set(bgEl, { scaleX: 0 });
+            if (bgEl && shown[emFrom]) {
+              tl.fromTo(
+                bgEl,
+                { scaleX: 0 },
+                { scaleX: 1, duration: 0.12, ease: "power2.out" },
+                starts[emFrom],
+              );
+            }
+
+            // Saída: o cartão sobe e some, tudo escondido 0,05 s antes do fim. Cue tardia: nada some antes de a
+            // última palavra assentar (R13).
+            var outStart = Math.max(OUT_START, Math.min(lastSettle, duration - 0.1));
+            tl.to(
+              card,
+              { opacity: 0, y: "-4cqh", duration: Math.max(0.05, duration - 0.05 - outStart), ease: "power2.in" },
+              outStart,
+            );
+            tl.set(stage, { visibility: "hidden" }, duration - 0.05);
+
+            tl.seek(0);
+            window.__timelines = window.__timelines || {};
+            window.__timelines["mk-callout-highlight"] = tl;
+          })();
+        </script>
+      </div>
+    </template>
+  </body>
+</html>

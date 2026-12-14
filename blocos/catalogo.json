@@ -1,0 +1,862 @@
+[
+  {
+    "nome": "headline-slam",
+    "grupo": "titulos",
+    "tipo": "sobre",
+    "lugar": "titulo",
+    "campos": [
+      {
+        "id": "texto",
+        "rotulo": "Título (frase curta, uma linha)",
+        "max_letras": 22,
+        "obrigatorio": true
+      },
+      {
+        "id": "destaque",
+        "rotulo": "Palavra na cor de destaque (número, a primeira é 0; vazio: nenhuma)",
+        "max_letras": 2,
+        "obrigatorio": false
+      }
+    ],
+    "itens_max": 0,
+    "dur_padrao": 2.5,
+    "dur_min": 1.0,
+    "dur_max": 4.0,
+    "batida_s": 0.05,
+    "som": "impacto",
+    "tira_legenda": true,
+    "quando": "Frase curta de impacto (o gancho, a ideia principal, um aviso forte): o título bate na tela e treme.",
+    "arquivo": "headline-slam/headline-slam.html",
+    "exemplo": {
+      "texto": "ME COPIE!",
+      "destaque": "1"
+    }
+  },
+  {
+    "nome": "lt-kicker-name",
+    "grupo": "tarjas",
+    "tipo": "sobre",
+    "lugar": "tarja",
+    "campos": [
+      {
+        "id": "etiqueta",
+        "rotulo": "Etiqueta em cima do nome (o canal, o assunto, o cargo)",
+        "max_letras": 24,
+        "obrigatorio": false
+      },
+      {
+        "id": "nome",
+        "rotulo": "Nome de quem fala",
+        "max_letras": 18,
+        "obrigatorio": true
+      }
+    ],
+    "itens_max": 0,
+    "dur_padrao": 4.0,
+    "dur_min": 2.0,
+    "dur_max": 6.0,
+    "batida_s": 0.05,
+    "som": "whoosh",
+    "tira_legenda": true,
+    "quando": "Apresentar quem fala (o nome com uma etiqueta curta em cima), no começo do vídeo ou quando a pessoa se apresenta.",
+    "arquivo": "lt-kicker-name/lt-kicker-name.html",
+    "exemplo": {
+      "etiqueta": "BORA PRA PRÁTICA",
+      "nome": "ANA SOUZA"
+    }
+  },
+  {
+    "nome": "per-word-rise",
+    "grupo": "titulos",
+    "tipo": "sobre",
+    "lugar": "titulo",
+    "campos": [
+      {
+        "id": "texto",
+        "rotulo": "Frase (uma linha, cada palavra sobe na hora em que é dita)",
+        "max_letras": 28,
+        "obrigatorio": true
+      }
+    ],
+    "itens_max": 0,
+    "dur_padrao": 3.0,
+    "dur_min": 1.5,
+    "dur_max": 5.0,
+    "batida_s": 0.05,
+    "som": "whoosh",
+    "tira_legenda": true,
+    "quando": "Frase dita devagar, palavra por palavra: cada palavra sobe na tela junto com a palavra falada (mande cues = início de cada palavra falada, em segundos desde o começo do efeito, separados por vírgula, ex.: 0, 0.5, 1.1; a palavra aparece no cue, nunca antes; a primeira já está na tela).",
+    "arquivo": "per-word-rise/per-word-rise.html",
+    "exemplo": {
+      "texto": "ISSO MUDA TUDO AGORA",
+      "cues": "0, 0.45, 0.9, 1.35"
+    }
+  },
+  {
+    "nome": "kinetic-center-build",
+    "grupo": "titulos",
+    "tipo": "sobre",
+    "lugar": "titulo",
+    "campos": [
+      {
+        "id": "texto",
+        "rotulo": "Frase curta (as palavras entram uma a uma, sempre no centro)",
+        "max_letras": 28,
+        "obrigatorio": true
+      }
+    ],
+    "itens_max": 0,
+    "dur_padrao": 3.0,
+    "dur_min": 1.5,
+    "dur_max": 5.0,
+    "batida_s": 0.05,
+    "som": "whoosh",
+    "tira_legenda": true,
+    "quando": "Frase curta que se monta palavra por palavra, empurrando as anteriores pro lado e ficando no centro (uma lista rápida de ideias, um passo a passo falado ligeiro).",
+    "arquivo": "kinetic-center-build/kinetic-center-build.html",
+    "exemplo": {
+      "texto": "EDITO COM CLAUDE"
+    }
+  },
+  {
+    "nome": "char-slam-explode",
+    "grupo": "titulos",
+    "tipo": "sobre",
+    "lugar": "titulo",
+    "campos": [
+      {
+        "id": "texto",
+        "rotulo": "Título (uma linha curta, letras se juntam e no fim explodem)",
+        "max_letras": 28,
+        "obrigatorio": true
+      }
+    ],
+    "itens_max": 0,
+    "dur_padrao": 2.5,
+    "dur_min": 1.5,
+    "dur_max": 4.0,
+    "batida_s": 0.05,
+    "som": "impacto",
+    "tira_legenda": true,
+    "quando": "Palavra ou frase de choque (uma revelação, um número absurdo, um alerta): as letras se juntam com uma batida e explodem no fim.",
+    "arquivo": "char-slam-explode/char-slam-explode.html",
+    "exemplo": {
+      "texto": "ACABOU!"
+    }
+  },
+  {
+    "nome": "titlecard-lockup",
+    "grupo": "tela_cheia",
+    "tipo": "tela_cheia",
+    "lugar": "tela",
+    "campos": [
+      {
+        "id": "etiqueta",
+        "rotulo": "Etiqueta em cima do título (a parte, o capítulo)",
+        "max_letras": 24,
+        "obrigatorio": false
+      },
+      {
+        "id": "titulo",
+        "rotulo": "Título da cartela (uma linha)",
+        "max_letras": 32,
+        "obrigatorio": true
+      }
+    ],
+    "itens_max": 0,
+    "dur_padrao": 3.0,
+    "dur_min": 1.5,
+    "dur_max": 5.0,
+    "batida_s": 0.05,
+    "som": "whoosh",
+    "tira_legenda": true,
+    "quando": "Cartela de tela cheia que troca de assunto ou abre uma parte (capítulo, tema novo), com o título no centro, uma linha desenhando embaixo e, em cima, uma etiqueta curta.",
+    "arquivo": "titlecard-lockup/titlecard-lockup.html",
+    "exemplo": {
+      "etiqueta": "PARTE 2",
+      "titulo": "COMO EU EDITO"
+    }
+  },
+  {
+    "nome": "lt-bold-block",
+    "grupo": "tarjas",
+    "tipo": "sobre",
+    "lugar": "tarja",
+    "campos": [
+      {
+        "id": "etiqueta",
+        "rotulo": "Etiqueta embaixo do nome (o cargo, o canal)",
+        "max_letras": 24,
+        "obrigatorio": false
+      },
+      {
+        "id": "nome",
+        "rotulo": "Nome de quem fala",
+        "max_letras": 18,
+        "obrigatorio": true
+      }
+    ],
+    "itens_max": 0,
+    "dur_padrao": 4.0,
+    "dur_min": 2.0,
+    "dur_max": 6.0,
+    "batida_s": 0.05,
+    "som": "whoosh",
+    "tira_legenda": true,
+    "quando": "Apresentar quem fala com uma tarja escura e forte (o nome grande e, embaixo, uma etiqueta na cor de destaque), no começo do vídeo ou quando a pessoa se apresenta.",
+    "arquivo": "lt-bold-block/lt-bold-block.html",
+    "exemplo": {
+      "etiqueta": "CRIADOR DO CANAL",
+      "nome": "ANA SOUZA"
+    }
+  },
+  {
+    "nome": "lt-color-block",
+    "grupo": "tarjas",
+    "tipo": "sobre",
+    "lugar": "tarja",
+    "campos": [
+      {
+        "id": "etiqueta",
+        "rotulo": "Linha pequena embaixo do nome (o cargo, o assunto)",
+        "max_letras": 24,
+        "obrigatorio": false
+      },
+      {
+        "id": "nome",
+        "rotulo": "Nome de quem fala",
+        "max_letras": 18,
+        "obrigatorio": true
+      }
+    ],
+    "itens_max": 0,
+    "dur_padrao": 4.0,
+    "dur_min": 2.0,
+    "dur_max": 6.0,
+    "batida_s": 0.05,
+    "som": "whoosh",
+    "tira_legenda": true,
+    "quando": "Apresentar quem fala com uma tarja na cor de destaque (o nome grande e, embaixo, uma linha pequena), pra um clima mais leve e colorido.",
+    "arquivo": "lt-color-block/lt-color-block.html",
+    "exemplo": {
+      "etiqueta": "EDITOR DE VÍDEO",
+      "nome": "ANA SOUZA"
+    }
+  },
+  {
+    "nome": "marker-highlight",
+    "grupo": "palavra",
+    "tipo": "sobre",
+    "lugar": "titulo",
+    "campos": [
+      {
+        "id": "texto",
+        "rotulo": "Frase (cada palavra aparece na hora em que é dita)",
+        "max_letras": 40,
+        "obrigatorio": true
+      },
+      {
+        "id": "destaque",
+        "rotulo": "Palavra (ou palavras seguidas) em destaque, escrita igual na frase; vazio: sem destaque",
+        "max_letras": 24,
+        "obrigatorio": false
+      }
+    ],
+    "itens_max": 0,
+    "dur_padrao": 3.0,
+    "dur_min": 2.0,
+    "dur_max": 5.0,
+    "batida_s": 0.05,
+    "som": "tique",
+    "tira_legenda": true,
+    "quando": "Frase dita com uma palavra-chave que merece marca-texto: o marcador pinta a palavra de destaque (destaque = a própria palavra, escrita como na frase; cues = início de cada palavra falada, em segundos desde o começo do efeito, separados por vírgula (ex.: 0, 0.4, 0.9): cada palavra aparece no seu cue, nunca antes).",
+    "arquivo": "marker-highlight/marker-highlight.html",
+    "exemplo": {
+      "texto": "CONSTÂNCIA GANHA DE TALENTO",
+      "destaque": "TALENTO",
+      "cues": "0, 0.7, 1.0, 1.2"
+    }
+  },
+  {
+    "nome": "vox-annotate",
+    "grupo": "palavra",
+    "tipo": "sobre",
+    "lugar": "titulo",
+    "campos": [
+      {
+        "id": "texto",
+        "rotulo": "Frase (cada palavra aparece na hora em que é dita)",
+        "max_letras": 40,
+        "obrigatorio": true
+      },
+      {
+        "id": "destaque",
+        "rotulo": "Palavra (ou palavras seguidas) em destaque, escrita igual na frase; vazio: sem destaque",
+        "max_letras": 24,
+        "obrigatorio": false
+      },
+      {
+        "id": "nota",
+        "rotulo": "Anotação curta ligada à palavra por uma linha",
+        "max_letras": 24,
+        "obrigatorio": false
+      }
+    ],
+    "itens_max": 0,
+    "dur_padrao": 4.0,
+    "dur_min": 2.5,
+    "dur_max": 6.0,
+    "batida_s": 0.05,
+    "som": "tique",
+    "tira_legenda": true,
+    "quando": "Frase com uma palavra que pede uma anotação (estilo Vox): a palavra ganha um círculo e uma nota ligada a ela (destaque = a própria palavra, escrita como na frase; cues = início de cada palavra falada, em segundos desde o começo do efeito, separados por vírgula (ex.: 0, 0.4, 0.9): cada palavra aparece no seu cue, nunca antes).",
+    "arquivo": "vox-annotate/vox-annotate.html",
+    "exemplo": {
+      "texto": "CONSTÂNCIA É O SEGREDO",
+      "destaque": "SEGREDO",
+      "nota": "ISSO FAZ A DIFERENÇA",
+      "cues": "0, 0.7, 0.85, 1.0"
+    }
+  },
+  {
+    "nome": "spring-pop",
+    "grupo": "chamada",
+    "tipo": "sobre",
+    "lugar": "canto",
+    "campos": [
+      {
+        "id": "texto",
+        "rotulo": "Texto curto do selo",
+        "max_letras": 24,
+        "obrigatorio": true
+      }
+    ],
+    "itens_max": 0,
+    "dur_padrao": 2.5,
+    "dur_min": 1.5,
+    "dur_max": 4.0,
+    "batida_s": 0.05,
+    "som": "pop",
+    "tira_legenda": true,
+    "quando": "Um selo pequeno que pula no canto (uma novidade, um aviso, uma promessa curta como 100% GRÁTIS), no momento em que a palavra é dita.",
+    "arquivo": "spring-pop/spring-pop.html",
+    "exemplo": {
+      "texto": "100% GRÁTIS"
+    }
+  },
+  {
+    "nome": "mk-callout-highlight",
+    "grupo": "palavra",
+    "tipo": "sobre",
+    "lugar": "titulo",
+    "campos": [
+      {
+        "id": "texto",
+        "rotulo": "Frase (cada palavra aparece na hora em que é dita)",
+        "max_letras": 40,
+        "obrigatorio": true
+      },
+      {
+        "id": "destaque",
+        "rotulo": "Palavra (ou palavras seguidas) em destaque, escrita igual na frase; vazio: sem destaque",
+        "max_letras": 24,
+        "obrigatorio": false
+      }
+    ],
+    "itens_max": 0,
+    "dur_padrao": 4.0,
+    "dur_min": 2.0,
+    "dur_max": 6.0,
+    "batida_s": 0.05,
+    "som": "tique",
+    "tira_legenda": true,
+    "quando": "Frase dita ao vivo em um cartão escuro, palavra por palavra, com um bloco de cor atrás da parte que importa (destaque = a própria palavra, escrita como na frase; cues = início de cada palavra falada, em segundos desde o começo do efeito, separados por vírgula (ex.: 0, 0.4, 0.9): cada palavra aparece no seu cue, nunca antes).",
+    "arquivo": "mk-callout-highlight/mk-callout-highlight.html",
+    "exemplo": {
+      "texto": "Edição profissional sem editor de vídeo",
+      "destaque": "sem editor",
+      "cues": "0, 0.5, 1.2, 1.5, 1.8, 1.95"
+    }
+  },
+  {
+    "nome": "count-up",
+    "grupo": "numeros",
+    "tipo": "sobre",
+    "lugar": "titulo",
+    "campos": [
+      {
+        "id": "de",
+        "rotulo": "Número de onde a contagem sai (só o número, ex.: 0)",
+        "max_letras": 12,
+        "obrigatorio": false
+      },
+      {
+        "id": "ate",
+        "rotulo": "Número onde a contagem chega (ex.: 12.500 ou 4,5)",
+        "max_letras": 12,
+        "obrigatorio": true
+      },
+      {
+        "id": "prefixo",
+        "rotulo": "Antes do número (ex.: R$)",
+        "max_letras": 6,
+        "obrigatorio": false
+      },
+      {
+        "id": "sufixo",
+        "rotulo": "Depois do número (ex.: % ou mil)",
+        "max_letras": 6,
+        "obrigatorio": false
+      }
+    ],
+    "itens_max": 0,
+    "dur_padrao": 3.0,
+    "dur_min": 2.0,
+    "dur_max": 5.0,
+    "batida_s": 0.05,
+    "som": "pop",
+    "tira_legenda": true,
+    "quando": "Um número que sobe contando até o valor final (dinheiro, inscritos, views, porcentagem): a contagem começa no começo do efeito e chega ao valor final em até 1,2 s (ou duração menos 1 s, se for menor); aí o valor fica parado e legível até o efeito acabar; escreva os números como a pessoa lê (12.500, 4,5).",
+    "arquivo": "count-up/count-up.html",
+    "exemplo": {
+      "de": "0",
+      "ate": "12.500",
+      "prefixo": "R$",
+      "sufixo": ""
+    }
+  },
+  {
+    "nome": "number-pop-in",
+    "grupo": "numeros",
+    "tipo": "sobre",
+    "lugar": "titulo",
+    "campos": [
+      {
+        "id": "numero",
+        "rotulo": "O número (ex.: 5,7 ou 300)",
+        "max_letras": 12,
+        "obrigatorio": true
+      },
+      {
+        "id": "prefixo",
+        "rotulo": "Antes do número (ex.: R$)",
+        "max_letras": 6,
+        "obrigatorio": false
+      },
+      {
+        "id": "sufixo",
+        "rotulo": "Depois do número (ex.: mil, %, x)",
+        "max_letras": 6,
+        "obrigatorio": false
+      }
+    ],
+    "itens_max": 0,
+    "dur_padrao": 2.5,
+    "dur_min": 1.5,
+    "dur_max": 4.0,
+    "batida_s": 0.05,
+    "som": "pop",
+    "tira_legenda": true,
+    "quando": "Um número que aparece de uma vez, dígito por dígito subindo, no instante em que ele é dito (sem contagem); bom pra número curto e forte.",
+    "arquivo": "number-pop-in/number-pop-in.html",
+    "exemplo": {
+      "numero": "5,7",
+      "prefixo": "",
+      "sufixo": "mil"
+    }
+  },
+  {
+    "nome": "mk-progress-stat",
+    "grupo": "numeros",
+    "tipo": "sobre",
+    "lugar": "titulo",
+    "campos": [
+      {
+        "id": "numero",
+        "rotulo": "O número que sobe contando (ex.: 72)",
+        "max_letras": 12,
+        "obrigatorio": true
+      },
+      {
+        "id": "sufixo",
+        "rotulo": "Depois do número (ex.: %)",
+        "max_letras": 6,
+        "obrigatorio": false
+      },
+      {
+        "id": "legenda",
+        "rotulo": "O que o número mede",
+        "max_letras": 28,
+        "obrigatorio": false
+      },
+      {
+        "id": "porcento",
+        "rotulo": "Quanto a barra enche, de 0 a 100 (vazio: usa o número se o sufixo for %, senão sem barra)",
+        "max_letras": 6,
+        "obrigatorio": false
+      }
+    ],
+    "itens_max": 0,
+    "dur_padrao": 4.0,
+    "dur_min": 2.5,
+    "dur_max": 6.0,
+    "batida_s": 0.05,
+    "som": "pop",
+    "tira_legenda": true,
+    "quando": "Um número que sobe contando com uma barra de progresso e uma legenda embaixo (porcentagem de algo, meta batida, nota); porcento diz até onde a barra enche.",
+    "arquivo": "mk-progress-stat/mk-progress-stat.html",
+    "exemplo": {
+      "numero": "72",
+      "sufixo": "%",
+      "legenda": "DOS VÍDEOS ASSIM",
+      "porcento": "72"
+    }
+  },
+  {
+    "nome": "marker-checklist-card",
+    "grupo": "cartoes",
+    "tipo": "sobre",
+    "lugar": "titulo",
+    "campos": [
+      {
+        "id": "titulo",
+        "rotulo": "Título do cartão (a última palavra ganha um círculo)",
+        "max_letras": 28,
+        "obrigatorio": true
+      }
+    ],
+    "itens_max": 3,
+    "dur_padrao": 6.0,
+    "dur_min": 4.0,
+    "dur_max": 8.0,
+    "batida_s": 0.05,
+    "som": "tique",
+    "tira_legenda": true,
+    "quando": "Cartão de papel escrito à mão com até 3 itens que ganham um visto, um a um, conforme são ditos (lista curta de passos ou vantagens); itens = lista em texto JSON de {\"texto\": \"...\", \"t\": \"segundos\"}, t = início da palavra falada de cada item (o primeiro pode ser 0); cada item aparece no seu t, nunca antes; texto do item até 32 letras.",
+    "arquivo": "marker-checklist-card/marker-checklist-card.html",
+    "exemplo": {
+      "titulo": "TUDO QUE EU FAÇO",
+      "itens": "[{\"texto\": \"GRAVO A TELA\", \"t\": \"0\"}, {\"texto\": \"CORTO OS ERROS\", \"t\": \"1.4\"}, {\"texto\": \"ENTREGO PRONTO\", \"t\": \"2.6\"}]"
+    }
+  },
+  {
+    "nome": "mk-specs-list",
+    "grupo": "listas",
+    "tipo": "sobre",
+    "lugar": "titulo",
+    "campos": [
+      {
+        "id": "titulo",
+        "rotulo": "Título da lista (vazio: sem título)",
+        "max_letras": 28,
+        "obrigatorio": false
+      }
+    ],
+    "itens_max": 4,
+    "dur_padrao": 6.0,
+    "dur_min": 3.5,
+    "dur_max": 8.0,
+    "batida_s": 0.05,
+    "som": "tique",
+    "tira_legenda": true,
+    "quando": "Lista limpa de até 4 linhas (nome: valor) sobre uma faixa escura, uma linha por vez conforme é dita; escreva cada item como \"Nome: valor\" (ou só o nome); itens = lista em texto JSON de {\"texto\": \"...\", \"t\": \"segundos\"}, t = início da palavra falada de cada item (o primeiro pode ser 0); cada item aparece no seu t, nunca antes; texto do item até 32 letras.",
+    "arquivo": "mk-specs-list/mk-specs-list.html",
+    "exemplo": {
+      "titulo": "O QUE VOCÊ GANHA",
+      "itens": "[{\"texto\": \"Tempo: 3 horas a menos\", \"t\": \"0\"}, {\"texto\": \"Custo: zero\", \"t\": \"1.3\"}, {\"texto\": \"Resultado: igual ao meu\", \"t\": \"2.5\"}, {\"texto\": \"Aprendizado: o dia todo\", \"t\": \"3.7\"}]"
+    }
+  },
+  {
+    "nome": "testimonial-card",
+    "grupo": "cartoes",
+    "tipo": "sobre",
+    "lugar": "titulo",
+    "campos": [
+      {
+        "id": "comentario",
+        "rotulo": "O comentário de alguém sobre você ou o assunto (a frase inteira)",
+        "max_letras": 140,
+        "obrigatorio": true
+      }
+    ],
+    "itens_max": 0,
+    "dur_padrao": 4.0,
+    "dur_min": 2.5,
+    "dur_max": 7.0,
+    "batida_s": 0.05,
+    "som": "pop",
+    "tira_legenda": true,
+    "quando": "Cartão com um comentário (de um espectador, de um cliente) escrito inteiro, com o rótulo \"Comentário\" em cima; use quando a pessoa cita ou responde o que alguém disse. Sem nome, foto ou @ de ninguém.",
+    "arquivo": "testimonial-card/testimonial-card.html",
+    "exemplo": {
+      "comentario": "Eu cortava o vídeo por horas, agora faço isso em minutos e fica melhor."
+    }
+  },
+  {
+    "nome": "notification-stack",
+    "grupo": "cartoes",
+    "tipo": "sobre",
+    "lugar": "titulo",
+    "campos": [
+      {
+        "id": "titulo",
+        "rotulo": "Título de cada aviso (o mesmo nos avisos; vazio: só o texto)",
+        "max_letras": 24,
+        "obrigatorio": false
+      }
+    ],
+    "itens_max": 3,
+    "dur_padrao": 5.0,
+    "dur_min": 3.0,
+    "dur_max": 8.0,
+    "batida_s": 0.05,
+    "som": "pop",
+    "tira_legenda": true,
+    "quando": "Avisos empilhados, um por vez, cada um no seu t (de cima pra baixo, na ordem da lista: o primeiro em cima e o mais novo embaixo); use quando a pessoa lista coisas que aconteceram ou chegaram em sequência; itens = lista em texto JSON de {\"texto\": \"...\", \"t\": \"segundos\"}, t = início da palavra falada de cada item (o primeiro pode ser 0); até 3 itens, texto do item até 60 letras.",
+    "arquivo": "notification-stack/notification-stack.html",
+    "exemplo": {
+      "titulo": "Novo aviso",
+      "itens": "[{\"texto\": \"Meu canal passou de mil inscritos\", \"t\": \"0\"}, {\"texto\": \"Primeiro vídeo com mais de 10 mil views\", \"t\": \"1.2\"}, {\"texto\": \"Primeira venda do curso\", \"t\": \"2.4\"}]"
+    }
+  },
+  {
+    "nome": "hw-arrow",
+    "grupo": "setas",
+    "tipo": "apontador",
+    "lugar": "ponto",
+    "campos": [],
+    "itens_max": 0,
+    "dur_padrao": 2.0,
+    "dur_min": 1.0,
+    "dur_max": 4.0,
+    "batida_s": 0.05,
+    "som": "tique",
+    "tira_legenda": false,
+    "quando": "Seta desenhada à mão que aponta pra algo na tela (um botão, um número, um detalhe da imagem), no momento em que a palavra é dita. ponto = onde o efeito vai, em pixels dentro da caixa dele (\"x,y\"; sem ponto, no centro da caixa). A ponta da seta cai no ponto.",
+    "arquivo": "hw-arrow/hw-arrow.html",
+    "exemplo": {
+      "ponto": "600,200"
+    }
+  },
+  {
+    "nome": "hw-callout-circle",
+    "grupo": "setas",
+    "tipo": "apontador",
+    "lugar": "ponto",
+    "campos": [],
+    "itens_max": 0,
+    "dur_padrao": 2.0,
+    "dur_min": 1.0,
+    "dur_max": 4.0,
+    "batida_s": 0.05,
+    "som": "tique",
+    "tira_legenda": false,
+    "quando": "Círculo desenhado à mão em volta de algo na tela (um número, um botão, um detalhe), no momento em que a palavra é dita. ponto = onde o efeito vai, em pixels dentro da caixa dele (\"x,y\"; sem ponto, no centro da caixa). O círculo fica centrado no ponto.",
+    "arquivo": "hw-callout-circle/hw-callout-circle.html",
+    "exemplo": {
+      "ponto": "480,210"
+    }
+  },
+  {
+    "nome": "hw-underline",
+    "grupo": "setas",
+    "tipo": "apontador",
+    "lugar": "ponto",
+    "campos": [],
+    "itens_max": 0,
+    "dur_padrao": 2.0,
+    "dur_min": 1.0,
+    "dur_max": 4.0,
+    "batida_s": 0.05,
+    "som": "tique",
+    "tira_legenda": false,
+    "quando": "Sublinhado ondulado desenhado à mão embaixo de algo na tela (uma palavra, um número), no momento em que a palavra é dita. ponto = onde o efeito vai, em pixels dentro da caixa dele (\"x,y\"; sem ponto, no centro da caixa). O traço fica centrado no ponto, na altura dele.",
+    "arquivo": "hw-underline/hw-underline.html",
+    "exemplo": {
+      "ponto": "480,300"
+    }
+  },
+  {
+    "nome": "yt-feather-highlight",
+    "grupo": "setas",
+    "tipo": "apontador",
+    "lugar": "tela",
+    "campos": [],
+    "itens_max": 0,
+    "dur_padrao": 3.0,
+    "dur_min": 1.5,
+    "dur_max": 5.0,
+    "batida_s": 0.05,
+    "som": "whoosh",
+    "tira_legenda": false,
+    "quando": "Holofote: escurece o quadro todo menos um oval com borda suave em volta do que importa; use pra chamar o olho pra um pedaço da imagem. ponto = o centro do oval, em pixels do quadro inteiro (\"x,y\"; sem ponto, no centro do quadro).",
+    "arquivo": "yt-feather-highlight/yt-feather-highlight.html",
+    "exemplo": {
+      "ponto": "620,200"
+    }
+  },
+  {
+    "nome": "comparison-split",
+    "grupo": "tela_cheia",
+    "tipo": "tela_cheia",
+    "lugar": "tela",
+    "campos": [
+      {
+        "id": "rotulo_a",
+        "rotulo": "Rótulo do lado da esquerda (antes, o jeito antigo)",
+        "max_letras": 16,
+        "obrigatorio": true
+      },
+      {
+        "id": "rotulo_b",
+        "rotulo": "Rótulo do lado da direita (depois, o jeito novo)",
+        "max_letras": 16,
+        "obrigatorio": true
+      },
+      {
+        "id": "texto_a",
+        "rotulo": "Frase curta do lado da esquerda (vazio: só o rótulo)",
+        "max_letras": 40,
+        "obrigatorio": false
+      },
+      {
+        "id": "texto_b",
+        "rotulo": "Frase curta do lado da direita (vazio: só o rótulo)",
+        "max_letras": 40,
+        "obrigatorio": false
+      }
+    ],
+    "itens_max": 0,
+    "dur_padrao": 4.0,
+    "dur_min": 2.5,
+    "dur_max": 6.0,
+    "batida_s": 0.05,
+    "som": "whoosh",
+    "tira_legenda": true,
+    "quando": "Tela cheia dividida em dois lados com rótulo (antes e depois, errado e certo, um e outro); o lado da direita entra varrendo; a pessoa some e a voz continua.",
+    "arquivo": "comparison-split/comparison-split.html",
+    "exemplo": {
+      "rotulo_a": "ANTES",
+      "rotulo_b": "DEPOIS",
+      "texto_a": "Horas cortando no braço",
+      "texto_b": "Pronto em minutos"
+    }
+  },
+  {
+    "nome": "editorial-flash-overlay",
+    "grupo": "transicoes",
+    "tipo": "transicao",
+    "lugar": "tela",
+    "campos": [],
+    "itens_max": 0,
+    "dur_padrao": 0.9,
+    "dur_min": 0.6,
+    "dur_max": 1.5,
+    "batida_s": 0.2,
+    "som": "whoosh",
+    "tira_legenda": false,
+    "quando": "Clarão na cor de destaque (no máximo 60%) que cobre a tela por um instante e some; use numa emenda de corte ou na troca de assunto. batida = o auge do clarão, em cima do corte.",
+    "arquivo": "editorial-flash-overlay/editorial-flash-overlay.html",
+    "exemplo": {}
+  },
+  {
+    "nome": "hw-scribble-transition",
+    "grupo": "transicoes",
+    "tipo": "transicao",
+    "lugar": "tela",
+    "campos": [],
+    "itens_max": 0,
+    "dur_padrao": 1.2,
+    "dur_min": 0.9,
+    "dur_max": 2.0,
+    "batida_s": 0.4,
+    "som": "whoosh",
+    "tira_legenda": false,
+    "quando": "Rabiscos grossos na cor de destaque que cobrem a tela e depois limpam; use numa troca de assunto com cara de caderno. batida = a tela toda coberta, em cima do corte.",
+    "arquivo": "hw-scribble-transition/hw-scribble-transition.html",
+    "exemplo": {}
+  },
+  {
+    "nome": "torn-paper-rip",
+    "grupo": "transicoes",
+    "tipo": "transicao",
+    "lugar": "tela",
+    "campos": [],
+    "itens_max": 0,
+    "dur_padrao": 1.1,
+    "dur_min": 0.8,
+    "dur_max": 1.8,
+    "batida_s": 0.35,
+    "som": "whoosh",
+    "tira_legenda": false,
+    "quando": "Folha de papel rasgado na cor de destaque que passa da esquerda pra direita, cobre a tela e sai; use numa troca de assunto. batida = a tela toda coberta, em cima do corte.",
+    "arquivo": "torn-paper-rip/torn-paper-rip.html",
+    "exemplo": {}
+  },
+  {
+    "nome": "cta-lockup",
+    "grupo": "chamada",
+    "tipo": "sobre",
+    "lugar": "titulo",
+    "campos": [
+      {
+        "id": "acao",
+        "rotulo": "A chamada (o que a pessoa deve fazer)",
+        "max_letras": 32,
+        "obrigatorio": true
+      },
+      {
+        "id": "botao",
+        "rotulo": "Texto do botão",
+        "max_letras": 16,
+        "obrigatorio": true
+      },
+      {
+        "id": "micro",
+        "rotulo": "Frase pequena embaixo (vazio: sem ela)",
+        "max_letras": 40,
+        "obrigatorio": false
+      }
+    ],
+    "itens_max": 0,
+    "dur_padrao": 4.0,
+    "dur_min": 2.5,
+    "dur_max": 6.0,
+    "batida_s": 0.05,
+    "som": "pop",
+    "tira_legenda": true,
+    "quando": "Chamada pra ação no fim ou no meio do vídeo: a frase grande, um botão na cor de destaque e uma linha pequena embaixo.",
+    "arquivo": "cta-lockup/cta-lockup.html",
+    "exemplo": {
+      "acao": "Quer aprender a editar assim?",
+      "botao": "LINK ABAIXO",
+      "micro": "É grátis, sem cadastro"
+    }
+  },
+  {
+    "nome": "yt-lower-third",
+    "grupo": "chamada",
+    "tipo": "sobre",
+    "lugar": "tarja",
+    "campos": [
+      {
+        "id": "canal",
+        "rotulo": "Nome do canal",
+        "max_letras": 24,
+        "obrigatorio": true
+      }
+    ],
+    "itens_max": 0,
+    "dur_padrao": 4.5,
+    "dur_min": 3.0,
+    "dur_max": 6.0,
+    "batida_s": 0.05,
+    "som": "pop",
+    "tira_legenda": true,
+    "quando": "Tarja de inscrição embaixo da tela: o nome do canal e um botão \"Inscreva-se\" que é apertado; use quando a pessoa pede pra se inscrever.",
+    "arquivo": "yt-lower-third/yt-lower-third.html",
+    "exemplo": {
+      "canal": "BORA PRA PRÁTICA"
+    }
+  }
+]

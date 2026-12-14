@@ -1,0 +1,114 @@
+# bora
+
+Editor de vídeo grátis, em português, que roda dentro do Claude Code, no seu computador. Você grava, conversa
+com o Claude e ele edita com você: corta os erros e as pausas, põe legenda, zoom e música, acerta o volume e
+ajuda a escolher a thumb.
+
+Feito pelo canal Bora Pra Prática.
+
+## Pra quem é
+
+- Quem nunca editou e quer começar um canal, melhorar os próprios vídeos ou editar pra outras pessoas.
+- Quem tem um PC com Windows, mesmo simples, sem placa de vídeo.
+
+## O que ele faz
+
+Nesta versão, o modo **vídeo gravado** (você falando pra câmera ou gravação de tela):
+
+- transcreve a sua fala no seu PC (o áudio não vai pra internet);
+- lê o que você falou e propõe cortar os erros, as repetições, as muletas ("éé", "hum") e até o "vou fazer de novo", e
+  você ouve cada corte antes de aprovar;
+- encurta as pausas longas no ritmo que você escolher;
+- faz a legenda com a palavra falada em destaque, na fonte e na cor do seu canal;
+- cria cenas animadas: você encolhe pra dentro de um quadro e a animação mostra o que você está explicando;
+- dá zoom nos cortes, põe a música baixinha por baixo da voz e deixa o volume no padrão do YouTube;
+- revisa o vídeo final sozinho e mostra quadros pra você escolher a thumb.
+
+No modo **só a sua voz**, um áudio de até 90 segundos vira um vídeo de animação com legenda, em pé (Shorts) ou
+deitado, sem você aparecer.
+
+Em breve: Shorts cortados de um vídeo longo e história com imagens.
+
+## O que você precisa
+
+- Windows 10 ou 11.
+- Um plano pago do Claude, que inclui o Claude Code. Você usa o app do Claude no computador, na aba **Code**.
+- Pelo menos 20 GB livres no disco (o bora avisa se tiver menos).
+- Internet na primeira vez, pra baixar os programas.
+
+O resto o bora confere e instala com a sua permissão: Python, ffmpeg (o programa que mexe no vídeo), as
+bibliotecas da skill (cerca de 200 MB) e o modelo de transcrição (cerca de 460 MB). Pras cenas animadas, também o Node
+e o HyperFrames (cerca de 110 MB).
+
+## Quanto custa
+
+Tudo grátis, fora o plano do Claude. Os programas que o bora usa são gratuitos e a música sugerida vem da
+Biblioteca de áudio do YouTube, também grátis. Editar um vídeo gasta parte do limite de uso do seu plano.
+
+## Como instalar
+
+1. Crie a pasta `C:\bora`. No Explorador de Arquivos: Este Computador, Disco Local (C:), botão direito, Novo,
+   Pasta, e dê o nome `bora`.
+2. Abra o app do Claude, vá na aba **Code** e escolha a pasta `C:\bora`.
+3. Cole esta frase e envie:
+
+   ```
+   Instala esta skill pra mim: https://github.com/boraprapratica/bora
+   ```
+
+4. Quando o Claude pedir pra rodar um comando, clique em **Permitir**. O bora não libera nada sozinho: você vê
+   cada comando antes de ele rodar.
+5. Depois de instalada, comece uma conversa nova (ainda na pasta `C:\bora`) e digite `/bora`.
+
+### Pro Claude: onde instalar
+
+A skill fica em `C:\Users\<nome>\.claude\skills\bora` (a raiz deste repositório é a skill). No PowerShell:
+
+```powershell
+git clone https://github.com/boraprapratica/bora "$env:USERPROFILE\.claude\skills\bora"
+```
+
+Sem Git, baixe o ZIP numa pasta temporária nova, extraia e mova a pasta da skill pro lugar:
+
+```powershell
+$tmp = Join-Path $env:TEMP ("bora-" + [guid]::NewGuid().ToString("N"))
+New-Item -ItemType Directory $tmp | Out-Null
+$zip = Join-Path $tmp "bora.zip"
+Invoke-WebRequest "https://github.com/boraprapratica/bora/archive/refs/heads/main.zip" -OutFile $zip
+Expand-Archive $zip -DestinationPath $tmp
+New-Item -ItemType Directory -Force "$env:USERPROFILE\.claude\skills" | Out-Null
+Move-Item (Join-Path $tmp "bora-main") "$env:USERPROFILE\.claude\skills\bora"
+```
+
+Se a pasta `bora` já existir lá, é uma atualização: use `/bora atualizar`.
+
+## Primeiros passos
+
+Na primeira vez, o `/bora`:
+
+1. confere o seu computador e instala o que falta, sempre pedindo permissão antes;
+2. faz até 6 perguntas pra montar o estilo do seu canal: tipo de vídeo, referências, fonte e cor da legenda,
+   ritmo dos cortes, música e zoom. Você precisa trocar pelo menos a fonte e a cor de destaque do estilo
+   pronto, pro seu canal não ficar com a mesma cara dos outros;
+3. pergunta onde está o seu vídeo e começa.
+
+Tudo o que o bora cria fica em `C:\bora`. O seu vídeo original nunca é alterado.
+
+Entre uma etapa e outra, o Claude pode sugerir `/clear` (limpar a conversa). Nada se perde: é só digitar
+`/bora` de novo e ele continua de onde parou.
+
+## Atualizar
+
+Digite `/bora atualizar`. O Claude pede permissão e baixa a versão nova. Seus vídeos e estilos ficam como estão.
+
+## Privacidade
+
+- O vídeo e o áudio não saem do seu computador: a transcrição roda no seu PC.
+- Sem telemetria. A internet só é usada pra baixar programas, bibliotecas e o modelo, com a sua permissão.
+- O Claude lê o texto da transcrição e os resumos pra conversar com você, como em qualquer conversa com ele.
+
+## Créditos e licença
+
+- O bora é software livre, com licença MIT (veja `LICENSE`).
+- Algumas partes foram adaptadas de projetos abertos. Os créditos estão em [CREDITOS.md](CREDITOS.md) e as
+  licenças deles, em `licencas/`.

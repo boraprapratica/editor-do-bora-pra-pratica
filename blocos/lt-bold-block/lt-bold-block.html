@@ -1,0 +1,140 @@
+<!-- Adaptado de heygen-com/hyperframes (Apache-2.0), Copyright 2026 HeyGen, Inc.: registry/blocks/lt-bold-block/lt-bold-block.html. Mudanças: virou subcomposição elástica (enche a caixa, tamanhos em cqw/cqh) com os campos etiqueta e nome; bloco escuro em preto translúcido, nome na cor do estilo e etiqueta na cor de destaque (texto preto ou branco, o que contrastar mais); fontes do estilo; entrada encurtada (o nome já aparece no quadro 0 e assenta em 0,05 s, o bloco se abre logo); nome encolhe pra caber na caixa; saída presa no fim da duração. -->
+<!doctype html>
+<!--
+  Nesta versão (bora): o bloco escuro se abre da esquerda já parcialmente aberto no quadro 0; o nome sobe
+  e assenta em 0,05 s (a batida) e a etiqueta cai logo depois. A saída começa 0,55 s antes do fim (o bloco
+  fecha pra esquerda) e tudo some 0,05 s antes do fim. A duração vem da caixa que monta o bloco (o
+  HyperFrames tira o data-duration da raiz quando monta). Sem etiqueta, fica só o nome no bloco.
+-->
+<html
+  lang="pt-BR"
+  data-composition-id="lt-bold-block"
+  data-composition-duration="4"
+  data-composition-variables='[
+    { "id": "etiqueta", "type": "string", "role": "content", "label": "Etiqueta", "description": "Texto curto embaixo do nome (o cargo, o canal). Vazio: sem etiqueta.", "default": "" },
+    { "id": "nome", "type": "string", "role": "content", "label": "Nome", "description": "Nome de quem fala.", "default": "SEU NOME" }
+  ]'
+>
+  <head>
+    <meta charset="UTF-8" />
+    <title>Tarja em bloco escuro</title>
+  </head>
+  <body>
+    <template>
+      <div id="root" data-composition-id="lt-bold-block" data-duration="4">
+        <style>
+          #root {
+            position: absolute;
+            inset: 0;
+            overflow: hidden;
+            container-type: size;
+            pointer-events: none;
+          }
+          #root .lt {
+            position: absolute;
+            left: 3cqw;
+            bottom: 9cqh;
+            max-width: 94cqw;
+          }
+          #root .lt-block {
+            display: inline-flex;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 0.2em;
+            background: rgba(0, 0, 0, 0.9);
+            font-size: var(--lt-font-size, min(26cqh, 7cqw));
+            padding: 0.3em 0.55em 0.36em 0.5em;
+            will-change: clip-path;
+          }
+          #root .lt-name {
+            font-family: var(--font-display, sans-serif);
+            font-size: 1em;
+            font-weight: 800;
+            color: var(--fg);
+            line-height: 0.98;
+            letter-spacing: -0.015em;
+            text-transform: uppercase;
+            white-space: nowrap;
+          }
+          #root .lt-tagwrap {
+            overflow: hidden;
+          }
+          #root .lt-tag {
+            display: inline-block;
+            background: var(--brand);
+            color: var(--on-brand);
+            font-family: var(--font-body, sans-serif);
+            font-size: 0.34em;
+            font-weight: 700;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            padding: 0.3em 0.65em;
+            white-space: nowrap;
+          }
+        </style>
+
+        <div class="lt">
+          <div class="lt-block">
+            <div class="lt-name"></div>
+            <div class="lt-tagwrap">
+              <span class="lt-tag"></span>
+            </div>
+          </div>
+        </div>
+
+        <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+        <script>
+          (function () {
+            "use strict";
+
+            var root = document.getElementById("root");
+            var wrap = root.querySelector(".lt");
+            var block = root.querySelector(".lt-block");
+            var tagwrap = root.querySelector(".lt-tagwrap");
+            var tag = root.querySelector(".lt-tag");
+            var nameEl = root.querySelector(".lt-name");
+            var vars =
+              window.__hyperframes && window.__hyperframes.getVariables
+                ? window.__hyperframes.getVariables()
+                : {};
+
+            var etiqueta = vars.etiqueta == null ? "" : String(vars.etiqueta).trim();
+            var nome = vars.nome == null ? "" : String(vars.nome).trim();
+            tag.textContent = etiqueta;
+            nameEl.textContent = nome;
+            if (!etiqueta) tagwrap.style.display = "none";
+
+            // Nome comprido encolhe pra caber (0,66 em por letra maiúscula, mais o respiro do bloco), sem medir o DOM.
+            var nomeCqw = Math.min(7, 88 / ((Math.max(1, nome.length) * 0.66 + 1.2)));
+            block.style.setProperty("--lt-font-size", "min(26cqh, " + nomeCqw.toFixed(2) + "cqw)");
+
+            // Duração: a da caixa que monta o bloco (a raiz perde o data-duration na montagem).
+            var dono = root.closest("[data-duration]");
+            var duration = Math.max(1, parseFloat(dono ? dono.dataset.duration : "") || 4);
+            var SAI = Math.max(0.35, duration - 0.55);
+
+            var tl = gsap.timeline({ paused: true });
+
+            // O bloco se abre da esquerda (já meio aberto no quadro 0); o nome assenta em 0,05 s; a etiqueta cai depois.
+            tl.fromTo(
+              block,
+              { clipPath: "inset(0% 72% 0% 0%)" },
+              { clipPath: "inset(0% 0% 0% 0%)", duration: 0.22, ease: "power4.out" },
+              0,
+            );
+            tl.fromTo(nameEl, { yPercent: 30, opacity: 0.6 }, { yPercent: 0, opacity: 1, duration: 0.05, ease: "power2.out" }, 0);
+            tl.fromTo(tag, { yPercent: 120 }, { yPercent: 0, duration: 0.3, ease: "back.out(2)" }, 0.04);
+
+            // Saída: o bloco fecha pra esquerda e some de vez.
+            tl.to(block, { clipPath: "inset(0% 0% 0% 100%)", duration: 0.4, ease: "power3.in" }, SAI);
+            tl.set(wrap, { visibility: "hidden" }, duration - 0.05);
+
+            tl.seek(0);
+            window.__timelines = window.__timelines || {};
+            window.__timelines["lt-bold-block"] = tl;
+          })();
+        </script>
+      </div>
+    </template>
+  </body>
+</html>

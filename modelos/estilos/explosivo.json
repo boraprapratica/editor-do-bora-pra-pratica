@@ -1,0 +1,33 @@
+{
+  "nome": "explosivo",
+  "base": "explosivo",
+  "ritmo": "enxuto",
+  "formato": "rosto",
+  "legenda": {
+    "fonte": "Impact",
+    "tamanho": 92,
+    "cor_texto": "#FFFFFF",
+    "cor_destaque": "#FF3B30",
+    "borda": "contorno",
+    "posicao": "meio",
+    "palavras_por_vez": 1,
+    "maiusculas": true
+  },
+  "zoom": "dinamico",
+  "musica": true,
+  "musica_db": -12,
+  "efeitos": {
+    "densidade": "muito",
+    "familia": [
+      "titulos",
+      "transicoes",
+      "numeros",
+      "palavra"
+    ],
+    "sons": true,
+    "cor_fundo": "#000000",
+    "fonte_titulo": null,
+    "pessoa": "",
+    "canal": ""
+  }
+}

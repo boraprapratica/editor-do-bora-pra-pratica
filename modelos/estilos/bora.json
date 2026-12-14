@@ -1,0 +1,35 @@
+{
+  "nome": "bora",
+  "base": "bora",
+  "ritmo": "enxuto",
+  "formato": "rosto",
+  "legenda": {
+    "fonte": "Bahnschrift",
+    "tamanho": 78,
+    "cor_texto": "#FFFFFF",
+    "cor_destaque": "#FFD400",
+    "borda": "contorno",
+    "posicao": "baixo",
+    "palavras_por_vez": 2,
+    "maiusculas": true
+  },
+  "zoom": "leve",
+  "musica": true,
+  "musica_db": -14,
+  "efeitos": {
+    "densidade": "medio",
+    "familia": [
+      "titulos",
+      "palavra",
+      "numeros",
+      "tarjas",
+      "listas",
+      "chamada"
+    ],
+    "sons": true,
+    "cor_fundo": "#111111",
+    "fonte_titulo": null,
+    "pessoa": "",
+    "canal": ""
+  }
+}

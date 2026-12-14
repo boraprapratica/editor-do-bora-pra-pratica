@@ -1,0 +1,237 @@
+<!-- Adaptado de heygen-com/hyperframes (Apache-2.0), Copyright 2026 HeyGen, Inc.: registry/components/notification-stack/notification-stack.html. Mudanças: campos em português (titulo, opcional, e a lista itens, em texto JSON; até 3 itens de até 60 letras); cada item é um aviso que aparece no seu t (início da palavra falada), nunca antes, e assenta em 0,1 s (o primeiro, em 0,05 s); o lugar de cada aviso fica reservado desde o começo, sem empurrar os anteriores; sem logo/marca, sem lista de títulos e corpos separados por vírgula, sem enum de cor nem "expandir"; superfície em rgba branco e tinta em rgba preto (sem --bg, --surface, --border e cores fixas do original), ponto na cor de destaque; item com t depois de duração - 0,15 s não aparece; some sozinho no fim da duração, que vem da caixa que monta o bloco; sem clipe interno. -->
+<!doctype html>
+<!--
+  notification-stack: HyperFrames video primitive (product demo)
+
+  1 to 5 token notification cards (accent icon dot, title, one body line) slide-settle into a vertical stack on cues,
+  newest on top: each new card drops into the top slot while the cards already present shift down one slot. After the
+  last card lands, one card grows slightly and brightens to resolve as the focus while the rest dim by stack position.
+-->
+<!--
+  Nesta versão (bora): variáveis, todas em texto
+    - titulo: título pequeno de cada aviso (opcional; vazio: só o texto do item).
+    - itens: texto JSON com a lista [{"texto": "...", "t": "1.4"}, ...] (até 3 itens, texto até 60 letras).
+      t = segundos desde o começo do efeito em que começa a palavra falada daquele item; o aviso aparece em t,
+      nunca antes, e assenta em 0,1 s (só o item com t = 0 já aparece no quadro 0 e assenta em 0,05 s). JSON quebrado ou item inválido:
+      o item não aparece. t depois de duração - 0,15 s: não aparece.
+  Os lugares dos avisos ficam reservados (de cima pra baixo, na ordem). Tudo some 0,05 s antes do fim da duração.
+-->
+<html
+  lang="pt-BR"
+  data-composition-id="notification-stack"
+  data-composition-duration="5"
+  data-composition-variables='[
+    { "id": "titulo", "type": "string", "role": "content", "label": "Título", "description": "Título pequeno de cada aviso (opcional).", "default": "" },
+    { "id": "itens", "type": "string", "role": "content", "label": "Itens", "description": "Lista em JSON: [{\"texto\": \"...\", \"t\": \"1.4\"}]. t = segundos em que a palavra do item é dita.", "default": "" }
+  ]'
+>
+  <head>
+    <meta charset="UTF-8" />
+    <title>Avisos empilhados</title>
+  </head>
+  <body>
+    <template>
+      <div id="root" data-composition-id="notification-stack" data-duration="5">
+        <style>
+          *,
+          *::before,
+          *::after {
+            box-sizing: border-box;
+          }
+          #root {
+            position: absolute;
+            inset: 0;
+            overflow: hidden;
+            container-type: size;
+            isolation: isolate;
+            pointer-events: none;
+          }
+          .ns-frame {
+            position: absolute;
+            inset: 0;
+          }
+          .ns-card {
+            position: absolute;
+            left: 4cqw;
+            right: 4cqw;
+            display: flex;
+            align-items: center;
+            gap: 3cqw;
+            padding: 0 4cqw;
+            overflow: hidden;
+            border-radius: 3cqh;
+            background: rgba(255, 255, 255, 1);
+            box-shadow: 0 1cqh 3cqh rgba(0, 0, 0, 0.35);
+            color: rgba(0, 0, 0, 0.88);
+            opacity: 0;
+            will-change: transform, opacity;
+          }
+          .ns-dot {
+            flex: 0 0 auto;
+            width: 3.6cqh;
+            height: 3.6cqh;
+            border-radius: 50%;
+            background: var(--brand);
+          }
+          .ns-text {
+            display: flex;
+            flex-direction: column;
+            gap: 0.8cqh;
+            min-width: 0;
+          }
+          .ns-title {
+            font-family: var(--font-display);
+            font-size: var(--ns-title-size, 5cqh);
+            font-weight: 700;
+            line-height: 1.1;
+            letter-spacing: 0.02em;
+            opacity: 0.6;
+            text-transform: uppercase;
+            white-space: nowrap;
+          }
+          .ns-body {
+            font-family: var(--font-body);
+            font-size: var(--ns-body-size, 7cqh);
+            font-weight: 600;
+            line-height: 1.18;
+            overflow-wrap: anywhere;
+          }
+        </style>
+
+        <div class="ns-frame"></div>
+
+        <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+        <script>
+          (function () {
+            "use strict";
+
+            var MAX_ITENS = 3;
+            var MAX_LETRAS = 60;
+            var root = document.getElementById("root");
+            var frame = root.querySelector(".ns-frame");
+            var vars =
+              window.__hyperframes && window.__hyperframes.getVariables
+                ? window.__hyperframes.getVariables()
+                : {};
+
+            var titulo = vars.titulo == null ? "" : String(vars.titulo).trim().replace(/\s+/g, " ");
+            titulo = Array.from(titulo).slice(0, 24).join("");
+
+            // A lista chega em texto JSON; item quebrado (sem texto, sem t) não aparece, e JSON ruim não derruba nada.
+            function lerItens(bruto, maximo) {
+              var lista;
+              try {
+                lista = JSON.parse(bruto == null ? "" : String(bruto));
+              } catch (erro) {
+                return [];
+              }
+              if (!Array.isArray(lista)) return [];
+              var itens = [];
+              lista.forEach(function (item) {
+                if (itens.length >= maximo || !item || typeof item !== "object") return;
+                var texto = item.texto == null ? "" : String(item.texto).trim().replace(/\s+/g, " ");
+                var tTexto = item.t == null ? "" : String(item.t).trim();
+                var t = tTexto === "" ? NaN : Number(tTexto);
+                if (texto === "" || !Number.isFinite(t) || t < 0) return;
+                itens.push({ texto: Array.from(texto).slice(0, MAX_LETRAS).join(""), t: t });
+              });
+              return itens;
+            }
+            var itens = lerItens(vars.itens, MAX_ITENS);
+
+            // Geometria: os lugares ficam reservados, de cima pra baixo, e o conjunto fica centrado.
+            var W = root.offsetWidth || root.getBoundingClientRect().width || 960;
+            var H = root.offsetHeight || root.getBoundingClientRect().height || 420;
+            var n = Math.max(1, itens.length);
+            var GAP = 3; // cqh
+            var cardH = Math.min(30, (88 - (n - 1) * GAP) / n); // cqh
+            var totalH = n * cardH + (n - 1) * GAP;
+            var top0 = (100 - totalH) / 2;
+
+            // Tamanho do texto: o maior que cabe no aviso (contagem de letras, sem medir o desenho).
+            var cardPx = (cardH / 100) * H;
+            var largura = W * 0.92 - W * 0.08 - (W * 0.03 + cardPx * 0.12); // aviso menos o respiro e o ponto
+            var tituloPx = titulo === "" ? 0 : cardPx * 0.17;
+            var altura = cardPx * 0.86 - (titulo === "" ? 0 : tituloPx * 1.4);
+            var longest = itens.reduce(function (m, item) { return Math.max(m, Array.from(item.texto).length); }, 1);
+            var corpo = cardPx * 0.3;
+            while (corpo > cardPx * 0.1) {
+              var porLinha = Math.max(1, Math.floor(largura / (corpo * 0.52)));
+              var linhas = Math.ceil((longest * 1.12) / porLinha);
+              if (linhas * corpo * 1.18 <= altura) break;
+              corpo -= cardPx * 0.01;
+            }
+            root.style.setProperty("--ns-body-size", ((corpo / H) * 100).toFixed(3) + "cqh");
+            root.style.setProperty("--ns-title-size", ((Math.min(tituloPx, corpo * 0.8) / H) * 100).toFixed(3) + "cqh");
+
+            var cards = itens.map(function (item, index) {
+              var card = document.createElement("div");
+              card.className = "ns-card";
+              card.style.top = (top0 + index * (cardH + GAP)).toFixed(3) + "cqh";
+              card.style.height = cardH.toFixed(3) + "cqh";
+              var dot = document.createElement("span");
+              dot.className = "ns-dot";
+              dot.setAttribute("aria-hidden", "true");
+              var text = document.createElement("span");
+              text.className = "ns-text";
+              if (titulo !== "") {
+                var titleEl = document.createElement("span");
+                titleEl.className = "ns-title";
+                titleEl.textContent = titulo;
+                text.appendChild(titleEl);
+              }
+              var body = document.createElement("span");
+              body.className = "ns-body";
+              body.textContent = item.texto;
+              text.appendChild(body);
+              card.appendChild(dot);
+              card.appendChild(text);
+              frame.appendChild(card);
+              return card;
+            });
+
+            // Duração: a da caixa que monta o bloco (a raiz perde o data-duration na montagem).
+            var dono = root.closest("[data-duration]");
+            var duration = Math.max(1.5, parseFloat(dono ? dono.dataset.duration : "") || 5);
+
+            var FIRST_LAND = 0.05; // o primeiro aviso, se for em t < 0,05, já está meio visível no quadro 0
+            var RISE = 0.1; // o aviso aparece no seu t e assenta até 0,1 s depois
+            var OUT = 0.4;
+            var OUT_START = Math.max(0.8, duration - OUT);
+            var lastSettle = 0;
+
+            var tl = gsap.timeline({ paused: true });
+
+            cards.forEach(function (card, index) {
+              // R13: o aviso nunca aparece antes do t; t tão tarde que ele não assenta até o fim: não aparece.
+              var at = itens[index].t;
+              var first = at === 0; // só o item com t = 0 já aparece no quadro 0; t > 0 nasce escondido e entra no t
+              gsap.set(card, { opacity: 0 }); // escondido antes de qualquer decisão
+              if (at > duration - 0.15) return;
+              tl.fromTo(
+                card,
+                first ? { opacity: 0.55, x: "-2cqw" } : { opacity: 0, x: "-6cqw" },
+                { opacity: 1, x: "0cqw", duration: first ? FIRST_LAND : RISE, ease: "power3.out" },
+                at,
+              );
+              lastSettle = Math.max(lastSettle, at + RISE);
+            });
+
+            // Saída: nada some antes de o último aviso assentar; a saída encurta pra terminar na duração.
+            var outStart = Math.max(OUT_START, Math.min(lastSettle, duration - 0.1));
+            tl.to(
+              cards,
+              { opacity: 0, y: "-3cqh", duration: Math.max(0.05, duration - 0.05 - outStart), ease: "power2.in", immediateRender: false },
+              outStart,
+            );
+            tl.set(frame, { visibility: "hidden" }, duration - 0.05);
+
+            tl.seek(0);
+            window.__timelines = window.__timelines || {};
+            window.__timelines["notification-stack"] = tl;
+          })();
+        </script>
+      </div>
+    </template>
+  </body>
+</html>

@@ -1,0 +1,169 @@
+<!-- Adaptado de heygen-com/hyperframes (Apache-2.0), Copyright 2026 HeyGen, Inc.: registry/components/hw-arrow/hw-arrow.html. Mudanças: sem os ajudantes soltos do original (boil, estilos de traço): o bloco desenha sozinho a seta torta à mão, com a ponta no campo ponto ("x,y" em pixels da caixa; sem ponto, no centro) e o rabo saindo do canto da caixa mais longe do ponto; subcomposição elástica (SVG em pixels da caixa), traço na cor de destaque com sombra preta suave, já com um pedaço do traço no quadro 0 e desenhada em 0,3 s; some sozinha no fim da duração, que vem da caixa que monta o bloco; sem fonte (o original só usava a Caveat no texto do exemplo), sem clipe interno. -->
+<!doctype html>
+<!--
+  hw-arrow: HyperFrames component (original)
+
+  Hand-wobbled draw-on arrow, boiling, with a travel-aligned arrival stretch on the head.
+-->
+<!--
+  Nesta versão (bora): variável (texto)
+    - ponto: "x,y" em pixels dentro da caixa do bloco, onde a PONTA da seta cai. Sem ponto válido: centro da caixa.
+  O rabo da seta sai do canto da caixa mais longe do ponto. A seta desenha em 0,3 s (já tem um pedaço no
+  quadro 0), a cabeça fecha em seguida. Tudo some 0,05 s antes do fim da duração.
+-->
+<html
+  lang="pt-BR"
+  data-composition-id="hw-arrow"
+  data-composition-duration="2"
+  data-composition-variables='[
+    { "id": "ponto", "type": "string", "role": "content", "label": "Ponto", "description": "Onde a ponta da seta cai: x,y em pixels dentro da caixa do bloco.", "default": "" }
+  ]'
+>
+  <head>
+    <meta charset="UTF-8" />
+    <title>Seta desenhada à mão</title>
+  </head>
+  <body>
+    <template>
+      <div id="root" data-composition-id="hw-arrow" data-duration="2">
+        <style>
+          *,
+          *::before,
+          *::after {
+            box-sizing: border-box;
+          }
+          #root {
+            position: absolute;
+            inset: 0;
+            overflow: hidden;
+            container-type: size;
+            isolation: isolate;
+            pointer-events: none;
+          }
+          .hwa-svg {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            overflow: visible;
+            filter: drop-shadow(0 0.4cqh 0.8cqh rgba(0, 0, 0, 0.55));
+          }
+          .hwa-svg path {
+            fill: none;
+            stroke: var(--brand);
+            stroke-linecap: round;
+            stroke-linejoin: round;
+          }
+        </style>
+
+        <svg class="hwa-svg" aria-hidden="true">
+          <path class="hwa-body"></path>
+          <path class="hwa-head"></path>
+        </svg>
+
+        <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+        <script>
+          (function () {
+            "use strict";
+
+            var root = document.getElementById("root");
+            var svg = root.querySelector(".hwa-svg");
+            var bodyPath = root.querySelector(".hwa-body");
+            var headPath = root.querySelector(".hwa-head");
+            var vars =
+              window.__hyperframes && window.__hyperframes.getVariables
+                ? window.__hyperframes.getVariables()
+                : {};
+
+            // Tamanho da caixa em pixels: o desenho é todo em pixels da caixa (viewBox igual ao tamanho).
+            var W = root.offsetWidth || root.getBoundingClientRect().width || 960;
+            var H = root.offsetHeight || root.getBoundingClientRect().height || 420;
+            svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+            svg.setAttribute("preserveAspectRatio", "none");
+
+            // O ponto chega como texto "x,y"; ponto quebrado: centro da caixa.
+            function lerPonto(bruto) {
+              var partes = String(bruto == null ? "" : bruto).split(",");
+              var x = partes.length === 2 && partes[0].trim() !== "" ? Number(partes[0]) : NaN;
+              var y = partes.length === 2 && partes[1].trim() !== "" ? Number(partes[1]) : NaN;
+              if (!Number.isFinite(x) || !Number.isFinite(y)) return { x: W / 2, y: H / 2 };
+              return { x: Math.min(W, Math.max(0, x)), y: Math.min(H, Math.max(0, y)) };
+            }
+            function hash(n) {
+              var x = Math.sin(n * 127.1 + 311.7) * 43758.5453;
+              return (x - Math.floor(x)) * 2 - 1;
+            }
+
+            var S = Math.min(W, H);
+            var sw = Math.max(5, S * 0.04);
+            var pad = sw * 1.2;
+            var tip = lerPonto(vars.ponto);
+            tip = { x: Math.min(W - pad, Math.max(pad, tip.x)), y: Math.min(H - pad, Math.max(pad, tip.y)) };
+
+            // O rabo sai do canto mais longe do ponto (um pouco pra dentro da caixa).
+            var corners = [[0, 0], [W, 0], [0, H], [W, H]];
+            var far = corners[0];
+            corners.forEach(function (c) {
+              if (Math.hypot(c[0] - tip.x, c[1] - tip.y) > Math.hypot(far[0] - tip.x, far[1] - tip.y)) far = c;
+            });
+            var tail = {
+              x: Math.min(W - pad, Math.max(pad, far[0] + (tip.x - far[0]) * 0.1)),
+              y: Math.min(H - pad, Math.max(pad, far[1] + (tip.y - far[1]) * 0.1)),
+            };
+            var dx = tip.x - tail.x;
+            var dy = tip.y - tail.y;
+            var L = Math.max(1, Math.hypot(dx, dy));
+            var nx = -dy / L;
+            var ny = dx / L;
+            var bend = L * 0.16;
+            var c1 = { x: tail.x + dx * 0.32 + nx * bend + hash(1) * L * 0.02, y: tail.y + dy * 0.32 + ny * bend + hash(2) * L * 0.02 };
+            var c2 = { x: tail.x + dx * 0.7 + nx * bend * 0.7 + hash(3) * L * 0.02, y: tail.y + dy * 0.7 + ny * bend * 0.7 + hash(4) * L * 0.02 };
+
+            function f(v) {
+              return v.toFixed(1);
+            }
+            bodyPath.setAttribute(
+              "d",
+              "M " + f(tail.x) + " " + f(tail.y) + " C " + f(c1.x) + " " + f(c1.y) + ", " + f(c2.x) + " " + f(c2.y) + ", " + f(tip.x) + " " + f(tip.y),
+            );
+            // Cabeça: dois traços saindo da ponta, abertos pra trás da direção de chegada.
+            var ang = Math.atan2(tip.y - c2.y, tip.x - c2.x);
+            var headLen = Math.min(Math.max(S * 0.16, sw * 3.6), L * 0.45);
+            function arm(da) {
+              var a = ang + Math.PI + da;
+              return "M " + f(tip.x) + " " + f(tip.y) + " l " + f(Math.cos(a) * headLen) + " " + f(Math.sin(a) * headLen);
+            }
+            headPath.setAttribute("d", arm(0.5) + " " + arm(-0.5));
+            bodyPath.style.strokeWidth = String(sw);
+            headPath.style.strokeWidth = String(sw);
+
+            // Duração: a da caixa que monta o bloco (a raiz perde o data-duration na montagem).
+            var dono = root.closest("[data-duration]");
+            var duration = Math.max(0.6, parseFloat(dono ? dono.dataset.duration : "") || 2);
+
+            var bodyLen = bodyPath.getTotalLength();
+            var headLenTotal = headPath.getTotalLength();
+            bodyPath.style.strokeDasharray = bodyLen + " " + bodyLen;
+            headPath.style.strokeDasharray = headLenTotal + " " + headLenTotal;
+
+            var tl = gsap.timeline({ paused: true });
+            // O traço já tem um pedaço no quadro 0 e termina em 0,3 s; a cabeça fecha logo depois.
+            tl.fromTo(bodyPath, { strokeDashoffset: bodyLen * 0.75 }, { strokeDashoffset: 0, duration: 0.3, ease: "power2.out" }, 0);
+            gsap.set(headPath, { strokeDashoffset: headLenTotal, opacity: 0 });
+            tl.set(headPath, { opacity: 1 }, 0.22);
+            tl.fromTo(headPath, { strokeDashoffset: headLenTotal }, { strokeDashoffset: 0, duration: 0.15, ease: "power1.out" }, 0.22);
+
+            // Saída: some em 0,3 s e fica escondida 0,05 s antes do fim.
+            var OUT = 0.3;
+            tl.to(svg, { opacity: 0, duration: OUT, ease: "power2.in" }, Math.max(0.5, duration - 0.05 - OUT));
+            tl.set(svg, { visibility: "hidden" }, duration - 0.05);
+
+            tl.seek(0);
+            window.__timelines = window.__timelines || {};
+            window.__timelines["hw-arrow"] = tl;
+          })();
+        </script>
+      </div>
+    </template>
+  </body>
+</html>

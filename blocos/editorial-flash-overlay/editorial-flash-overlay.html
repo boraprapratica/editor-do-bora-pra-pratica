@@ -1,0 +1,123 @@
+<!-- Adaptado de heygen-com/hyperframes (Apache-2.0), Copyright 2026 HeyGen, Inc.: registry/blocks/editorial-flash-overlay/editorial-flash-overlay.html. Mudanças: subcomposição elástica (cqw/cqh) em vez de um bloco de 1920x1080; o clarão branco/laranja/azul vira a cor de destaque (var(--brand)) com no máximo 60% de opacidade no total (as três camadas ficam dentro de um grupo só, que sobe até 0,6), nunca deixa a tela branca; sem mistura de camadas (screen) porque o fundo é transparente; já aceso no quadro 0, auge em 0,2 s (a batida, em cima do corte) e some até o fim da duração, que vem da caixa que monta o bloco; sem texto. -->
+<!doctype html>
+<!--
+  editorial-flash-overlay: HyperFrames block (original)
+
+  A fast photographic flash over a cut: a wash, a bright radial core and a diagonal sweep that hit on one beat and
+  clear fast.
+-->
+<!--
+  Nesta versão (bora): sem variáveis (a cor vem do estilo do canal).
+  O grupo #ef é o único dono da opacidade: 0,3 no quadro 0, até 0,6 em 0,2 s (o corte cai aqui) e de volta a zero
+  até 0,05 s antes do fim da duração. Dentro dele a lavagem, o núcleo (radial) e a faixa diagonal são todos
+  var(--brand); como o grupo é que tem a opacidade, a cor nunca passa de 60%.
+-->
+<html
+  lang="pt-BR"
+  data-composition-id="editorial-flash-overlay"
+  data-composition-duration="0.9"
+  data-composition-variables='[]'
+>
+  <head>
+    <meta charset="UTF-8" />
+    <title>Clarão de transição</title>
+  </head>
+  <body>
+    <template>
+      <div id="root" data-composition-id="editorial-flash-overlay" data-duration="0.9">
+        <style>
+          *,
+          *::before,
+          *::after {
+            box-sizing: border-box;
+          }
+          #root {
+            position: absolute;
+            inset: 0;
+            overflow: hidden;
+            container-type: size;
+            isolation: isolate;
+            pointer-events: none;
+          }
+          .ef-flash {
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 100cqw;
+            height: 100cqh;
+            opacity: 0;
+          }
+          .ef-layer {
+            position: absolute;
+            will-change: transform;
+          }
+          .ef-wash {
+            inset: 0;
+            background: var(--brand);
+            opacity: 0.65;
+          }
+          .ef-core {
+            left: -30cqw;
+            top: -30cqh;
+            width: 160cqw;
+            height: 160cqh;
+            background: radial-gradient(ellipse 68% 92% at 37% 47%, var(--brand) 0%, var(--brand) 24%, transparent 78%);
+          }
+          .ef-sweep {
+            left: -40cqw;
+            top: -40cqh;
+            width: 180cqw;
+            height: 180cqh;
+            background: linear-gradient(108deg, transparent 24%, var(--brand) 49%, var(--brand) 53%, transparent 76%);
+          }
+        </style>
+
+        <div class="ef-flash" aria-hidden="true">
+          <div class="ef-layer ef-wash"></div>
+          <div class="ef-layer ef-core"></div>
+          <div class="ef-layer ef-sweep"></div>
+        </div>
+
+        <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+        <script>
+          (function () {
+            "use strict";
+
+            var root = document.getElementById("root");
+            // Sem variáveis: a cor vem do estilo. (Lê as variáveis só pra seguir o contrato dos blocos.)
+            var vars =
+              window.__hyperframes && window.__hyperframes.getVariables
+                ? window.__hyperframes.getVariables()
+                : {};
+            var flash = root.querySelector(".ef-flash");
+            var core = root.querySelector(".ef-core");
+            var sweep = root.querySelector(".ef-sweep");
+
+            // Duração: a da caixa que monta o bloco (a raiz perde o data-duration na montagem).
+            var dono = root.closest("[data-duration]");
+            var duration = Math.max(0.5, parseFloat(dono ? dono.dataset.duration : "") || 0.9);
+
+            var HIT = 0.2; // a batida: o auge do clarão, em cima do corte
+            var END = duration - 0.05;
+            var tl = gsap.timeline({ paused: true });
+
+            // Opacidade do grupo: 0,3 -> 0,6 (no máximo) na batida -> 0 no fim.
+            tl.fromTo(flash, { opacity: 0.3 }, { opacity: 0.6, duration: HIT, ease: "power2.in" }, 0);
+            tl.to(flash, { opacity: 0, duration: END - HIT, ease: "power2.out" }, HIT);
+
+            // Núcleo cresce e a faixa passa na diagonal.
+            tl.fromTo(core, { scale: 0.86, rotation: -5 }, { scale: 1, rotation: -5, duration: HIT, ease: "power2.in" }, 0);
+            tl.to(core, { scale: 1.18, rotation: -5, duration: END - HIT, ease: "power2.out" }, HIT);
+            tl.fromTo(sweep, { xPercent: -14, rotation: -2 }, { xPercent: 14, rotation: -2, duration: END, ease: "power1.out" }, 0);
+
+            tl.set(flash, { visibility: "hidden" }, END);
+
+            tl.seek(0);
+            window.__timelines = window.__timelines || {};
+            window.__timelines["editorial-flash-overlay"] = tl;
+          })();
+        </script>
+      </div>
+    </template>
+  </body>
+</html>

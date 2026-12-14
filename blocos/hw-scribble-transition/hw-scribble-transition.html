@@ -1,0 +1,162 @@
+<!-- Adaptado de heygen-com/hyperframes (Apache-2.0), Copyright 2026 HeyGen, Inc.: registry/blocks/hw-scribble-transition/hw-scribble-transition.html. Mudanças: subcomposição elástica (SVG em pixels da caixa, em vez de 1920x1080 fixo); a cor do marcador vira a cor de destaque (var(--brand)); os rabiscos já têm um pedaço no quadro 0 e cobrem a tela em 0,4 s (a batida, em cima do corte, com o fundo sólido escondendo qualquer fresta), depois limpam até o fim da duração, que vem da caixa que monta o bloco (os tempos do original, 0,85 s de cobertura e 2,2 s no total, foram encurtados); sem clipe interno. -->
+<!doctype html>
+<!--
+  hw-scribble-transition: HyperFrames block (original)
+
+  Overlay-transition: fat scribble strokes sweep across and cover the frame, a solid backstop guarantees full coverage at
+  the midpoint (the host hard-cuts beneath), then everything clears.
+-->
+<!--
+  Nesta versão (bora): sem variáveis (a cor vem do estilo do canal).
+  7 faixas de rabisco em zigue-zague, cada uma de ponta a ponta numa fatia horizontal. Cobrem a tela em 0,4 s
+  (a batida), o fundo sólido segura a cobertura até 0,5 s, e as faixas saem pelo outro lado até o fim da duração.
+-->
+<html
+  lang="pt-BR"
+  data-composition-id="hw-scribble-transition"
+  data-composition-duration="1.2"
+  data-composition-variables='[]'
+>
+  <head>
+    <meta charset="UTF-8" />
+    <title>Transição de rabisco</title>
+  </head>
+  <body>
+    <template>
+      <div id="root" data-composition-id="hw-scribble-transition" data-duration="1.2">
+        <style>
+          *,
+          *::before,
+          *::after {
+            box-sizing: border-box;
+          }
+          #root {
+            position: absolute;
+            inset: 0;
+            overflow: hidden;
+            container-type: size;
+            isolation: isolate;
+            pointer-events: none;
+          }
+          .hst-stage {
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 100cqw;
+            height: 100cqh;
+          }
+          .hst-svg {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+          }
+          .hst-svg path {
+            fill: none;
+            stroke: var(--brand);
+            stroke-linecap: round;
+            stroke-linejoin: round;
+          }
+          .hst-solid {
+            position: absolute;
+            inset: 0;
+            background: var(--brand);
+            opacity: 0;
+          }
+        </style>
+
+        <div class="hst-stage" aria-hidden="true">
+          <svg class="hst-svg"></svg>
+          <div class="hst-solid"></div>
+        </div>
+
+        <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+        <script>
+          (function () {
+            "use strict";
+
+            var root = document.getElementById("root");
+            // Sem variáveis: a cor vem do estilo. (Lê as variáveis só pra seguir o contrato dos blocos.)
+            var vars =
+              window.__hyperframes && window.__hyperframes.getVariables
+                ? window.__hyperframes.getVariables()
+                : {};
+            var stage = root.querySelector(".hst-stage");
+            var svg = root.querySelector(".hst-svg");
+            var solid = root.querySelector(".hst-solid");
+
+            var W = root.offsetWidth || root.getBoundingClientRect().width || 960;
+            var H = root.offsetHeight || root.getBoundingClientRect().height || 420;
+            svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+            svg.setAttribute("preserveAspectRatio", "none");
+
+            function hash(n) {
+              var x = Math.sin(n * 127.1 + 17 * 311.7) * 43758.5453;
+              return (x - Math.floor(x)) * 2 - 1;
+            }
+
+            // Duração: a da caixa que monta o bloco (a raiz perde o data-duration na montagem).
+            var dono = root.closest("[data-duration]");
+            var duration = Math.max(0.8, parseFloat(dono ? dono.dataset.duration : "") || 1.2);
+            var END = duration - 0.05;
+
+            // Faixas em zigue-zague, cada uma cobrindo uma fatia horizontal de ponta a ponta.
+            var NS = "http://www.w3.org/2000/svg";
+            var BANDS = 7;
+            var bandH = H / BANDS;
+            var paths = [];
+            for (var b = 0; b < BANDS; b++) {
+              var y0 = b * bandH + bandH / 2;
+              var d = "M " + (-W * 0.04).toFixed(1) + " " + (y0 + hash(b * 17) * bandH * 0.1).toFixed(1);
+              var zigs = 7;
+              for (var i = 1; i <= zigs; i++) {
+                var x = (W * 1.08) * (i / zigs) - W * 0.04;
+                var y = y0 + (i % 2 ? -1 : 1) * bandH * 0.32 + hash(b * 17 + i) * bandH * 0.08;
+                d += " L " + x.toFixed(1) + " " + y.toFixed(1);
+              }
+              var p = document.createElementNS(NS, "path");
+              p.setAttribute("d", d);
+              p.style.strokeWidth = String(Math.ceil(bandH * 0.85));
+              svg.appendChild(p);
+              paths.push(p);
+            }
+
+            var COVER = 0.4; // a batida: tela toda coberta, em cima do corte
+            var HOLD_END = 0.5;
+            var tl = gsap.timeline({ paused: true });
+
+            // 0 a 0,4: as faixas riscam (alternando a direção); já tem um pedaço de cada uma no quadro 0.
+            paths.forEach(function (p, i) {
+              var len = p.getTotalLength();
+              p.style.strokeDasharray = len + " " + len;
+              var sign = i % 2 ? -1 : 1;
+              tl.fromTo(
+                p,
+                { strokeDashoffset: sign * len * 0.85 },
+                { strokeDashoffset: 0, duration: 0.25, ease: "power2.in" },
+                0.025 * i,
+              );
+            });
+            // Fundo sólido entra por baixo das faixas e garante a cobertura total na batida.
+            tl.fromTo(solid, { opacity: 0 }, { opacity: 1, duration: 0.1, ease: "none" }, COVER - 0.1);
+
+            // 0,5 em diante: o fundo levanta e as faixas saem pelo outro lado.
+            var clearDur = Math.max(0.1, Math.min(0.35, END - HOLD_END - 0.15));
+            tl.to(solid, { opacity: 0, duration: 0.1, ease: "none" }, HOLD_END);
+            paths.forEach(function (p, i) {
+              var len = p.getTotalLength();
+              var sign = i % 2 ? -1 : 1;
+              tl.to(p, { strokeDashoffset: -sign * len, duration: clearDur, ease: "power2.out" }, HOLD_END + 0.025 * i);
+            });
+
+            tl.set(stage, { visibility: "hidden" }, END);
+
+            tl.seek(0);
+            window.__timelines = window.__timelines || {};
+            window.__timelines["hw-scribble-transition"] = tl;
+          })();
+        </script>
+      </div>
+    </template>
+  </body>
+</html>

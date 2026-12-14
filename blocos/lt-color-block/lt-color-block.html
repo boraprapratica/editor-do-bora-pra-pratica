@@ -1,0 +1,136 @@
+<!-- Adaptado de heygen-com/hyperframes (Apache-2.0), Copyright 2026 HeyGen, Inc.: registry/blocks/lt-color-block/lt-color-block.html. Mudanças: virou subcomposição elástica (enche a caixa, tamanhos em cqw/cqh) com os campos etiqueta e nome; o bloco usa a cor de destaque do estilo, com texto preto ou branco (o que contrastar mais); fontes do estilo; entrada encurtada (o nome já aparece no quadro 0 e assenta em 0,05 s); nome encolhe pra caber na caixa; saída presa no fim da duração. -->
+<!doctype html>
+<!--
+  Nesta versão (bora): o bloco de cor já aparece no quadro 0, um pouco deslocado pra esquerda e meio
+  transparente, e assenta com um leve repique; o nome assenta em 0,05 s (a batida) e a linha pequena
+  de baixo sobe logo depois. A saída começa 0,55 s antes do fim e tudo some 0,05 s antes do fim. A duração
+  vem da caixa que monta o bloco (o HyperFrames tira o data-duration da raiz quando monta). Sem etiqueta,
+  fica só o nome no bloco.
+-->
+<html
+  lang="pt-BR"
+  data-composition-id="lt-color-block"
+  data-composition-duration="4"
+  data-composition-variables='[
+    { "id": "etiqueta", "type": "string", "role": "content", "label": "Etiqueta", "description": "Linha pequena embaixo do nome (o cargo, o assunto). Vazio: só o nome.", "default": "" },
+    { "id": "nome", "type": "string", "role": "content", "label": "Nome", "description": "Nome de quem fala.", "default": "SEU NOME" }
+  ]'
+>
+  <head>
+    <meta charset="UTF-8" />
+    <title>Tarja em bloco de cor</title>
+  </head>
+  <body>
+    <template>
+      <div id="root" data-composition-id="lt-color-block" data-duration="4">
+        <style>
+          #root {
+            position: absolute;
+            inset: 0;
+            overflow: hidden;
+            container-type: size;
+            pointer-events: none;
+          }
+          #root .lt {
+            position: absolute;
+            left: 3cqw;
+            bottom: 9cqh;
+            max-width: 94cqw;
+          }
+          #root .lt-block {
+            --lt-kx: 0;
+            position: relative;
+            left: calc(var(--lt-kx) * 1cqw);
+            display: inline-flex;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 0.1em;
+            background: var(--brand);
+            box-shadow: 0 2cqh 5.5cqh color-mix(in srgb, var(--brand) 34%, transparent);
+            font-size: var(--lt-font-size, min(26cqh, 7cqw));
+            padding: 0.24em 0.43em 0.28em 0.38em;
+          }
+          #root .lt-name {
+            font-family: var(--font-display, sans-serif);
+            font-size: 1em;
+            font-weight: 800;
+            color: var(--on-brand);
+            line-height: 0.92;
+            letter-spacing: 0.01em;
+            text-transform: uppercase;
+            white-space: nowrap;
+          }
+          #root .lt-role {
+            font-family: var(--font-body, sans-serif);
+            font-size: 0.3em;
+            font-weight: 500;
+            color: var(--on-brand);
+            line-height: 1.2;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+            white-space: nowrap;
+          }
+        </style>
+
+        <div class="lt">
+          <div class="lt-block">
+            <div class="lt-name"></div>
+            <div class="lt-role"></div>
+          </div>
+        </div>
+
+        <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+        <script>
+          (function () {
+            "use strict";
+
+            var root = document.getElementById("root");
+            var wrap = root.querySelector(".lt");
+            var block = root.querySelector(".lt-block");
+            var role = root.querySelector(".lt-role");
+            var nameEl = root.querySelector(".lt-name");
+            var vars =
+              window.__hyperframes && window.__hyperframes.getVariables
+                ? window.__hyperframes.getVariables()
+                : {};
+
+            var etiqueta = vars.etiqueta == null ? "" : String(vars.etiqueta).trim();
+            var nome = vars.nome == null ? "" : String(vars.nome).trim();
+            role.textContent = etiqueta;
+            nameEl.textContent = nome;
+            if (!etiqueta) role.style.display = "none";
+
+            // Nome comprido encolhe pra caber (0,66 em por letra maiúscula, mais o respiro do bloco), sem medir o DOM.
+            var nomeCqw = Math.min(7, 88 / (Math.max(1, nome.length) * 0.66 + 1));
+            block.style.setProperty("--lt-font-size", "min(26cqh, " + nomeCqw.toFixed(2) + "cqw)");
+
+            // Duração: a da caixa que monta o bloco (a raiz perde o data-duration na montagem).
+            var dono = root.closest("[data-duration]");
+            var duration = Math.max(1, parseFloat(dono ? dono.dataset.duration : "") || 4);
+            var SAI = Math.max(0.35, duration - 0.55);
+
+            var tl = gsap.timeline({ paused: true });
+
+            // O bloco de cor assenta com um leve repique; o nome assenta em 0,05 s; a linha de baixo sobe depois.
+            tl.fromTo(
+              block,
+              { "--lt-kx": -2.5, opacity: 0.55 },
+              { "--lt-kx": 0, opacity: 1, duration: 0.35, ease: "back.out(1.4)" },
+              0,
+            );
+            tl.fromTo(nameEl, { yPercent: 28, opacity: 0.6 }, { yPercent: 0, opacity: 1, duration: 0.05, ease: "power3.out" }, 0);
+            tl.fromTo(role, { yPercent: 60, opacity: 0 }, { yPercent: 0, opacity: 1, duration: 0.3, ease: "power3.out" }, 0.05);
+
+            // Saída: o bloco escorrega pra esquerda e some de vez.
+            tl.to(block, { "--lt-kx": -4, opacity: 0, duration: 0.35, ease: "power2.in" }, SAI);
+            tl.set(wrap, { visibility: "hidden" }, duration - 0.05);
+
+            tl.seek(0);
+            window.__timelines = window.__timelines || {};
+            window.__timelines["lt-color-block"] = tl;
+          })();
+        </script>
+      </div>
+    </template>
+  </body>
+</html>

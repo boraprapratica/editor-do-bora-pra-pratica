@@ -1,0 +1,200 @@
+<!-- Adaptado de heygen-com/hyperframes (Apache-2.0), Copyright 2026 HeyGen, Inc.: registry/components/number-pop-in/number-pop-in.html. Mudanças: o trecho solto virou subcomposição elástica (enche a caixa, tamanhos em cqw/cqh) com os campos numero, prefixo e sufixo em português; os dígitos sobem um a um mais depressa (o primeiro já está visível no quadro 0 e assenta em 0,05 s, o último em uns 0,25 s) em vez de 0,34 s com intervalo de 0,055 s; número na cor de destaque do estilo, prefixo e sufixo na cor do texto, com sombra; sem lift e sem tone; sai subindo e some 0,05 s antes do fim, a duração vem da caixa que monta o bloco. -->
+<!doctype html>
+<!--
+  Number Pop In - transitions.dev-inspired primitive for HyperFrames.
+
+  Every character of the number becomes its own span, so the stagger lands
+  character by character: each rises through a small blur into place with a
+  short overshoot. The offset, scale and blur are three custom properties the
+  timeline drives, so the CSS consumes them and the timeline stays untouched.
+-->
+<!--
+  Nesta versão (bora): variáveis, todas em texto
+    - numero: o número como se lê ("5,7", "1.250"). Cada caractere vira um pedaço que sobe no seu tempo.
+    - prefixo, sufixo: texto antes e depois (R$, mil, %, x). Vazios: somem.
+  O número já aparece no quadro 0 (o primeiro caractere meio apagado) e assenta em 0,25 s; fica parado e sai
+  subindo, tudo escondido 0,05 s antes do fim da duração (que vem da caixa que monta o bloco: o HyperFrames
+  tira o data-duration da raiz quando monta).
+-->
+<html
+  lang="pt-BR"
+  data-composition-id="number-pop-in"
+  data-composition-duration="2.5"
+  data-composition-variables='[
+    { "id": "numero", "type": "string", "role": "content", "label": "Número", "description": "O número, como se lê (5,7 ou 300).", "default": "100" },
+    { "id": "prefixo", "type": "string", "role": "content", "label": "Antes do número", "description": "Texto antes do número (R$).", "default": "" },
+    { "id": "sufixo", "type": "string", "role": "content", "label": "Depois do número", "description": "Texto depois do número (mil, %, x).", "default": "" }
+  ]'
+>
+  <head>
+    <meta charset="UTF-8" />
+    <title>Número que sobe de uma vez</title>
+  </head>
+  <body>
+    <template>
+      <div id="root" data-composition-id="number-pop-in" data-duration="2.5">
+        <style>
+          *,
+          *::before,
+          *::after {
+            box-sizing: border-box;
+          }
+
+          #root {
+            position: absolute;
+            inset: 0;
+            overflow: hidden;
+            container-type: size;
+            isolation: isolate;
+            color: var(--fg);
+            font-family: var(--font-display, sans-serif);
+            pointer-events: none;
+          }
+
+          .npi-frame {
+            position: absolute;
+            inset: 0;
+            display: grid;
+            place-items: center;
+          }
+
+          .npi-line {
+            display: flex;
+            align-items: baseline;
+            justify-content: center;
+            gap: 0.04em;
+            max-width: 94cqw;
+            font-size: var(--npi-font-size, min(18cqw, 34cqh));
+            font-weight: 800;
+            line-height: 1;
+            letter-spacing: -0.04em;
+            white-space: nowrap;
+            text-shadow: 0 1.2cqh 5cqh color-mix(in srgb, #000 55%, transparent);
+          }
+
+          .npi-char {
+            --npi-y: 0cqh;
+            --npi-scale: 1;
+            --npi-blur: 0cqh;
+            display: inline-block;
+            color: var(--brand);
+            filter: blur(var(--npi-blur));
+            transform: translateY(var(--npi-y)) scale(var(--npi-scale));
+            will-change: transform, filter, opacity;
+          }
+
+          .npi-affix {
+            color: var(--fg);
+            font-size: 0.5em;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+          }
+
+          .npi-affix-start {
+            margin-right: 0.12em;
+          }
+
+          .npi-affix-end {
+            margin-left: 0.12em;
+          }
+        </style>
+
+        <div class="npi-frame">
+          <div class="npi-line" role="img"></div>
+        </div>
+
+        <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+        <script>
+          (function () {
+            "use strict";
+
+            var root = document.getElementById("root");
+            var frame = root.querySelector(".npi-frame");
+            var line = root.querySelector(".npi-line");
+            var vars =
+              window.__hyperframes && window.__hyperframes.getVariables
+                ? window.__hyperframes.getVariables()
+                : {};
+
+            function pick(value) {
+              return value == null ? "" : String(value).trim();
+            }
+
+            var numero = pick(vars.numero);
+            var prefixo = pick(vars.prefixo);
+            var sufixo = pick(vars.sufixo);
+            line.setAttribute("aria-label", prefixo + " " + numero + " " + sufixo);
+
+            var parts = [];
+            function add(text, className) {
+              var span = document.createElement("span");
+              span.className = className;
+              span.textContent = text;
+              span.setAttribute("aria-hidden", "true");
+              line.appendChild(span);
+              parts.push(span);
+            }
+            if (prefixo !== "") add(prefixo, "npi-char npi-affix npi-affix-start");
+            Array.from(numero).forEach(function (character) {
+              add(character, "npi-char");
+            });
+            if (sufixo !== "") add(sufixo, "npi-char npi-affix npi-affix-end");
+
+            // Ajuste pela contagem de letras (o desenho ainda não tem medida quando o bloco monta).
+            var characterCount = Math.max(
+              1,
+              Array.from(numero).length + (prefixo ? 0.6 : 0) + (sufixo ? 0.6 : 0),
+            );
+            var fittedCqw = Math.min(18, 140 / characterCount);
+            root.style.setProperty("--npi-font-size", "min(" + fittedCqw.toFixed(3) + "cqw, 34cqh)");
+
+            // Duração: a da caixa que monta o bloco (a raiz perde o data-duration na montagem).
+            var dono = root.closest("[data-duration]");
+            var duration = Math.max(0.8, parseFloat(dono ? dono.dataset.duration : "") || 2.5);
+
+            var FIRST_LAND = 0.05; // a batida: o primeiro caractere assenta no quadro da palavra dita
+            var RISE = 0.14;
+            var STAGGER = 0.02;
+            var OUT = 0.35;
+            var OUT_START = Math.max(0.6, duration - OUT);
+
+            var tl = gsap.timeline({ paused: true });
+
+            parts.forEach(function (part, index) {
+              // O primeiro já está meio visível no quadro 0; os outros entram em fila curta.
+              var from =
+                index === 0
+                  ? { opacity: 0.55, "--npi-y": "3cqh", "--npi-scale": 0.92, "--npi-blur": "0.6cqh" }
+                  : { opacity: 0, "--npi-y": "8cqh", "--npi-scale": 0.8, "--npi-blur": "1.2cqh" };
+              tl.fromTo(
+                part,
+                from,
+                {
+                  opacity: 1,
+                  "--npi-y": "0cqh",
+                  "--npi-scale": 1,
+                  "--npi-blur": "0cqh",
+                  duration: index === 0 ? FIRST_LAND : RISE,
+                  ease: index === 0 ? "power3.out" : "back.out(1.8)",
+                },
+                index === 0 ? 0 : FIRST_LAND * 0.5 + index * STAGGER,
+              );
+            });
+
+            // Saída: o número sobe e some, tudo escondido 0,05 s antes do fim.
+            tl.to(
+              line,
+              { opacity: 0, y: "-4cqh", duration: Math.max(0.1, duration - 0.05 - OUT_START - 0.02), ease: "power2.in" },
+              OUT_START,
+            );
+            tl.set(frame, { visibility: "hidden" }, duration - 0.05);
+
+            tl.seek(0);
+            window.__timelines = window.__timelines || {};
+            window.__timelines["number-pop-in"] = tl;
+          })();
+        </script>
+      </div>
+    </template>
+  </body>
+</html>

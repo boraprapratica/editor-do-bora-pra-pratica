@@ -1,0 +1,144 @@
+<!-- Adaptado de heygen-com/hyperframes (Apache-2.0), Copyright 2026 HeyGen, Inc.: registry/components/hw-callout-circle/hw-callout-circle.html. Mudanças: sem os ajudantes soltos do original (boil, estilos de traço, rótulo e linha de chamada): o bloco desenha sozinho o círculo à mão (duas voltas que passam um pouco do começo), centrado no campo ponto ("x,y" em pixels da caixa; sem ponto, no centro) e sempre dentro da caixa; subcomposição elástica (SVG em pixels da caixa), traço na cor de destaque com sombra preta suave, já com um pedaço do traço no quadro 0 e fechado em 0,4 s; some sozinho no fim da duração, que vem da caixa que monta o bloco; sem fonte (o original só usava a Caveat no texto do exemplo), sem clipe interno. -->
+<!doctype html>
+<!--
+  hw-callout-circle: HyperFrames component (original)
+
+  The full callout anatomy: wobbled ellipse outline draws around a target.
+-->
+<!--
+  Nesta versão (bora): variável (texto)
+    - ponto: "x,y" em pixels dentro da caixa do bloco, o CENTRO do círculo. Sem ponto válido: centro da caixa.
+  O círculo nunca passa da caixa (o raio é limitado pela distância até as bordas).
+  Tudo some 0,05 s antes do fim da duração.
+-->
+<html
+  lang="pt-BR"
+  data-composition-id="hw-callout-circle"
+  data-composition-duration="2"
+  data-composition-variables='[
+    { "id": "ponto", "type": "string", "role": "content", "label": "Ponto", "description": "Centro do círculo: x,y em pixels dentro da caixa do bloco.", "default": "" }
+  ]'
+>
+  <head>
+    <meta charset="UTF-8" />
+    <title>Círculo desenhado à mão</title>
+  </head>
+  <body>
+    <template>
+      <div id="root" data-composition-id="hw-callout-circle" data-duration="2">
+        <style>
+          *,
+          *::before,
+          *::after {
+            box-sizing: border-box;
+          }
+          #root {
+            position: absolute;
+            inset: 0;
+            overflow: hidden;
+            container-type: size;
+            isolation: isolate;
+            pointer-events: none;
+          }
+          .hw-svg {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            overflow: visible;
+            filter: drop-shadow(0 0.4cqh 0.8cqh rgba(0, 0, 0, 0.55));
+          }
+          .hw-svg path {
+            fill: none;
+            stroke: var(--brand);
+            stroke-linecap: round;
+            stroke-linejoin: round;
+          }
+        </style>
+
+        <svg class="hw-svg" aria-hidden="true">
+          <path class="hw-ring"></path>
+        </svg>
+
+        <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+        <script>
+          (function () {
+            "use strict";
+
+            var root = document.getElementById("root");
+            var svg = root.querySelector(".hw-svg");
+            var vars =
+              window.__hyperframes && window.__hyperframes.getVariables
+                ? window.__hyperframes.getVariables()
+                : {};
+
+            // Tamanho da caixa em pixels: o desenho é todo em pixels da caixa (viewBox igual ao tamanho).
+            var W = root.offsetWidth || root.getBoundingClientRect().width || 960;
+            var H = root.offsetHeight || root.getBoundingClientRect().height || 420;
+            svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+            svg.setAttribute("preserveAspectRatio", "none");
+
+            // O ponto chega como texto "x,y"; ponto quebrado: centro da caixa.
+            function lerPonto(bruto) {
+              var partes = String(bruto == null ? "" : bruto).split(",");
+              var x = partes.length === 2 && partes[0].trim() !== "" ? Number(partes[0]) : NaN;
+              var y = partes.length === 2 && partes[1].trim() !== "" ? Number(partes[1]) : NaN;
+              if (!Number.isFinite(x) || !Number.isFinite(y)) return { x: W / 2, y: H / 2 };
+              return { x: Math.min(W, Math.max(0, x)), y: Math.min(H, Math.max(0, y)) };
+            }
+            function hash(n) {
+              var x = Math.sin(n * 127.1 + 311.7) * 43758.5453;
+              return (x - Math.floor(x)) * 2 - 1;
+            }
+            function f(v) {
+              return v.toFixed(1);
+            }
+
+            // Duração: a da caixa que monta o bloco (a raiz perde o data-duration na montagem).
+            var dono = root.closest("[data-duration]");
+            var duration = Math.max(0.6, parseFloat(dono ? dono.dataset.duration : "") || 2);
+
+            var S = Math.min(W, H);
+            var tl = gsap.timeline({ paused: true });
+
+            var sw = Math.max(5, S * 0.032);
+            var pad = sw * 1.5;
+            var c = lerPonto(vars.ponto);
+            // O círculo cabe na caixa: o raio é limitado pela distância do ponto até as bordas.
+            var rx = Math.max(sw * 3, Math.min(W * 0.4, c.x - pad, W - c.x - pad));
+            var ry = Math.max(sw * 3, Math.min(H * 0.4, c.y - pad, H - c.y - pad));
+            // Duas voltas quase fechadas: começa em cima à esquerda, passa um pouco do começo (como quem desenha de verdade).
+            var N = 120;
+            var total = Math.PI * 2 * 1.07;
+            var start = -Math.PI * 0.62;
+            var d = "";
+            for (var i = 0; i <= N; i++) {
+              var t = i / N;
+              var a = start + t * total;
+              var k = 1 + 0.022 * Math.sin(a * 2 + 1.3) + 0.012 * Math.sin(a * 5 + 0.4) - t * 0.055;
+              var x = c.x + Math.cos(a) * rx * k;
+              var y = c.y + Math.sin(a) * ry * k;
+              d += (i === 0 ? "M " : " L ") + f(x) + " " + f(y);
+            }
+            var path = root.querySelector(".hw-ring");
+            path.setAttribute("d", d);
+            path.style.strokeWidth = String(sw);
+            var len = path.getTotalLength();
+            path.style.strokeDasharray = len + " " + len;
+            // Já tem um pedaço do traço no quadro 0; fecha a volta em 0,4 s.
+            tl.fromTo(path, { strokeDashoffset: len * 0.8 }, { strokeDashoffset: 0, duration: 0.4, ease: "power2.out" }, 0);
+
+            // Saída: some em 0,3 s e fica escondido 0,05 s antes do fim.
+            var OUT = 0.3;
+            tl.to(svg, { opacity: 0, duration: OUT, ease: "power2.in" }, Math.max(0.5, duration - 0.05 - OUT));
+            tl.set(svg, { visibility: "hidden" }, duration - 0.05);
+
+            tl.seek(0);
+            window.__timelines = window.__timelines || {};
+            window.__timelines["hw-callout-circle"] = tl;
+          })();
+        </script>
+      </div>
+    </template>
+  </body>
+</html>

@@ -1,0 +1,187 @@
+<!-- Adaptado de heygen-com/hyperframes (Apache-2.0), Copyright 2026 HeyGen, Inc.: registry/components/comparison-split/comparison-split.html. Mudanças: campos em português (rotulo_a e rotulo_b, até 16 letras, e texto_a e texto_b, opcionais, até 40); o original dividia duas cenas de vídeo de exemplo (janelas de mentira) com um corte que varria; aqui são duas metades de texto (esquerda em tom apagado, direita com o rótulo na cor de destaque e a divisória também) sobre var(--bg), e o lado direito entra varrendo em 0,4 s; elástico (cqw/cqh), sem orientação vertical nem posição de divisão ajustável (sempre no meio), sem --surface, --border, --muted e --space do original; já com o lado esquerdo na tela no quadro 0; a duração vem da caixa que monta o bloco, e o quadro fica parado até o fim (a tela cheia volta ao vídeo de uma vez); sem clipe interno. -->
+<!doctype html>
+<!--
+  comparison-split: HyperFrames video primitive (before/after)
+
+  Concept: a before/after split. Two panels share the frame; one wipe value travels to the split position and holds,
+  then releases.
+-->
+<!--
+  Nesta versão (bora): variáveis, todas em texto
+    - rotulo_a, rotulo_b: o rótulo de cada lado (até 16 letras), em letras grandes.
+    - texto_a, texto_b: frase curta embaixo do rótulo (até 40 letras, opcional).
+  Tela cheia sobre var(--bg). Quadro 0: lado esquerdo já na tela; o direito varre da borda até o meio em 0,4 s.
+  Fica parado até o fim da duração.
+-->
+<html
+  lang="pt-BR"
+  data-composition-id="comparison-split"
+  data-composition-duration="4"
+  data-composition-variables='[
+    { "id": "rotulo_a", "type": "string", "role": "content", "label": "Rótulo da esquerda", "description": "Rótulo do lado esquerdo (até 16 letras).", "default": "ANTES" },
+    { "id": "rotulo_b", "type": "string", "role": "content", "label": "Rótulo da direita", "description": "Rótulo do lado direito (até 16 letras).", "default": "DEPOIS" },
+    { "id": "texto_a", "type": "string", "role": "content", "label": "Texto da esquerda", "description": "Frase curta do lado esquerdo (opcional).", "default": "" },
+    { "id": "texto_b", "type": "string", "role": "content", "label": "Texto da direita", "description": "Frase curta do lado direito (opcional).", "default": "" }
+  ]'
+>
+  <head>
+    <meta charset="UTF-8" />
+    <title>Dividido em dois lados</title>
+  </head>
+  <body>
+    <template>
+      <div id="root" data-composition-id="comparison-split" data-duration="4">
+        <style>
+          *,
+          *::before,
+          *::after {
+            box-sizing: border-box;
+          }
+          #root {
+            position: absolute;
+            inset: 0;
+            overflow: hidden;
+            container-type: size;
+            isolation: isolate;
+            background: var(--bg);
+            color: var(--fg);
+            pointer-events: none;
+          }
+          .cs-side {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            width: 50cqw;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 4cqh;
+            padding: 0 4cqw;
+            text-align: center;
+          }
+          .cs-a {
+            left: 0;
+          }
+          .cs-b {
+            left: 50cqw;
+          }
+          /* O lado direito é um painel que ocupa a metade da direita e entra varrendo (recorte) */
+          .cs-b-panel {
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 100cqw;
+            height: 100cqh;
+            background: rgba(255, 255, 255, 0.07);
+            clip-path: inset(0 0 0 100%);
+          }
+          .cs-a .cs-label {
+            opacity: 0.7;
+          }
+          .cs-a .cs-text {
+            opacity: 0.7;
+          }
+          .cs-label {
+            font-family: var(--font-display);
+            font-size: var(--cs-label-size, 16cqh);
+            font-weight: 800;
+            line-height: 1;
+            letter-spacing: 0.02em;
+            text-transform: uppercase;
+            white-space: nowrap;
+          }
+          .cs-b .cs-label {
+            color: var(--brand);
+          }
+          .cs-text {
+            max-width: 100%;
+            font-family: var(--font-body);
+            font-size: var(--cs-text-size, 6cqh);
+            font-weight: 500;
+            line-height: 1.2;
+            text-wrap: balance;
+          }
+          .cs-divider {
+            position: absolute;
+            left: 50cqw;
+            top: 8cqh;
+            bottom: 8cqh;
+            width: 0.5cqw;
+            margin-left: -0.25cqw;
+            border-radius: 1cqw;
+            background: var(--brand);
+            opacity: 0;
+          }
+        </style>
+
+        <div class="cs-side cs-a">
+          <div class="cs-label"></div>
+          <div class="cs-text"></div>
+        </div>
+        <div class="cs-b-panel">
+          <div class="cs-side cs-b">
+            <div class="cs-label"></div>
+            <div class="cs-text"></div>
+          </div>
+        </div>
+        <div class="cs-divider" aria-hidden="true"></div>
+
+        <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+        <script>
+          (function () {
+            "use strict";
+
+            var root = document.getElementById("root");
+            var panelB = root.querySelector(".cs-b-panel");
+            var divider = root.querySelector(".cs-divider");
+            var vars =
+              window.__hyperframes && window.__hyperframes.getVariables
+                ? window.__hyperframes.getVariables()
+                : {};
+
+            function ler(valor, maximo) {
+              var texto = valor == null ? "" : String(valor).trim().replace(/\s+/g, " ");
+              return Array.from(texto).slice(0, maximo).join("");
+            }
+            var lados = [
+              { sel: ".cs-a", rotulo: ler(vars.rotulo_a, 16), texto: ler(vars.texto_a, 40) },
+              { sel: ".cs-b", rotulo: ler(vars.rotulo_b, 16), texto: ler(vars.texto_b, 40) },
+            ];
+            var maiorRotulo = 1;
+            var temTexto = false;
+            lados.forEach(function (lado) {
+              var el = root.querySelector(lado.sel);
+              el.querySelector(".cs-label").textContent = lado.rotulo;
+              var textoEl = el.querySelector(".cs-text");
+              textoEl.textContent = lado.texto;
+              if (lado.texto === "") textoEl.style.display = "none";
+              else temTexto = true;
+              maiorRotulo = Math.max(maiorRotulo, Array.from(lado.rotulo).length);
+            });
+
+            // Ajuste pela contagem de letras (o desenho ainda não tem medida quando o bloco monta):
+            // o rótulo cabe em uma linha na metade da tela (46% da largura), o texto em até 3 linhas.
+            var rotuloCqw = 44 / (maiorRotulo * 0.7);
+            root.style.setProperty("--cs-label-size", "min(" + (temTexto ? 20 : 26) + "cqh, " + rotuloCqw.toFixed(3) + "cqw)");
+            root.style.setProperty("--cs-text-size", "min(8cqh, 3.2cqw)");
+
+            // Duração: a da caixa que monta o bloco (a raiz perde o data-duration na montagem).
+            var dono = root.closest("[data-duration]");
+            var duration = Math.max(1, parseFloat(dono ? dono.dataset.duration : "") || 4);
+
+            var tl = gsap.timeline({ paused: true });
+            // O lado esquerdo já está na tela no quadro 0. O direito varre da borda até o meio em 0,4 s
+            // (já com um pedaço da varredura no quadro 0), e a divisória acende.
+            tl.fromTo(panelB, { clipPath: "inset(0% 0% 0% 90%)" }, { clipPath: "inset(0% 0% 0% 50%)", duration: 0.4, ease: "power3.out" }, 0);
+            tl.fromTo(divider, { opacity: 0 }, { opacity: 1, duration: 0.2, ease: "power2.out" }, 0.2);
+
+            tl.seek(0);
+            window.__timelines = window.__timelines || {};
+            window.__timelines["comparison-split"] = tl;
+          })();
+        </script>
+      </div>
+    </template>
+  </body>
+</html>

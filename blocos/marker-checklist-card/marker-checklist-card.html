@@ -1,0 +1,372 @@
+<!-- Adaptado de heygen-com/hyperframes (Apache-2.0), Copyright 2026 HeyGen, Inc.: registry/components/marker-checklist-card/marker-checklist-card.html. Mudanças: campos em português (titulo e a lista itens, em texto JSON); o cartão enche a caixa (elástico, cqw/cqh) em vez de um retrato fixo; título em caneta com a última palavra circulada e até 3 itens com visto, cada item aparece no seu t (início da palavra falada), nunca antes; papel em rgba branco e tinta em rgba preto (sem as cores fixas do original), vistos na cor de destaque com var(--on-brand); some sozinho no fim da duração, que vem da caixa que monta o bloco; sem clipe interno. As duas fontes (Permanent Marker, Apache-2.0, e Courier Prime, OFL 1.1) vêm junto em assets/fonts. -->
+<!doctype html>
+<!--
+  marker-checklist-card: HyperFrames motion primitive (scene)
+
+  A hand-lettered paper card, measured from reference ad footage: a marker
+  headline with a drawn ellipse around one word, then checklist rows - typewriter
+  text and a check that draws itself on. The aesthetic sibling of mk-specs-list's
+  clean professional rows: this one is paper, marker and Courier.
+
+  #root only, container-type: size, one paused timeline registered under the
+  literal "marker-checklist-card" key. Ships two open-licensed faces (Permanent
+  Marker, Apache-2.0; Courier Prime, OFL 1.1). Deterministic.
+-->
+<!--
+  Nesta versão (bora): variáveis, todas em texto
+    - titulo: o título do cartão (a última palavra ganha um círculo de caneta).
+    - itens: texto JSON com a lista [{"texto": "...", "t": "1.4"}, ...] (até 3 itens, texto até 32 letras).
+      t = segundos desde o começo do efeito em que começa a palavra falada daquele item; o item aparece em t,
+      nunca antes, e assenta em 0,1 s (o primeiro pode ser 0). JSON quebrado ou item inválido: o item não aparece.
+  O título e o papel já estão na tela no quadro 0 (o título meio apagado, assenta em 0,05 s); o círculo
+  desenha logo depois. Tudo some 0,05 s antes do fim da duração (que vem da caixa que monta o bloco).
+-->
+<html
+  lang="pt-BR"
+  data-composition-id="marker-checklist-card"
+  data-composition-duration="6"
+  data-composition-variables='[
+    { "id": "titulo", "type": "string", "role": "content", "label": "Título", "description": "Título do cartão (a última palavra ganha um círculo).", "default": "SEU TÍTULO" },
+    { "id": "itens", "type": "string", "role": "content", "label": "Itens", "description": "Lista em JSON: [{\"texto\": \"...\", \"t\": \"1.4\"}]. t = segundos em que a palavra do item é dita.", "default": "" }
+  ]'
+>
+  <head>
+    <meta charset="UTF-8" />
+    <title>Cartão de lista à mão</title>
+  </head>
+  <body>
+    <template>
+      <div id="root" data-composition-id="marker-checklist-card" data-duration="6">
+        <style>
+          *,
+          *::before,
+          *::after {
+            box-sizing: border-box;
+          }
+          @font-face {
+            font-family: "Permanent Marker";
+            src: url("assets/fonts/permanent-marker-400.woff2") format("woff2");
+          }
+          @font-face {
+            font-family: "Courier Prime";
+            font-weight: 700;
+            src: url("assets/fonts/courier-prime-700.woff2") format("woff2");
+          }
+
+          #root {
+            position: absolute;
+            inset: 0;
+            overflow: hidden;
+            container-type: size;
+            isolation: isolate;
+            pointer-events: none;
+          }
+
+          .mcc-frame {
+            position: absolute;
+            inset: 0;
+          }
+
+          .mcc-card {
+            position: absolute;
+            left: 4cqw;
+            right: 4cqw;
+            top: 5cqh;
+            bottom: 5cqh;
+            display: flex;
+            flex-direction: column;
+            padding: 4cqh 5cqw 3cqh;
+            border-radius: 1.2cqh;
+            background: rgba(255, 255, 255, 1);
+            box-shadow: 0 1.4cqh 4cqh rgba(0, 0, 0, 0.35);
+            color: rgba(0, 0, 0, 0.86);
+            container-type: size;
+            transform: rotate(-1.1deg);
+            will-change: opacity, transform;
+          }
+
+          .mcc-head {
+            flex: 0 0 auto;
+            display: flex;
+            justify-content: center;
+            padding-bottom: 1.5cqh;
+            font-family: "Permanent Marker", cursive;
+            font-size: var(--mcc-title-size, min(18cqh, 12cqw));
+            line-height: 1.2;
+            white-space: nowrap;
+          }
+
+          .mcc-title {
+            margin: 0;
+            font-weight: 400;
+            text-align: center;
+          }
+
+          .mcc-word {
+            display: inline-block;
+          }
+
+          .mcc-circled {
+            position: relative;
+            display: inline-block;
+            padding: 0 0.12em;
+          }
+
+          .mcc-ellipse {
+            position: absolute;
+            left: -10%;
+            top: -8%;
+            width: 120%;
+            height: 118%;
+            overflow: visible;
+          }
+
+          .mcc-ellipse path {
+            fill: none;
+            stroke: rgba(0, 0, 0, 0.86);
+            stroke-width: 3.4;
+            stroke-linecap: round;
+          }
+
+          .mcc-rows {
+            flex: 1 1 auto;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-evenly;
+            min-height: 0;
+          }
+
+          .mcc-row {
+            opacity: 0;
+            position: relative;
+            display: flex;
+            align-items: center;
+            gap: 3cqw;
+            padding: 0 1cqw 1.2cqh;
+            border-bottom: 0.3cqh solid rgba(0, 0, 0, 0.3);
+            font-family: "Courier Prime", monospace;
+            font-weight: 700;
+            font-size: var(--mcc-row-size, min(9cqh, 6cqw));
+            line-height: 1.1;
+            will-change: transform, opacity;
+          }
+
+          .mcc-text {
+            flex: 1 1 auto;
+            min-width: 0;
+            white-space: nowrap;
+          }
+
+          .mcc-check {
+            flex: 0 0 auto;
+            width: 1.5em;
+            height: 1.5em;
+            display: grid;
+            place-items: center;
+            border-radius: 50%;
+            background: var(--brand);
+          }
+
+          .mcc-check svg {
+            width: 66%;
+            height: 62%;
+            overflow: visible;
+          }
+
+          .mcc-check path {
+            fill: none;
+            stroke: var(--on-brand);
+            stroke-width: 12;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+          }
+        </style>
+
+        <div class="mcc-frame">
+          <div class="mcc-card">
+            <div class="mcc-head">
+              <p class="mcc-title"></p>
+            </div>
+            <div class="mcc-rows"></div>
+          </div>
+        </div>
+
+        <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+        <script>
+          (function () {
+            "use strict";
+
+            var MAX_ITENS = 3;
+            var MAX_LETRAS = 32;
+            var root = document.getElementById("root");
+            var frame = root.querySelector(".mcc-frame");
+            var card = root.querySelector(".mcc-card");
+            var titleEl = root.querySelector(".mcc-title");
+            var rowsEl = root.querySelector(".mcc-rows");
+            var vars =
+              window.__hyperframes && window.__hyperframes.getVariables
+                ? window.__hyperframes.getVariables()
+                : {};
+
+            var titulo = vars.titulo == null ? "" : String(vars.titulo).trim().replace(/\s+/g, " ");
+            titleEl.setAttribute("aria-label", titulo);
+
+            // A lista chega em texto JSON; item quebrado (sem texto, sem t) não aparece, e JSON ruim não derruba nada.
+            function lerItens(bruto, maximo) {
+              var lista;
+              try {
+                lista = JSON.parse(bruto == null ? "" : String(bruto));
+              } catch (erro) {
+                return [];
+              }
+              if (!Array.isArray(lista)) return [];
+              var itens = [];
+              lista.forEach(function (item) {
+                if (itens.length >= maximo || !item || typeof item !== "object") return;
+                var texto = item.texto == null ? "" : String(item.texto).trim().replace(/\s+/g, " ");
+                var tTexto = item.t == null ? "" : String(item.t).trim();
+                var t = tTexto === "" ? NaN : Number(tTexto);
+                if (texto === "" || !Number.isFinite(t) || t < 0) return;
+                itens.push({ texto: Array.from(texto).slice(0, MAX_LETRAS).join(""), t: t });
+              });
+              return itens;
+            }
+            var itens = lerItens(vars.itens, MAX_ITENS);
+
+            // Título: a última palavra ganha o círculo de caneta (desenhado numa caixa e esticado pra palavra).
+            var svgNS = "http://www.w3.org/2000/svg";
+            var circlePath = null;
+            var titleWords = titulo === "" ? [] : titulo.split(" ");
+            titleWords.forEach(function (word, index) {
+              if (index > 0) titleEl.appendChild(document.createTextNode(" "));
+              var last = index === titleWords.length - 1;
+              var span = document.createElement("span");
+              span.className = last ? "mcc-circled" : "mcc-word";
+              span.textContent = word;
+              if (last) {
+                var svg = document.createElementNS(svgNS, "svg");
+                svg.setAttribute("class", "mcc-ellipse");
+                svg.setAttribute("viewBox", "0 0 100 32");
+                svg.setAttribute("preserveAspectRatio", "none");
+                svg.setAttribute("aria-hidden", "true");
+                circlePath = document.createElementNS(svgNS, "path");
+                circlePath.setAttribute(
+                  "d",
+                  "M 50 2.5 C 78 1.5, 98 7, 97 16.5 C 96 26, 74 30.5, 48 30 C 22 29.5, 3 24, 4 15.5 C 5 7, 26 3, 56 3.5",
+                );
+                svg.appendChild(circlePath);
+                span.appendChild(svg);
+              }
+              titleEl.appendChild(span);
+            });
+
+            // Linhas: uma por item (o lugar de cada uma já está reservado desde o começo).
+            var rows = itens.map(function (item) {
+              var row = document.createElement("div");
+              row.className = "mcc-row";
+              var text = document.createElement("span");
+              text.className = "mcc-text";
+              text.textContent = item.texto;
+              var check = document.createElement("span");
+              check.className = "mcc-check";
+              check.setAttribute("aria-hidden", "true");
+              var svg = document.createElementNS(svgNS, "svg");
+              svg.setAttribute("viewBox", "0 0 86 80");
+              var path = document.createElementNS(svgNS, "path");
+              path.setAttribute("d", "M8 44 L31 68 L78 10");
+              svg.appendChild(path);
+              check.appendChild(svg);
+              row.appendChild(text);
+              row.appendChild(check);
+              rowsEl.appendChild(row);
+              return { el: row, path: path };
+            });
+            if (rows.length === 0) rowsEl.style.display = "none";
+
+            // Ajuste pela contagem de letras (o desenho ainda não tem medida quando o bloco monta).
+            var titleLength = Math.max(1, Array.from(titulo).length);
+            var titleCqw = Math.min(11, 78 / (titleLength * 0.64));
+            root.style.setProperty(
+              "--mcc-title-size",
+              "min(" + (rows.length ? 17 : 30) + "cqh, " + titleCqw.toFixed(3) + "cqw)",
+            );
+            var longest = itens.reduce(function (m, item) { return Math.max(m, Array.from(item.texto).length); }, 1);
+            var rowCqw = Math.min(6, 72 / (longest * 0.62 + 2.4));
+            root.style.setProperty("--mcc-row-size", "min(9cqh, " + rowCqw.toFixed(3) + "cqw)");
+
+            // Duração: a da caixa que monta o bloco (a raiz perde o data-duration na montagem).
+            var dono = root.closest("[data-duration]");
+            var duration = Math.max(1.5, parseFloat(dono ? dono.dataset.duration : "") || 6);
+
+            var FIRST_LAND = 0.05; // a batida: o título assenta no quadro da palavra dita
+            var RISE = 0.1; // o item aparece no seu t e assenta até 0,1 s depois
+            var OUT = 0.4;
+            var OUT_START = Math.max(0.8, duration - OUT);
+            var lastSettle = 0;
+
+            var tl = gsap.timeline({ paused: true });
+
+            // O cartão e o título já estão na tela no quadro 0 (meio apagados) e assentam em 0,05 s.
+            tl.fromTo(card, { opacity: 0.6, y: "2cqh" }, { opacity: 1, y: "0cqh", duration: FIRST_LAND, ease: "power3.out" }, 0);
+
+            if (circlePath) {
+              var length = circlePath.getTotalLength();
+              circlePath.style.strokeDasharray = String(length);
+              // Escondido até o quadro exato do traço (a ponta redonda desenharia um ponto).
+              gsap.set(circlePath, { strokeDashoffset: length, opacity: 0 });
+              tl.set(circlePath, { opacity: 1 }, 0.15);
+              tl.fromTo(
+                circlePath,
+                { strokeDashoffset: length },
+                { strokeDashoffset: 0, duration: 0.45, ease: "power1.inOut" },
+                0.15,
+              );
+            }
+
+            // Cada item entra no seu t (o início da palavra falada): a linha assenta em 0,1 s e o visto se desenha.
+            rows.forEach(function (row, index) {
+              // R13: o item nunca aparece antes do t; t tão tarde que ele não assenta até o fim (depois de
+              // duração - 0,15 s): o item não aparece. A saída encurta pra terminar na duração.
+              var at = itens[index].t;
+              var first = at < FIRST_LAND;
+              var checkLength = row.path.getTotalLength();
+              row.path.style.strokeDasharray = String(checkLength);
+              // Escondido antes de qualquer decisão: item que não vai aparecer fica escondido desde o quadro 0.
+              gsap.set(row.el, { opacity: 0 });
+              gsap.set(row.path, { strokeDashoffset: checkLength, opacity: 0 });
+              if (at > duration - 0.15) return;
+              tl.fromTo(
+                row.el,
+                first ? { opacity: 0.55, x: "-2cqw" } : { opacity: 0, x: "-4cqw" },
+                { opacity: 1, x: "0cqw", duration: first ? FIRST_LAND : RISE, ease: "power3.out" },
+                at,
+              );
+              tl.set(row.path, { opacity: 1 }, at + 0.02);
+              tl.fromTo(
+                row.path,
+                { strokeDashoffset: checkLength },
+                { strokeDashoffset: 0, duration: 0.18, ease: "power1.out" },
+                at + 0.02,
+              );
+              lastSettle = Math.max(lastSettle, at + 0.2);
+            });
+
+            // Saída: tudo some, escondido 0,05 s antes do fim. Cue tardia: nada some antes de o último item
+            // assentar (R13); a saída encurta pra terminar na duração.
+            var outStart = Math.max(OUT_START, Math.min(lastSettle, duration - 0.1));
+            tl.to(
+              card,
+              { opacity: 0, y: "-4cqh", duration: Math.max(0.05, duration - 0.05 - outStart), ease: "power2.in" },
+              outStart,
+            );
+            tl.set(frame, { visibility: "hidden" }, duration - 0.05);
+
+            tl.seek(0);
+            window.__timelines = window.__timelines || {};
+            window.__timelines["marker-checklist-card"] = tl;
+          })();
+        </script>
+      </div>
+    </template>
+  </body>
+</html>

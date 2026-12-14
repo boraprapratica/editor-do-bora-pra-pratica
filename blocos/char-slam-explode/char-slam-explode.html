@@ -1,0 +1,259 @@
+<!-- Adaptado de heygen-com/hyperframes (Apache-2.0), Copyright 2026 HeyGen, Inc.: registry/components/char-slam-explode/char-slam-explode.html. Mudanças: campo texto em português (some accent e spread); cores e fontes só pelos tokens do estilo (letras na cor do estilo, brilho na cor de destaque); a ordem virou "bate e explode": as letras já estão na tela no quadro 0, se juntam logo e batem em 0,05 s com o tremor, e a explosão é a saída, terminando antes do fim da duração; deslocamentos pelas variáveis --cse-x e --cse-y (cqw/cqh); duração lida da caixa que monta o bloco; sem clipe interno. -->
+<!doctype html>
+<!--
+  char-slam-explode: HyperFrames video primitive
+
+  A headline made of individual glyphs. In the original the glyphs began
+  scattered, held the explosion, then reassembled with an overshooting slam
+  and a deterministic three-frame stage shake.
+
+  Mount contract: the runtime clones only this template. #root fills the host
+  box, establishes the container query basis, and has no data-width or
+  data-height. One paused timeline registers under the literal
+  char-slam-explode key.
+
+  The scatter table was generated at build time from fixed LCG seed
+  0x0c5e2026. Runtime code only reads the authored table.
+-->
+<!--
+  Nesta versão (bora): o efeito cai numa palavra dita, então ele não espera. No quadro 0 as letras já estão
+  na tela, um pouco espalhadas; elas se juntam com um repique e batem em 0,05 s (a batida), com o tremor
+  de 3 passos logo depois. Segura com um balanço leve e a explosão (as letras voam pra fora e somem) é a
+  saída, terminando 0,05 s antes do fim. A duração vem da caixa que monta o bloco.
+-->
+<html
+  lang="pt-BR"
+  data-composition-id="char-slam-explode"
+  data-composition-duration="2.5"
+  data-composition-variables='[
+    { "id": "texto", "type": "string", "role": "content", "label": "Título", "description": "Texto que bate e explode, quebrado em letras.", "default": "ACABOU" }
+  ]'
+>
+  <head>
+    <meta charset="UTF-8" />
+    <title>Letras que batem e explodem</title>
+  </head>
+  <body>
+    <template>
+      <div id="root" data-composition-id="char-slam-explode" data-duration="2.5">
+        <style>
+          *,
+          *::before,
+          *::after {
+            box-sizing: border-box;
+          }
+
+          #root {
+            position: absolute;
+            inset: 0;
+            overflow: hidden;
+            container-type: size;
+            isolation: isolate;
+            color: var(--fg);
+            font-family: var(--font-display, sans-serif);
+            pointer-events: none;
+          }
+
+          .cse-stage {
+            position: absolute;
+            inset: 0;
+            display: grid;
+            place-items: center;
+            will-change: transform;
+          }
+
+          .cse-headline {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 90cqw;
+            color: var(--fg);
+            font-size: var(--cse-font-size, min(10cqw, 40cqh));
+            font-weight: 900;
+            line-height: 0.9;
+            letter-spacing: -0.045em;
+            text-align: center;
+            text-shadow:
+              0 0 2.8cqh color-mix(in srgb, var(--brand) 40%, transparent),
+              0 1.2cqh 4.5cqh color-mix(in srgb, #000 58%, transparent);
+            white-space: nowrap;
+            transform-origin: 50% 50%;
+            will-change: transform, opacity;
+          }
+
+          .cse-glyph {
+            --cse-x: 0;
+            --cse-y: 0;
+            position: relative;
+            left: calc(var(--cse-x) * 1cqw);
+            top: calc(var(--cse-y) * 1cqh);
+            display: inline-block;
+            flex: 0 0 auto;
+            white-space: pre;
+            transform-origin: 50% 55%;
+            will-change: transform, opacity;
+          }
+        </style>
+
+        <div class="cse-stage">
+          <div class="cse-headline" role="heading" aria-level="1"></div>
+        </div>
+
+        <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+        <script>
+          (function () {
+            "use strict";
+
+            var root = document.getElementById("root");
+            var stage = root.querySelector(".cse-stage");
+            var headline = root.querySelector(".cse-headline");
+            var vars =
+              window.__hyperframes && window.__hyperframes.getVariables
+                ? window.__hyperframes.getVariables()
+                : {};
+
+            var text = vars.texto == null ? "" : String(vars.texto).trim();
+            headline.setAttribute("aria-label", text);
+
+            var characters = Array.from(text);
+            characters.forEach(function (character) {
+              var glyph = document.createElement("span");
+              glyph.className = "cse-glyph";
+              glyph.textContent = /\s/.test(character) ? "\u00a0" : character;
+              glyph.setAttribute("aria-hidden", "true");
+              headline.appendChild(glyph);
+            });
+
+            // Ajuste pela contagem de letras (uma linha só), deixando folga nas bordas pra explosão e pro repique.
+            var fittedCqw = Math.min(17, 76 / (Math.max(1, characters.length) * 0.62));
+            root.style.setProperty(
+              "--cse-font-size",
+              "min(" + fittedCqw.toFixed(3) + "cqw, 40cqh)",
+            );
+
+            // Tabela de espalhamento (semente fixa, sem sorteio): x, y e giro de cada letra, de -1 a 1.
+            var scatterTable = [
+              [-0.9, -0.038, 0.677],
+              [0.61, 0.716, -0.967],
+              [0.418, 0.575, 0.822],
+              [-0.76, -0.451, 0.944],
+              [-0.621, 0.579, -0.215],
+              [0.714, 0.437, -0.824],
+              [0.577, 0.567, 0.464],
+              [0.902, 0.346, 0.016],
+              [-0.526, 0.743, -0.275],
+              [-0.571, -0.353, 0.954],
+              [-0.666, 0.61, -0.075],
+              [-0.122, 0.875, -0.783],
+              [-0.141, 0.726, -0.659],
+              [0.606, -0.665, -0.713],
+              [-0.962, 0.131, 0.307],
+              [0.227, 0.813, -0.979],
+              [0.264, -0.754, -0.013],
+              [-0.4, 0.903, 0.573],
+              [0.393, 0.542, -0.992],
+              [0.884, -0.313, -0.834],
+              [-0.048, 0.707, -0.331],
+              [-0.766, 0.226, 0.567],
+              [0.207, 0.734, -0.714],
+              [-0.677, -0.614, 0.462],
+              [0.389, -0.542, -0.384],
+              [0.497, 0.716, 0.414],
+              [0.729, -0.59, -0.774],
+              [0.665, -0.061, -0.58],
+              [-0.758, -0.546, 0.364],
+              [0.113, 0.667, -0.202],
+            ];
+            var glyphs = Array.from(root.querySelectorAll(".cse-glyph"));
+
+            // Duração: a da caixa que monta o bloco (a raiz perde o data-duration na montagem).
+            var dono = root.closest("[data-duration]");
+            var duration = Math.max(0.8, parseFloat(dono ? dono.dataset.duration : "") || 2.5);
+
+            var LAND_AT = 0.05; // a batida: as letras assentam e o tremor começa
+            var SHAKE_FRAME = 1 / 30;
+            var IN = LAND_AT + 3 * SHAKE_FRAME;
+            var EXPLODE = 0.42;
+            var EXPLODE_STAGGER = 0.06;
+            var OUT_START = Math.max(IN + 0.05, duration - 0.05 - EXPLODE - EXPLODE_STAGGER);
+            var HOLD = Math.max(0, OUT_START - IN);
+
+            var tl = gsap.timeline({ paused: true });
+
+            // Entrada: já na tela e meio espalhado no quadro 0, juntando com repique.
+            glyphs.forEach(function (glyph, index) {
+              var values = scatterTable[index % scatterTable.length];
+              tl.fromTo(
+                glyph,
+                {
+                  "--cse-x": values[0] * 3.2,
+                  "--cse-y": values[1] * 4,
+                  rotation: values[2] * 9,
+                  scale: 0.9,
+                  opacity: 0.6,
+                },
+                {
+                  "--cse-x": 0,
+                  "--cse-y": 0,
+                  rotation: 0,
+                  scale: 1,
+                  opacity: 1,
+                  duration: 0.1,
+                  ease: "back.out(2.2)",
+                },
+                0,
+              );
+            });
+
+            tl.to(
+              stage,
+              { x: "0.55cqw", y: "-0.3cqh", duration: SHAKE_FRAME, ease: "power2.out" },
+              LAND_AT,
+            );
+            tl.to(stage, { x: "-0.38cqw", y: "0.2cqh", duration: SHAKE_FRAME, ease: "power2.out" });
+            tl.to(stage, { x: 0, y: 0, duration: SHAKE_FRAME, ease: "power2.out" });
+
+            if (HOLD > 0) {
+              tl.fromTo(
+                headline,
+                { y: 0 },
+                {
+                  y: "-0.4cqh",
+                  duration: HOLD / 2,
+                  ease: "sine.inOut",
+                  yoyo: true,
+                  repeat: 1,
+                  immediateRender: false,
+                },
+                IN,
+              );
+            }
+
+            // Saída: a explosão. As letras voam pra fora girando e somem.
+            glyphs.forEach(function (glyph, index) {
+              var values = scatterTable[index % scatterTable.length];
+              tl.to(
+                glyph,
+                {
+                  "--cse-x": values[0] * 11,
+                  "--cse-y": values[1] * 13,
+                  rotation: values[2] * 24,
+                  scale: 1.25,
+                  opacity: 0,
+                  duration: EXPLODE,
+                  ease: "power3.out",
+                },
+                OUT_START + (EXPLODE_STAGGER * Math.abs(index - (glyphs.length - 1) / 2)) / Math.max(1, glyphs.length / 2),
+              );
+            });
+            tl.set(stage, { visibility: "hidden" }, duration - 0.05);
+
+            tl.seek(0);
+            window.__timelines = window.__timelines || {};
+            window.__timelines["char-slam-explode"] = tl;
+          })();
+        </script>
+      </div>
+    </template>
+  </body>
+</html>

@@ -1,0 +1,282 @@
+<!-- Adaptado de heygen-com/hyperframes (Apache-2.0), Copyright 2026 HeyGen, Inc.: registry/components/count-up/count-up.html. Mudanças: campos de, ate, prefixo e sufixo em português, números lidos e escritos no formato brasileiro (milhar com ponto, decimal com vírgula); a contagem começa no quadro 0 e chega ao valor final em min(1,2; duração - 1,0) s, com um pulso curto, e o valor final fica parado até a saída na chegada; número na cor de destaque do estilo, prefixo e sufixo na cor do texto; sem glow, sem accent e sem saída configurável (sai sozinho e some 0,05 s antes do fim); duração lida da caixa que monta o bloco; sem fundo e sem clipe interno. -->
+<!doctype html>
+<!--
+  count-up: HyperFrames video primitive (proof and stats / prove)
+
+  A value accelerates from start to end, decelerates into the exact final
+  number, and lands with one restrained scale pulse. Prefix and suffix stay
+  fixed while tabular numerals prevent the line from shifting as digits change.
+
+  Determinism: each displayed value is computed synchronously for a fixed
+  timeline position. The paused timeline sets the authored frame rows directly,
+  so reverse or repeated seeks show the same value without update callbacks.
+
+  Mount contract: the runtime clones only this template. #root fills the host
+  box, establishes the container query basis, has no data-width or data-height,
+  and registers one paused timeline under the literal count-up key.
+-->
+<!--
+  Nesta versão (bora): variáveis, todas em texto
+    - de: o número de onde a contagem sai (padrão 0).
+    - ate: o número onde ela chega. Escreva como se lê: "12.500" (milhar com ponto), "4,5" (decimal com
+      vírgula). Se não der pra ler como número (ex.: "mil"), o texto aparece parado.
+    - prefixo, sufixo: texto antes e depois do número (R$, %, mil).
+  A contagem começa no quadro 0 (o número de saída já aparece) e chega ao valor final em min(1,2; duração - 1,0) s,
+  com um pulso curto; daí o valor final fica parado, legível e em opacidade cheia, até a saída (sobe e some 0,05 s
+  antes do fim). O número sai formatado
+  em português (milhar com ponto, decimal com vírgula; as casas decimais são as do maior entre de e ate).
+  A duração vem da caixa que monta o bloco (o HyperFrames tira o data-duration da raiz quando monta).
+-->
+<html
+  lang="pt-BR"
+  data-composition-id="count-up"
+  data-composition-duration="3"
+  data-composition-variables='[
+    { "id": "de", "type": "string", "role": "content", "label": "Começa em", "description": "Número de onde a contagem sai.", "default": "0" },
+    { "id": "ate", "type": "string", "role": "content", "label": "Termina em", "description": "Número onde a contagem chega (12.500, 4,5).", "default": "100" },
+    { "id": "prefixo", "type": "string", "role": "content", "label": "Antes do número", "description": "Texto antes do número (R$).", "default": "" },
+    { "id": "sufixo", "type": "string", "role": "content", "label": "Depois do número", "description": "Texto depois do número (%, mil).", "default": "" }
+  ]'
+>
+  <head>
+    <meta charset="UTF-8" />
+    <title>Contagem de número</title>
+  </head>
+  <body>
+    <template>
+      <div id="root" data-composition-id="count-up" data-duration="3">
+        <style>
+          *,
+          *::before,
+          *::after {
+            box-sizing: border-box;
+          }
+
+          #root {
+            position: absolute;
+            inset: 0;
+            overflow: hidden;
+            container-type: size;
+            isolation: isolate;
+            color: var(--fg);
+            font-family: var(--font-display, sans-serif);
+            pointer-events: none;
+          }
+
+          .cu-frame {
+            position: absolute;
+            inset: 0;
+            display: grid;
+            place-items: center;
+          }
+
+          .cu-stage {
+            display: flex;
+            width: 92cqw;
+            align-items: baseline;
+            justify-content: center;
+            color: var(--brand);
+            font-size: var(--cu-font-size, min(18cqw, 34cqh));
+            font-variant-numeric: tabular-nums;
+            font-feature-settings: "tnum" 1;
+            font-weight: 800;
+            line-height: 1;
+            letter-spacing: -0.04em;
+            text-align: center;
+            text-shadow: 0 1.2cqh 5cqh color-mix(in srgb, #000 55%, transparent);
+            transform-origin: 50% 58%;
+            white-space: nowrap;
+            will-change: transform, opacity;
+          }
+
+          .cu-affix {
+            flex: 0 0 auto;
+            color: var(--fg);
+            font-size: 0.55em;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+          }
+
+          .cu-prefix {
+            margin-right: 0.14em;
+          }
+
+          .cu-suffix {
+            margin-left: 0.14em;
+          }
+
+          .cu-affix:empty {
+            display: none;
+          }
+
+          .cu-value {
+            display: inline-block;
+            min-width: 1ch;
+          }
+        </style>
+
+        <div class="cu-frame">
+          <div class="cu-stage" role="img">
+            <span class="cu-affix cu-prefix" aria-hidden="true"></span>
+            <span class="cu-value" aria-hidden="true"></span>
+            <span class="cu-affix cu-suffix" aria-hidden="true"></span>
+          </div>
+        </div>
+
+        <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+        <script>
+          (function () {
+            "use strict";
+
+            var root = document.getElementById("root");
+            var frame = root.querySelector(".cu-frame");
+            var stage = root.querySelector(".cu-stage");
+            var valueElement = root.querySelector(".cu-value");
+            var prefixElement = root.querySelector(".cu-prefix");
+            var suffixElement = root.querySelector(".cu-suffix");
+            var vars =
+              window.__hyperframes && window.__hyperframes.getVariables
+                ? window.__hyperframes.getVariables()
+                : {};
+
+            function pick(value, fallback) {
+              return value == null ? fallback : String(value).trim();
+            }
+
+            // <numeros>
+            // Número como se lê no Brasil: "12.500" é doze mil e quinhentos, "4,5" é quatro e meio.
+            // Devolve { valor, casas } ou null se não for número.
+            function lerNumero(texto) {
+              var s = String(texto == null ? "" : texto).replace(/\s+/g, "");
+              if (!/^-?[\d.,]+$/.test(s)) return null;
+              var negativo = s.charAt(0) === "-";
+              if (negativo) s = s.slice(1);
+              var inteiro = s;
+              var fracao = "";
+              if (s.indexOf(",") >= 0) {
+                var partes = s.split(",");
+                if (partes.length > 2) return null;
+                inteiro = partes[0].replace(/\./g, "");
+                fracao = partes[1];
+              } else if (s.indexOf(".") >= 0 && !/^\d{1,3}(\.\d{3})+$/.test(s)) {
+                var pontos = s.split(".");
+                if (pontos.length > 2) return null;
+                inteiro = pontos[0];
+                fracao = pontos[1];
+              } else {
+                inteiro = s.replace(/\./g, "");
+              }
+              if (!/^\d+$/.test(inteiro) || (fracao !== "" && !/^\d+$/.test(fracao))) return null;
+              var valor = Number(inteiro + (fracao ? "." + fracao : ""));
+              return { valor: negativo ? -valor : valor, casas: fracao.length };
+            }
+
+            function formatar(valor, casas) {
+              var partes = Math.abs(valor).toFixed(casas).split(".");
+              var texto = partes[0].replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+              if (partes.length > 1) texto += "," + partes[1];
+              return valor < 0 && Number(Math.abs(valor).toFixed(casas)) !== 0 ? "-" + texto : texto;
+            }
+            // </numeros>
+
+            var prefix = pick(vars.prefixo, "");
+            var suffix = pick(vars.sufixo, "");
+            var deTexto = pick(vars.de, "0");
+            var ateTexto = pick(vars.ate, "");
+            var de = lerNumero(deTexto === "" ? "0" : deTexto);
+            var ate = lerNumero(ateTexto);
+
+            prefixElement.textContent = prefix;
+            suffixElement.textContent = suffix;
+
+            var casas = 0;
+            var startText;
+            var endText;
+            if (de && ate) {
+              casas = Math.max(de.casas, ate.casas);
+              startText = formatar(de.valor, casas);
+              endText = formatar(ate.valor, casas);
+            } else {
+              startText = endText = ateTexto; // não é número: o texto aparece parado
+            }
+
+            var characterCount = Math.max(
+              Array.from(prefix + startText + suffix).length,
+              Array.from(prefix + endText + suffix).length,
+              1,
+            );
+            var fittedCqw = Math.min(18, 150 / (characterCount + (prefix ? 0.6 : 0) + (suffix ? 0.6 : 0)));
+            root.style.setProperty("--cu-font-size", "min(" + fittedCqw.toFixed(3) + "cqw, 34cqh)");
+            stage.setAttribute("aria-label", prefix + endText + suffix);
+            // Duração: a da caixa que monta o bloco (a raiz perde o data-duration na montagem).
+            var dono = root.closest("[data-duration]");
+            var duration = Math.max(1, parseFloat(dono ? dono.dataset.duration : "") || 3);
+
+            var COUNT_END = Math.min(1.2, Math.max(0.4, duration - 1.0)); // a contagem chega ao valor final aqui (R15)
+            var PULSE_HALF = 0.12;
+            var OUT = 0.3;
+            var OUT_START = Math.max(COUNT_END + PULSE_HALF * 2 + 0.1, duration - OUT - 0.05); // o valor final fica parado até aqui
+            var ROWS_PER_SECOND = 60;
+
+            var tl = gsap.timeline({ paused: true });
+
+            // Já aparece no quadro 0 (levemente menor e mais apagado) e assenta em 0,1 s.
+            tl.fromTo(
+              stage,
+              { opacity: 0.7, scale: 0.96 },
+              { opacity: 1, scale: 1, duration: 0.1, ease: "power2.out" },
+              0,
+            );
+
+            // A contagem: cada valor é calculado pra uma posição fixa da linha do tempo, sem onUpdate. Cada valor
+            // é um <span> que só aparece na sua hora (trocar o texto direto pelo GSAP bagunça os números:
+            // "2.200" viraria "2.2"), então a linha do tempo só liga e desliga spans.
+            function linha(texto, visivel) {
+              var span = document.createElement("span");
+              span.className = "cu-row";
+              span.textContent = texto;
+              span.style.display = visivel ? "inline-block" : "none";
+              valueElement.appendChild(span);
+              return span;
+            }
+            valueElement.textContent = "";
+            var atual = linha(startText, true);
+            if (de && ate && de.valor !== ate.valor) {
+              var countEase = gsap.parseEase("power2.out");
+              var lastRow = Math.max(1, Math.round(COUNT_END * ROWS_PER_SECOND));
+              var previous = startText;
+              for (var row = 1; row <= lastRow; row += 1) {
+                var eased = countEase(row / lastRow);
+                var shown = row === lastRow ? endText : formatar(de.valor + (ate.valor - de.valor) * eased, casas);
+                if (shown !== previous) {
+                  var instante = COUNT_END * (row / lastRow);
+                  var proximo = linha(shown, false);
+                  tl.set(atual, { display: "none" }, instante);
+                  tl.set(proximo, { display: "inline-block" }, instante);
+                  atual = proximo;
+                  previous = shown;
+                }
+              }
+            }
+
+            // A chegada: um pulso curto.
+            tl.to(stage, { scale: 1.07, duration: PULSE_HALF, ease: "power3.out" }, COUNT_END);
+            tl.to(stage, { scale: 1, duration: PULSE_HALF, ease: "power2.out" }, COUNT_END + PULSE_HALF);
+
+            // Saída: sobe e some, tudo escondido 0,05 s antes do fim.
+            tl.to(
+              stage,
+              { opacity: 0, y: "-3cqh", duration: Math.max(0.1, duration - 0.05 - OUT_START - 0.02), ease: "power2.in" },
+              OUT_START,
+            );
+            tl.set(frame, { visibility: "hidden" }, duration - 0.05);
+
+            tl.seek(0);
+            window.__timelines = window.__timelines || {};
+            window.__timelines["count-up"] = tl;
+          })();
+        </script>
+      </div>
+    </template>
+  </body>
+</html>

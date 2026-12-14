@@ -1,0 +1,172 @@
+<!-- Adaptado de heygen-com/hyperframes (Apache-2.0), Copyright 2026 HeyGen, Inc.: registry/components/cta-lockup/cta-lockup.html. Mudanças: campos em português (acao, botao e micro), no lugar de action_line, button_label e microcopy; botão na cor de destaque (var(--brand)) com o texto em var(--on-brand) (o original usava um verde e um texto escuro fixos), sem o enum de cor, sem --muted, --space e color-mix; texto com sombra preta suave pra ler em cima do vídeo; elástico (cqw/cqh) com o tamanho do texto ajustado pela contagem de letras; a frase já está meio visível no quadro 0 e assenta em 0,05 s, o botão pula em 0,3 s e a linha pequena entra em 0,55 s; sem a flutuação do fim; some sozinho no fim da duração, que vem da caixa que monta o bloco; sem clipe interno. -->
+<!doctype html>
+<!--
+  cta-lockup: HyperFrames video primitive (end card)
+
+  Concept: a call-to-action lockup. An action line rises in, a button pops, and a microcopy line settles beneath it,
+  then the lockup floats gently.
+-->
+<!--
+  Nesta versão (bora): variáveis, todas em texto
+    - acao: a chamada (até 32 letras), em letras grandes.
+    - botao: o texto do botão (até 16 letras).
+    - micro: frase pequena embaixo (até 40 letras, opcional).
+  Tudo some 0,05 s antes do fim da duração (0,4 s de saída).
+-->
+<html
+  lang="pt-BR"
+  data-composition-id="cta-lockup"
+  data-composition-duration="4"
+  data-composition-variables='[
+    { "id": "acao", "type": "string", "role": "content", "label": "Chamada", "description": "A chamada em letras grandes (até 32 letras).", "default": "FAÇA ISSO AGORA" },
+    { "id": "botao", "type": "string", "role": "content", "label": "Botão", "description": "Texto do botão (até 16 letras).", "default": "CLIQUE AQUI" },
+    { "id": "micro", "type": "string", "role": "content", "label": "Frase pequena", "description": "Frase pequena embaixo do botão (opcional).", "default": "" }
+  ]'
+>
+  <head>
+    <meta charset="UTF-8" />
+    <title>Chamada para ação</title>
+  </head>
+  <body>
+    <template>
+      <div id="root" data-composition-id="cta-lockup" data-duration="4">
+        <style>
+          *,
+          *::before,
+          *::after {
+            box-sizing: border-box;
+          }
+          #root {
+            position: absolute;
+            inset: 0;
+            overflow: hidden;
+            container-type: size;
+            isolation: isolate;
+            color: var(--fg);
+            pointer-events: none;
+          }
+          .cl-frame {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+          }
+          .cl-lockup {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6cqh;
+            width: 100%;
+            text-align: center;
+          }
+          .cl-action {
+            margin: 0;
+            font-family: var(--font-display);
+            font-size: var(--cl-action-size, 14cqh);
+            font-weight: 800;
+            line-height: 1.02;
+            letter-spacing: -0.02em;
+            white-space: nowrap;
+            text-shadow: 0 0.5cqh 1.6cqh rgba(0, 0, 0, 0.6);
+            will-change: transform, opacity;
+          }
+          .cl-button {
+            padding: 3.4cqh 4cqw;
+            border-radius: 50cqh;
+            background: var(--brand);
+            box-shadow: 0 1.6cqh 4cqh rgba(0, 0, 0, 0.4);
+            color: var(--on-brand);
+            font-family: var(--font-display);
+            font-size: var(--cl-button-size, 8cqh);
+            font-weight: 800;
+            line-height: 1;
+            letter-spacing: 0.02em;
+            white-space: nowrap;
+            transform-origin: 50% 50%;
+            will-change: transform, opacity;
+          }
+          .cl-micro {
+            margin: 0;
+            font-family: var(--font-body);
+            font-size: var(--cl-micro-size, 5.5cqh);
+            font-weight: 600;
+            line-height: 1.2;
+            white-space: nowrap;
+            text-shadow: 0 0.4cqh 1.2cqh rgba(0, 0, 0, 0.6);
+            will-change: transform, opacity;
+          }
+        </style>
+
+        <div class="cl-frame">
+          <div class="cl-lockup">
+            <h2 class="cl-action"></h2>
+            <div class="cl-button"></div>
+            <p class="cl-micro"></p>
+          </div>
+        </div>
+
+        <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+        <script>
+          (function () {
+            "use strict";
+
+            var root = document.getElementById("root");
+            var frame = root.querySelector(".cl-frame");
+            var actionEl = root.querySelector(".cl-action");
+            var buttonEl = root.querySelector(".cl-button");
+            var microEl = root.querySelector(".cl-micro");
+            var vars =
+              window.__hyperframes && window.__hyperframes.getVariables
+                ? window.__hyperframes.getVariables()
+                : {};
+
+            function ler(valor, maximo) {
+              var texto = valor == null ? "" : String(valor).trim().replace(/\s+/g, " ");
+              return Array.from(texto).slice(0, maximo).join("");
+            }
+            var acao = ler(vars.acao, 32);
+            var botao = ler(vars.botao, 16);
+            var micro = ler(vars.micro, 40);
+            actionEl.textContent = acao;
+            buttonEl.textContent = botao;
+            microEl.textContent = micro;
+            if (acao === "") actionEl.style.display = "none";
+            if (botao === "") buttonEl.style.display = "none";
+            if (micro === "") microEl.style.display = "none";
+
+            // Ajuste pela contagem de letras (o desenho ainda não tem medida quando o bloco monta):
+            // cada texto cabe numa linha, com folga dos dois lados.
+            function cqw(letras, largura, passo) {
+              return (largura / (Math.max(1, letras) * passo)).toFixed(3) + "cqw";
+            }
+            root.style.setProperty("--cl-action-size", "min(14cqh, " + cqw(Array.from(acao).length, 88, 0.62) + ")");
+            root.style.setProperty("--cl-button-size", "min(8cqh, " + cqw(Array.from(botao).length, 60, 0.7) + ")");
+            root.style.setProperty("--cl-micro-size", "min(5.5cqh, " + cqw(Array.from(micro).length, 80, 0.5) + ")");
+
+            // Duração: a da caixa que monta o bloco (a raiz perde o data-duration na montagem).
+            var dono = root.closest("[data-duration]");
+            var duration = Math.max(1.5, parseFloat(dono ? dono.dataset.duration : "") || 4);
+
+            var tl = gsap.timeline({ paused: true });
+            // A frase já está meio visível no quadro 0 e assenta em 0,05 s; o botão pula em 0,3 s; a linha pequena em 0,55 s.
+            tl.fromTo(actionEl, { opacity: 0.5, y: "1.5cqh" }, { opacity: 1, y: "0cqh", duration: 0.05, ease: "power3.out" }, 0);
+            gsap.set(buttonEl, { opacity: 0, scale: 0.72 });
+            gsap.set(microEl, { opacity: 0 });
+            tl.fromTo(buttonEl, { scale: 0.72, y: "2cqh" }, { scale: 1, y: "0cqh", duration: 0.4, ease: "back.out(1.7)" }, 0.25);
+            tl.fromTo(buttonEl, { opacity: 0 }, { opacity: 1, duration: 0.15, ease: "power2.out" }, 0.25);
+            tl.fromTo(microEl, { opacity: 0, y: "1.8cqh" }, { opacity: 1, y: "0cqh", duration: 0.3, ease: "power2.out" }, 0.55);
+
+            var OUT = 0.4;
+            tl.to([actionEl, buttonEl, microEl], { opacity: 0, y: "-2cqh", duration: OUT, ease: "power2.in", immediateRender: false }, Math.max(1.1, duration - 0.05 - OUT));
+            tl.set(frame, { visibility: "hidden" }, duration - 0.05);
+
+            tl.seek(0);
+            window.__timelines = window.__timelines || {};
+            window.__timelines["cta-lockup"] = tl;
+          })();
+        </script>
+      </div>
+    </template>
+  </body>
+</html>

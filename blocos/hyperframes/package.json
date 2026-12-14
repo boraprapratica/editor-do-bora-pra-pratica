@@ -1,0 +1,7 @@
+{
+  "name": "bora-hyperframes",
+  "private": true,
+  "dependencies": {
+    "hyperframes": "0.10.38"
+  }
+}

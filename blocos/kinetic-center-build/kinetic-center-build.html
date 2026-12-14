@@ -1,0 +1,214 @@
+<!-- Adaptado de heygen-com/hyperframes (Apache-2.0), Copyright 2026 HeyGen, Inc.: registry/components/kinetic-center-build/kinetic-center-build.html. Mudanças: campo texto em português (some tamanho, distância, cor e peso); cor e fonte só pelos tokens do estilo; elástico (cqw/cqh, sem px e sem medir texto: cada palavra abre a própria largura numa trilha fr e a linha fica sempre centralizada); sem a fonte da internet e sem o CustomEase; a primeira palavra já está na tela no quadro 0 e assenta em 0,05 s; saída presa no fim da duração; duração lida da caixa que monta o bloco; sem clipe interno. -->
+<!doctype html>
+<!--
+  Kinetic Center Build
+
+  Words enter from the right while the existing phrase shifts left, keeping
+  every intermediate phrase centered until the final line locks in place.
+
+  Native HyperFrames port prepared through Hyfrme from:
+  https://github.com/Remocn/remocn/blob/ea730a20b4ab09430ee7292aebc847c002375151/registry/remocn/kinetic-center-build/index.tsx
+
+  MIT License
+
+  Copyright (c) 2026 Remocn
+
+  Permission is hereby granted, free of charge, to any person obtaining a copy
+  of this software and associated documentation files (the "Software"), to deal
+  in the Software without restriction, including without limitation the rights
+  to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+  copies of the Software, and to permit persons to whom the Software is
+  furnished to do so, subject to the following conditions:
+
+  The above copyright notice and this permission notice shall be included in all
+  copies or substantial portions of the Software.
+
+  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+  IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+  FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+  AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+  OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+  SOFTWARE.
+-->
+<!--
+  Nesta versão (bora): em vez de medir o texto, cada palavra mora numa célula de grade cuja largura vai
+  de 0fr a 1fr (a variável --kcb-f); a linha de células é centralizada pelo próprio desenho, então toda
+  frase intermediária fica no centro sem conta de posição. A primeira palavra já aparece no quadro 0 e
+  assenta em 0,05 s; cada palavra nova entra da direita empurrando as outras. A saída é um fade que
+  termina 0,05 s antes do fim. A duração vem da caixa que monta o bloco.
+-->
+<html
+  lang="pt-BR"
+  data-composition-id="kinetic-center-build"
+  data-composition-duration="3"
+  data-composition-variables='[
+    { "id": "texto", "type": "string", "role": "content", "label": "Frase", "description": "Frase curta que se monta uma palavra por vez.", "default": "AS PALAVRAS ENTRAM" }
+  ]'
+>
+  <head>
+    <meta charset="UTF-8" />
+    <title>Frase que se monta no centro</title>
+  </head>
+  <body>
+    <template>
+      <div id="root" data-composition-id="kinetic-center-build" data-duration="3">
+        <style>
+          *,
+          *::before,
+          *::after {
+            box-sizing: border-box;
+          }
+
+          #root {
+            position: absolute;
+            inset: 0;
+            overflow: hidden;
+            container-type: size;
+            isolation: isolate;
+            color: var(--fg);
+            font-family: var(--font-display, sans-serif);
+            pointer-events: none;
+          }
+
+          .kcb-stage {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            flex-wrap: nowrap;
+            align-items: center;
+            justify-content: center;
+            font-size: var(--kcb-font-size, min(7cqw, 26cqh));
+            font-weight: 800;
+            line-height: 1;
+            letter-spacing: -0.03em;
+            white-space: nowrap;
+            text-shadow: 0 1.2cqh 4.5cqh color-mix(in srgb, #000 55%, transparent);
+          }
+
+          .kcb-cell {
+            display: grid;
+            grid-template-columns: var(--kcb-f);
+            min-width: 0;
+            flex: 0 0 auto;
+          }
+
+          .kcb-word {
+            --kcb-kx: 0;
+            --kcb-blur: 0cqh;
+            display: block;
+            min-width: 0;
+            color: var(--fg);
+            white-space: nowrap;
+            transform: translateX(calc(var(--kcb-kx) * 1cqw));
+            filter: blur(var(--kcb-blur));
+            will-change: transform, filter, opacity;
+          }
+
+          .kcb-word.kcb-depois {
+            padding-left: 0.3em;
+            opacity: 0;
+          }
+        </style>
+
+        <div class="kcb-stage" role="img"></div>
+
+        <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+        <script>
+          (function () {
+            "use strict";
+
+            var root = document.getElementById("root");
+            var stage = root.querySelector(".kcb-stage");
+            var vars =
+              window.__hyperframes && window.__hyperframes.getVariables
+                ? window.__hyperframes.getVariables()
+                : {};
+
+            var text = vars.texto == null ? "" : String(vars.texto).trim();
+            var words = text === "" ? [] : text.split(/\s+/);
+            stage.setAttribute("aria-label", text);
+
+            // Ajuste pela contagem de letras (a frase inteira cabe numa linha, centralizada).
+            var characterCount = Math.max(1, Array.from(words.join(" ")).length);
+            var fittedCqw = Math.min(9, 88 / (characterCount * 0.6));
+            root.style.setProperty(
+              "--kcb-font-size",
+              "min(" + fittedCqw.toFixed(3) + "cqw, 26cqh)",
+            );
+
+            var cells = [];
+            var elements = words.map(function (word, index) {
+              var cell = document.createElement("div");
+              cell.className = "kcb-cell";
+              cell.style.setProperty("--kcb-f", index === 0 ? "1fr" : "0fr");
+              var element = document.createElement("span");
+              element.className = index === 0 ? "kcb-word" : "kcb-word kcb-depois";
+              element.textContent = word;
+              element.setAttribute("aria-hidden", "true");
+              cell.appendChild(element);
+              stage.appendChild(cell);
+              cells.push(cell);
+              return element;
+            });
+
+            // Duração: a da caixa que monta o bloco (a raiz perde o data-duration na montagem).
+            var dono = root.closest("[data-duration]");
+            var duration = Math.max(0.8, parseFloat(dono ? dono.dataset.duration : "") || 3);
+
+            var FIRST_LAND = 0.05; // a batida: a primeira palavra assenta
+            var PUSH_AT = 0.2; // a segunda palavra começa a entrar
+            var FADE = 0.3;
+            var FADE_START = Math.max(PUSH_AT + 0.1, duration - 0.05 - FADE);
+            var push = 0.34;
+            if (words.length > 1) {
+              push = Math.max(0.12, Math.min(push, (FADE_START - 0.2 - PUSH_AT) / (words.length - 1)));
+            }
+
+            var tl = gsap.timeline({ paused: true });
+
+            if (elements.length > 0) {
+              tl.fromTo(
+                elements[0],
+                { opacity: 0.55, "--kcb-blur": "0.5cqh" },
+                { opacity: 1, "--kcb-blur": "0cqh", duration: FIRST_LAND, ease: "power2.out" },
+                0,
+              );
+            }
+
+            elements.forEach(function (element, index) {
+              if (index === 0) return;
+              var start = PUSH_AT + (index - 1) * push;
+              tl.fromTo(
+                cells[index],
+                { "--kcb-f": "0fr" },
+                { "--kcb-f": "1fr", duration: push, ease: "power4.out" },
+                start,
+              );
+              tl.fromTo(
+                element,
+                { opacity: 0, "--kcb-kx": 6, "--kcb-blur": "0.9cqh" },
+                {
+                  opacity: 1,
+                  "--kcb-kx": 0,
+                  "--kcb-blur": "0cqh",
+                  duration: push,
+                  ease: "power4.out",
+                },
+                start,
+              );
+            });
+
+            // Saída: a frase inteira some num fade, e fica escondida 0,05 s antes do fim.
+            tl.to(stage, { opacity: 0, duration: FADE, ease: "power2.in" }, FADE_START);
+            tl.set(stage, { visibility: "hidden" }, duration - 0.05);
+
+            tl.seek(0);
+            window.__timelines = window.__timelines || {};
+            window.__timelines["kinetic-center-build"] = tl;
+          })();
+        </script>
+      </div>
+    </template>
+  </body>
+</html>

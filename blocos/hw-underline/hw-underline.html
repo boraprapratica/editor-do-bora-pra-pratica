@@ -1,0 +1,140 @@
+<!-- Adaptado de heygen-com/hyperframes (Apache-2.0), Copyright 2026 HeyGen, Inc.: registry/components/hw-underline/hw-underline.html. Mudanças: sem os ajudantes soltos do original (boil, riscado e colchete): o bloco desenha sozinho o sublinhado ondulado à mão, centrado no campo ponto ("x,y" em pixels da caixa; sem ponto, no centro), na altura do ponto e dentro da caixa; subcomposição elástica (SVG em pixels da caixa), traço na cor de destaque com sombra preta suave, já com um pedaço do traço no quadro 0 e desenhado em 0,4 s; some sozinho no fim da duração, que vem da caixa que monta o bloco; sem fonte (o original só usava a Caveat no texto do exemplo), sem clipe interno. -->
+<!doctype html>
+<!--
+  hw-underline: HyperFrames component (original)
+
+  Squiggle underline / strikethrough / bracket marks that draw on.
+-->
+<!--
+  Nesta versão (bora): variável (texto)
+    - ponto: "x,y" em pixels dentro da caixa do bloco; o traço fica centrado em x, na altura y. Sem ponto válido: centro da caixa.
+  O traço tem até 80% da largura da caixa e nunca passa das bordas. Tudo some 0,05 s antes do fim da duração.
+-->
+<html
+  lang="pt-BR"
+  data-composition-id="hw-underline"
+  data-composition-duration="2"
+  data-composition-variables='[
+    { "id": "ponto", "type": "string", "role": "content", "label": "Ponto", "description": "Centro do sublinhado: x,y em pixels dentro da caixa do bloco.", "default": "" }
+  ]'
+>
+  <head>
+    <meta charset="UTF-8" />
+    <title>Sublinhado desenhado à mão</title>
+  </head>
+  <body>
+    <template>
+      <div id="root" data-composition-id="hw-underline" data-duration="2">
+        <style>
+          *,
+          *::before,
+          *::after {
+            box-sizing: border-box;
+          }
+          #root {
+            position: absolute;
+            inset: 0;
+            overflow: hidden;
+            container-type: size;
+            isolation: isolate;
+            pointer-events: none;
+          }
+          .hw-svg {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            overflow: visible;
+            filter: drop-shadow(0 0.4cqh 0.8cqh rgba(0, 0, 0, 0.55));
+          }
+          .hw-svg path {
+            fill: none;
+            stroke: var(--brand);
+            stroke-linecap: round;
+            stroke-linejoin: round;
+          }
+        </style>
+
+        <svg class="hw-svg" aria-hidden="true">
+          <path class="hw-line"></path>
+        </svg>
+
+        <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+        <script>
+          (function () {
+            "use strict";
+
+            var root = document.getElementById("root");
+            var svg = root.querySelector(".hw-svg");
+            var vars =
+              window.__hyperframes && window.__hyperframes.getVariables
+                ? window.__hyperframes.getVariables()
+                : {};
+
+            // Tamanho da caixa em pixels: o desenho é todo em pixels da caixa (viewBox igual ao tamanho).
+            var W = root.offsetWidth || root.getBoundingClientRect().width || 960;
+            var H = root.offsetHeight || root.getBoundingClientRect().height || 420;
+            svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+            svg.setAttribute("preserveAspectRatio", "none");
+
+            // O ponto chega como texto "x,y"; ponto quebrado: centro da caixa.
+            function lerPonto(bruto) {
+              var partes = String(bruto == null ? "" : bruto).split(",");
+              var x = partes.length === 2 && partes[0].trim() !== "" ? Number(partes[0]) : NaN;
+              var y = partes.length === 2 && partes[1].trim() !== "" ? Number(partes[1]) : NaN;
+              if (!Number.isFinite(x) || !Number.isFinite(y)) return { x: W / 2, y: H / 2 };
+              return { x: Math.min(W, Math.max(0, x)), y: Math.min(H, Math.max(0, y)) };
+            }
+            function hash(n) {
+              var x = Math.sin(n * 127.1 + 311.7) * 43758.5453;
+              return (x - Math.floor(x)) * 2 - 1;
+            }
+            function f(v) {
+              return v.toFixed(1);
+            }
+
+            // Duração: a da caixa que monta o bloco (a raiz perde o data-duration na montagem).
+            var dono = root.closest("[data-duration]");
+            var duration = Math.max(0.6, parseFloat(dono ? dono.dataset.duration : "") || 2);
+
+            var S = Math.min(W, H);
+            var tl = gsap.timeline({ paused: true });
+
+            var sw = Math.max(5, S * 0.036);
+            var pad = sw * 1.5;
+            var c = lerPonto(vars.ponto);
+            // Traço ondulado centrado no ponto (na altura dele), dentro da caixa.
+            var Wu = Math.max(sw * 6, Math.min(W * 0.8, 2 * Math.min(c.x - pad, W - c.x - pad)));
+            var amp = Math.max(sw * 0.8, S * 0.03);
+            var y0 = Math.min(H - pad - amp, Math.max(pad + amp, c.y));
+            var x0 = c.x - Wu / 2;
+            var segs = Math.max(4, Math.round(Wu / (S * 0.4)));
+            var d = "M " + f(x0) + " " + f(y0 + hash(0) * amp * 0.3);
+            for (var i = 1; i <= segs; i++) {
+              var xEnd = x0 + (Wu / segs) * i;
+              var xMid = xEnd - Wu / segs / 2 + hash(i * 4 + 1) * (Wu / segs) * 0.08;
+              var yMid = y0 + (i % 2 ? -1 : 1) * (amp + hash(i * 4 + 2) * amp * 0.25);
+              d += " Q " + f(xMid) + " " + f(yMid) + " " + f(xEnd) + " " + f(y0 + hash(i * 4 + 3) * amp * 0.3);
+            }
+            var path = root.querySelector(".hw-line");
+            path.setAttribute("d", d);
+            path.style.strokeWidth = String(sw);
+            var len = path.getTotalLength();
+            path.style.strokeDasharray = len + " " + len;
+            // Já tem um pedaço do traço no quadro 0; vai da esquerda pra direita em 0,4 s.
+            tl.fromTo(path, { strokeDashoffset: len * 0.8 }, { strokeDashoffset: 0, duration: 0.4, ease: "power2.out" }, 0);
+
+            // Saída: some em 0,3 s e fica escondido 0,05 s antes do fim.
+            var OUT = 0.3;
+            tl.to(svg, { opacity: 0, duration: OUT, ease: "power2.in" }, Math.max(0.5, duration - 0.05 - OUT));
+            tl.set(svg, { visibility: "hidden" }, duration - 0.05);
+
+            tl.seek(0);
+            window.__timelines = window.__timelines || {};
+            window.__timelines["hw-underline"] = tl;
+          })();
+        </script>
+      </div>
+    </template>
+  </body>
+</html>

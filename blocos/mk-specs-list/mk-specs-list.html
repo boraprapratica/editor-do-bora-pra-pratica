@@ -1,0 +1,285 @@
+<!-- Adaptado de heygen-com/hyperframes (Apache-2.0), Copyright 2026 HeyGen, Inc.: registry/blocks/mk-specs-list/mk-specs-list.html. Mudanças: virou subcomposição elástica (enche a caixa, tamanhos em cqw/cqh) com os campos titulo e a lista itens (texto JSON, até 4 itens, escrito "Nome: valor"); cada linha aparece no seu t (início da palavra falada), nunca antes, e assenta em 0,1 s; a faixa escura de trás é rgba preto, o texto usa a cor do estilo e o traço embaixo de cada linha a cor de destaque; cores e fontes do estilo, sem esquema claro e escuro; some sozinho no fim da duração, que vem da caixa que monta o bloco; sem clipe interno. -->
+<!doctype html>
+<!--
+  Nesta versão (bora): variáveis, todas em texto
+    - titulo: título da lista, em cima (vazio: sem título).
+    - itens: texto JSON com a lista [{"texto": "Nome: valor", "t": "1.3"}, ...] (até 4 itens, texto até 32
+      letras). O que vem antes do primeiro ":" é o nome (em destaque) e o resto é o valor (mais apagado); sem ":"
+      só o nome. t = segundos desde o começo do efeito em que começa a palavra falada daquele item; a linha
+      aparece em t, nunca antes, e assenta em 0,1 s (a primeira pode ser 0). JSON quebrado ou item inválido: o
+      item não aparece.
+  O painel e o título já estão na tela no quadro 0 (o título meio apagado, assenta em 0,05 s). Tudo some 0,05 s
+  antes do fim da duração (que vem da caixa que monta o bloco: o HyperFrames tira o data-duration da raiz).
+-->
+<html
+  lang="pt-BR"
+  data-composition-id="mk-specs-list"
+  data-composition-duration="6"
+  data-composition-variables='[
+    { "id": "titulo", "type": "string", "role": "content", "label": "Título", "description": "Título da lista (vazio: sem título).", "default": "" },
+    { "id": "itens", "type": "string", "role": "content", "label": "Itens", "description": "Lista em JSON: [{\"texto\": \"Nome: valor\", \"t\": \"1.3\"}]. t = segundos em que a palavra do item é dita.", "default": "" }
+  ]'
+>
+  <head>
+    <meta charset="UTF-8" />
+    <title>Lista de características</title>
+  </head>
+  <body>
+    <template>
+      <div id="root" data-composition-id="mk-specs-list" data-duration="6">
+        <style>
+          *,
+          *::before,
+          *::after {
+            box-sizing: border-box;
+          }
+
+          #root {
+            position: absolute;
+            inset: 0;
+            overflow: hidden;
+            container-type: size;
+            isolation: isolate;
+            color: var(--fg);
+            font-family: var(--font-display, sans-serif);
+            pointer-events: none;
+          }
+
+          .sl-frame {
+            position: absolute;
+            inset: 0;
+          }
+
+          .sl-panel {
+            position: absolute;
+            left: 3cqw;
+            top: 4cqh;
+            bottom: 4cqh;
+            width: min(94cqw, 190cqh);
+            display: flex;
+            flex-direction: column;
+            padding: 4cqh 3.5cqw 3cqh;
+            border-radius: 2.6cqh;
+            border: 0.4cqh solid rgba(255, 255, 255, 0.14);
+            background: rgba(0, 0, 0, 0.88);
+            box-shadow: 0 1.6cqh 6cqh rgba(0, 0, 0, 0.4);
+            will-change: opacity, transform;
+          }
+
+          .sl-title {
+            flex: 0 0 auto;
+            margin: 0 0 2cqh;
+            color: var(--brand);
+            font-size: var(--sl-title-size, min(8cqh, 5cqw));
+            font-weight: 800;
+            letter-spacing: 0.04em;
+            line-height: 1.1;
+            white-space: nowrap;
+          }
+
+          .sl-title:empty {
+            display: none;
+          }
+
+          .sl-rows {
+            flex: 1 1 auto;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-evenly;
+            min-height: 0;
+          }
+
+          .sl-row {
+            opacity: 0;
+            will-change: transform, opacity;
+          }
+
+          .sl-text {
+            display: flex;
+            align-items: baseline;
+            gap: 1.6cqw;
+            font-family: var(--font-body, sans-serif);
+            white-space: nowrap;
+          }
+
+          .sl-label {
+            color: var(--fg);
+            font-size: var(--sl-row-size, min(7cqh, 4.6cqw));
+            font-weight: 700;
+            letter-spacing: -0.01em;
+          }
+
+          .sl-value {
+            color: rgba(255, 255, 255, 0.72);
+            font-size: calc(var(--sl-row-size, min(7cqh, 4.6cqw)) * 0.9);
+            font-weight: 400;
+            letter-spacing: -0.005em;
+          }
+
+          .sl-line {
+            position: relative;
+            margin-top: 1.4cqh;
+            height: 0.6cqh;
+            border-radius: 0.3cqh;
+            background: rgba(255, 255, 255, 0.18);
+            overflow: hidden;
+          }
+
+          .sl-fill {
+            position: absolute;
+            inset: 0;
+            background: var(--brand);
+            transform-origin: 0% 50%;
+          }
+        </style>
+
+        <div class="sl-frame">
+          <div class="sl-panel">
+            <p class="sl-title"></p>
+            <div class="sl-rows"></div>
+          </div>
+        </div>
+
+        <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+        <script>
+          (function () {
+            "use strict";
+
+            var MAX_ITENS = 4;
+            var MAX_LETRAS = 32;
+            var root = document.getElementById("root");
+            var frame = root.querySelector(".sl-frame");
+            var panel = root.querySelector(".sl-panel");
+            var titleEl = root.querySelector(".sl-title");
+            var rowsEl = root.querySelector(".sl-rows");
+            var vars =
+              window.__hyperframes && window.__hyperframes.getVariables
+                ? window.__hyperframes.getVariables()
+                : {};
+
+            var titulo = vars.titulo == null ? "" : String(vars.titulo).trim().replace(/\s+/g, " ");
+            titleEl.textContent = titulo;
+
+            // A lista chega em texto JSON; item quebrado (sem texto, sem t) não aparece, e JSON ruim não derruba nada.
+            function lerItens(bruto, maximo) {
+              var lista;
+              try {
+                lista = JSON.parse(bruto == null ? "" : String(bruto));
+              } catch (erro) {
+                return [];
+              }
+              if (!Array.isArray(lista)) return [];
+              var itens = [];
+              lista.forEach(function (item) {
+                if (itens.length >= maximo || !item || typeof item !== "object") return;
+                var texto = item.texto == null ? "" : String(item.texto).trim().replace(/\s+/g, " ");
+                var tTexto = item.t == null ? "" : String(item.t).trim();
+                var t = tTexto === "" ? NaN : Number(tTexto);
+                if (texto === "" || !Number.isFinite(t) || t < 0) return;
+                itens.push({ texto: Array.from(texto).slice(0, MAX_LETRAS).join(""), t: t });
+              });
+              return itens;
+            }
+            var itens = lerItens(vars.itens, MAX_ITENS);
+
+            // Linhas: nome (antes do primeiro ":") e valor (o resto); o lugar de cada uma já está reservado.
+            var rows = itens.map(function (item) {
+              var corte = item.texto.indexOf(":");
+              var nome = corte >= 0 ? item.texto.slice(0, corte).trim() : item.texto;
+              var valor = corte >= 0 ? item.texto.slice(corte + 1).trim() : "";
+              if (nome === "") {
+                nome = valor;
+                valor = "";
+              }
+              var row = document.createElement("div");
+              row.className = "sl-row";
+              var text = document.createElement("div");
+              text.className = "sl-text";
+              var label = document.createElement("span");
+              label.className = "sl-label";
+              label.textContent = nome;
+              text.appendChild(label);
+              if (valor !== "") {
+                var value = document.createElement("span");
+                value.className = "sl-value";
+                value.textContent = valor;
+                text.appendChild(value);
+              }
+              var line = document.createElement("div");
+              line.className = "sl-line";
+              var fill = document.createElement("div");
+              fill.className = "sl-fill";
+              line.appendChild(fill);
+              row.appendChild(text);
+              row.appendChild(line);
+              rowsEl.appendChild(row);
+              return { el: row, fill: fill };
+            });
+            if (rows.length === 0) rowsEl.style.display = "none";
+
+            // Ajuste pela contagem de letras e pelo número de linhas (o desenho ainda não tem medida).
+            var longest = itens.reduce(function (m, item) { return Math.max(m, Array.from(item.texto).length); }, 1);
+            var rowHeight = (88 - (titulo ? 20 : 0)) / Math.max(rows.length, 1);
+            var rowCqh = Math.min(9.5, rowHeight * 0.46);
+            var rowCqw = Math.min(5.6, 82 / (longest * 0.58 + 2));
+            root.style.setProperty("--sl-row-size", "min(" + rowCqh.toFixed(2) + "cqh, " + rowCqw.toFixed(3) + "cqw)");
+            var titleLength = Math.max(1, Array.from(titulo).length);
+            root.style.setProperty(
+              "--sl-title-size",
+              "min(" + (rows.length ? 8 : 16) + "cqh, " + Math.min(6, 80 / (titleLength * 0.66)).toFixed(3) + "cqw)",
+            );
+
+            // Duração: a da caixa que monta o bloco (a raiz perde o data-duration na montagem).
+            var dono = root.closest("[data-duration]");
+            var duration = Math.max(1.5, parseFloat(dono ? dono.dataset.duration : "") || 6);
+
+            var FIRST_LAND = 0.05; // a batida: o painel e o título assentam no quadro da palavra dita
+            var RISE = 0.1; // a linha aparece no seu t e assenta até 0,1 s depois
+            var OUT = 0.4;
+            var OUT_START = Math.max(0.8, duration - OUT);
+            var lastSettle = 0;
+
+            var tl = gsap.timeline({ paused: true });
+
+            // O painel e o título já estão na tela no quadro 0 (meio apagados) e assentam em 0,05 s.
+            tl.fromTo(panel, { opacity: 0.6, y: "2cqh" }, { opacity: 1, y: "0cqh", duration: FIRST_LAND, ease: "power3.out" }, 0);
+
+            // Cada linha entra no seu t (o início da palavra falada); o traço de baixo varre logo depois.
+            rows.forEach(function (row, index) {
+              // R13: o item nunca aparece antes do t; t tão tarde que ele não assenta até o fim (depois de
+              // duração - 0,15 s): o item não aparece. A saída encurta pra terminar na duração.
+              var at = itens[index].t;
+              var first = at < FIRST_LAND;
+              // Escondido antes de qualquer decisão: item que não vai aparecer fica escondido desde o quadro 0.
+              gsap.set(row.el, { opacity: 0 });
+              gsap.set(row.fill, { scaleX: 0 });
+              if (at > duration - 0.15) return;
+              tl.fromTo(
+                row.el,
+                first ? { opacity: 0.55, x: "-2cqw" } : { opacity: 0, x: "-4cqw" },
+                { opacity: 1, x: "0cqw", duration: first ? FIRST_LAND : RISE, ease: "power3.out" },
+                at,
+              );
+              tl.fromTo(row.fill, { scaleX: 0 }, { scaleX: 1, duration: 0.3, ease: "power2.inOut" }, at + 0.05);
+              lastSettle = Math.max(lastSettle, at + RISE);
+            });
+
+            // Saída: tudo some, escondido 0,05 s antes do fim. Cue tardia: nada some antes de o último item
+            // assentar (R13); a saída encurta pra terminar na duração.
+            var outStart = Math.max(OUT_START, Math.min(lastSettle, duration - 0.1));
+            tl.to(
+              panel,
+              { opacity: 0, y: "-4cqh", duration: Math.max(0.05, duration - 0.05 - outStart), ease: "power2.in" },
+              outStart,
+            );
+            tl.set(frame, { visibility: "hidden" }, duration - 0.05);
+
+            tl.seek(0);
+            window.__timelines = window.__timelines || {};
+            window.__timelines["mk-specs-list"] = tl;
+          })();
+        </script>
+      </div>
+    </template>
+  </body>
+</html>

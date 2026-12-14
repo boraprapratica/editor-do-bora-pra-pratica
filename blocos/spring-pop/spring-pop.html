@@ -1,0 +1,140 @@
+<!-- Adaptado de heygen-com/hyperframes (Apache-2.0), Copyright 2026 HeyGen, Inc.: registry/components/spring-pop/spring-pop.html. Mudanças: campo texto em português (sem overshoot e escala inicial configuráveis); selo na cor de destaque do estilo, texto com var(--on-brand), tamanho pelo texto e pela caixa; o pulo foi encurtado pra bater logo (nasce já visível, passa do tamanho e assenta em 0,25 s); sai encolhendo e some 0,05 s antes do fim, a duração vem da caixa que monta o bloco; sem clipe interno. -->
+<!doctype html>
+<!--
+  spring-pop: HyperFrames video primitive (effects / burst / reveal)
+
+  Concept: one badge arrives from a smaller scale, passes slightly beyond full
+  size, then settles exactly at scale 1. One mechanic, one job: revealing an
+  element with a restrained, physical overshoot (GSAP back.out).
+
+  Use when: a new badge, compact card, icon, or product detail deserves one
+  lively entrance. Keep it to the single element that earns emphasis.
+
+  Mount contract: the runtime clones only this template. #root fills the
+  host box, establishes the container query basis, has no data-width or
+  data-height, and registers one paused timeline under the hardcoded
+  spring-pop id.
+-->
+<!--
+  Nesta versão (bora): variável texto (o texto do selo). O selo já está visível no quadro 0 (a 85% do
+  tamanho), pula e assenta em 0,25 s; fica parado e sai encolhendo 0,35 s antes do fim, tudo escondido 0,05 s
+  antes do fim da duração (que vem da caixa que monta o bloco: o HyperFrames tira o data-duration da raiz).
+-->
+<html
+  lang="pt-BR"
+  data-composition-id="spring-pop"
+  data-composition-duration="2.5"
+  data-composition-variables='[
+    { "id": "texto", "type": "string", "role": "content", "label": "Texto do selo", "description": "Texto curto que aparece dentro do selo.", "default": "NOVO" }
+  ]'
+>
+  <head>
+    <meta charset="UTF-8" />
+    <title>Selo que pula</title>
+  </head>
+  <body>
+    <template>
+      <div id="root" data-composition-id="spring-pop" data-duration="2.5">
+        <style>
+          *,
+          *::before,
+          *::after {
+            box-sizing: border-box;
+          }
+
+          #root {
+            position: absolute;
+            inset: 0;
+            overflow: hidden;
+            container-type: size;
+            isolation: isolate;
+            pointer-events: none;
+          }
+
+          .sp-stage {
+            position: absolute;
+            inset: 0;
+            display: grid;
+            place-items: center;
+          }
+
+          .sp-badge {
+            max-width: 92cqw;
+            padding: 0.3em 0.7em 0.34em;
+            border-radius: 0.42em;
+            background: var(--brand);
+            box-shadow: 0 1.6cqh 5cqh rgba(0, 0, 0, 0.45);
+            color: var(--on-brand);
+            font-family: var(--font-display, sans-serif);
+            font-size: var(--sp-font-size, min(30cqh, 9cqw));
+            font-weight: 800;
+            line-height: 1.05;
+            letter-spacing: -0.01em;
+            white-space: nowrap;
+            transform-origin: 50% 50%;
+            will-change: transform, opacity;
+          }
+        </style>
+
+        <div class="sp-stage">
+          <div class="sp-badge"></div>
+        </div>
+
+        <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+        <script>
+          (function () {
+            "use strict";
+
+            var root = document.getElementById("root");
+            var stage = root.querySelector(".sp-stage");
+            var badge = root.querySelector(".sp-badge");
+            var vars =
+              window.__hyperframes && window.__hyperframes.getVariables
+                ? window.__hyperframes.getVariables()
+                : {};
+
+            var text = vars.texto == null ? "" : String(vars.texto).trim();
+            badge.textContent = text;
+
+            // Ajuste pela contagem de letras (o desenho ainda não tem medida quando o bloco monta):
+            // o selo tem uns 0,62 em por letra e 1,4 em de folga; cabe em 84% da largura da caixa.
+            var characters = Math.max(1, Array.from(text).length);
+            var fittedCqw = Math.min(9, 84 / (characters * 0.62 + 1.4));
+            root.style.setProperty("--sp-font-size", "min(30cqh, " + fittedCqw.toFixed(3) + "cqw)");
+
+            // Duração: a da caixa que monta o bloco (a raiz perde o data-duration na montagem).
+            var dono = root.closest("[data-duration]");
+            var duration = Math.max(0.8, parseFloat(dono ? dono.dataset.duration : "") || 2.5);
+
+            var POP = 0.25; // a batida: nasce visível, passa do tamanho e assenta em 0,25 s
+            var OUT = 0.35;
+            var OUT_START = Math.max(POP + 0.1, duration - OUT);
+
+            var tl = gsap.timeline({ paused: true });
+
+            // O pulo: a curva back.out passa do tamanho e volta; a opacidade sobe sem passar de 1.
+            tl.fromTo(
+              badge,
+              { scale: 0.85, rotation: -4 },
+              { scale: 1, rotation: -1.5, duration: POP, ease: "back.out(2.2)" },
+              0,
+            );
+            tl.fromTo(badge, { opacity: 0.7 }, { opacity: 1, duration: 0.08, ease: "power2.out" }, 0);
+
+            // Saída: o selo encolhe e some, tudo escondido 0,05 s antes do fim.
+            tl.to(
+              badge,
+              { scale: 0.8, opacity: 0, duration: Math.max(0.1, duration - 0.05 - OUT_START - 0.05), ease: "power2.in" },
+              OUT_START,
+            );
+            tl.set(stage, { visibility: "hidden" }, duration - 0.05);
+
+            tl.seek(0);
+            window.__timelines = window.__timelines || {};
+            window.__timelines["spring-pop"] = tl;
+          })();
+        </script>
+      </div>
+    </template>
+  </body>
+</html>

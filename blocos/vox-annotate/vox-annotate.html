@@ -1,0 +1,374 @@
+<!-- Adaptado de heygen-com/hyperframes (Apache-2.0), Copyright 2026 HeyGen, Inc.: registry/components/vox-annotate/vox-annotate.html. Mudanças: campos texto, destaque (a própria palavra) e nota em português; cada palavra aparece no seu cue (início da palavra falada), nunca antes; o círculo, a linha e a nota saem juntos logo depois que a palavra de destaque assenta; cor e fontes só pelos tokens do estilo (sem fonte mono); a nota fica numa linha própria embaixo da frase e um traço curto desce do círculo (sem estimar lugar, não sai da caixa); o círculo tem margem em em; sem fundo, sem estilos de traço extras, sem saída configurável (some sozinho no fim da duração); duração lida da caixa que monta o bloco; sem clipe interno. -->
+<!doctype html>
+<!--
+  vox-annotate: HyperFrames video primitive (text effects / annotation)
+
+  The Vox-style annotate gesture: a keyword inside a held sentence gets a
+  hand-drawn marker WHILE a thin connector draws from the marker up to a
+  callout label that fades in at the connector's end. Marker, connector,
+  and label are ONE choreographed beat on the cue, not three events.
+
+  The marker stroke and the getTotalLength dash law are inherited from
+  marker-highlight (never the pathLength attribute, never non-scaling-stroke on
+  a dashed path; dash geometry is set from the measured length and revealed by
+  an explicit fromTo on strokeDashoffset, so reverse seeks never leave stale
+  paint).
+
+  Mount contract: the runtime clones only this template. #root fills the host
+  box, establishes the container query basis, has no data-width or
+  data-height, and registers one paused timeline under the literal
+  vox-annotate key.
+-->
+<!--
+  Nesta versão (bora): variáveis
+    - texto: a frase.
+    - destaque: a palavra (ou palavras seguidas) que ganha o círculo e a nota, escrita como na frase (primeira
+      ocorrência, sem diferenciar maiúsculas). Vazio ou sem achar: só a frase, sem anotação.
+    - nota: a anotação ligada à palavra por uma linha. Vazia: só o círculo.
+    - cues: segundos desde o começo do efeito, separados por vírgula, UM POR PALAVRA, cada um é o INÍCIO da
+      palavra falada (ex.: "0, 0.4, 0.9"). A palavra aparece no seu cue, nunca antes, e assenta em 0,1 s. A
+      primeira já está meio visível no quadro 0 e assenta em 0,05 s. Sem cues: ritmo fixo.
+  O gesto (círculo, traço, nota) começa quando a primeira palavra do destaque assenta. Tudo some 0,05 s antes
+  do fim da duração (que vem da caixa que monta o bloco: o HyperFrames tira o data-duration da raiz quando monta).
+  O círculo tem margem em em (não cresce com a palavra). A nota fica numa linha própria embaixo da frase,
+  alinhada à esquerda do bloco da frase, e um traço curto desce do círculo (sem medir nada: não sai da caixa).
+  Cue muito tarde: a palavra aparece mesmo assim no cue (nunca antes) e a saída encurta pra acabar na duração;
+  cue depois de duração - 0,15 s: a palavra não aparece.
+-->
+<html
+  lang="pt-BR"
+  data-composition-id="vox-annotate"
+  data-composition-duration="4"
+  data-composition-variables='[
+    { "id": "texto", "type": "string", "role": "content", "label": "Frase", "description": "A frase, uma palavra de cada vez.", "default": "SUA FRASE AQUI" },
+    { "id": "destaque", "type": "string", "role": "content", "label": "Palavra de destaque", "description": "A palavra (ou palavras seguidas) que ganha o círculo e a nota, escrita como na frase. Vazio: sem anotação.", "default": "" },
+    { "id": "nota", "type": "string", "role": "content", "label": "Nota", "description": "Anotação ligada à palavra por uma linha. Vazio: só o círculo.", "default": "" },
+    { "id": "cues", "type": "string", "role": "timing", "label": "Tempos", "description": "Segundos (desde o começo do efeito) em que cada palavra começa a ser dita, separados por vírgula. Vazio: ritmo fixo.", "default": "" }
+  ]'
+>
+  <head>
+    <meta charset="UTF-8" />
+    <title>Palavra anotada</title>
+  </head>
+  <body>
+    <template>
+      <div id="root" data-composition-id="vox-annotate" data-duration="4">
+        <style>
+          *,
+          *::before,
+          *::after {
+            box-sizing: border-box;
+          }
+
+          #root {
+            position: absolute;
+            inset: 0;
+            overflow: hidden;
+            container-type: size;
+            isolation: isolate;
+            color: var(--fg);
+            font-family: var(--font-display, sans-serif);
+            pointer-events: none;
+          }
+
+          .va-stage {
+            position: absolute;
+            inset: 0;
+            display: grid;
+            place-items: center;
+            padding: 0 6cqw;
+          }
+
+          .va-block {
+            display: flex;
+            flex-direction: column;
+            width: fit-content;
+            max-width: 88cqw;
+          }
+
+          .va-text {
+            margin: 0;
+            max-width: 88cqw;
+            text-align: center;
+            font-size: var(--va-font-size, min(8cqw, 15cqh));
+            font-weight: 800;
+            line-height: 1.16;
+            letter-spacing: -0.03em;
+            text-shadow: 0 1.2cqh 4.5cqh color-mix(in srgb, #000 55%, transparent);
+          }
+
+          .va-word {
+            display: inline-block;
+            will-change: transform, opacity;
+          }
+
+          .va-em {
+            position: relative;
+            display: inline-block;
+            white-space: nowrap;
+            will-change: transform;
+          }
+
+          .va-em .va-word {
+            position: relative;
+            z-index: 1;
+          }
+
+          /* O círculo tem margem em em (do tamanho da letra), então não cresce com a palavra e não encosta na vizinha. */
+          .va-mark {
+            position: absolute;
+            left: -0.12em;
+            top: -22%;
+            width: calc(100% + 0.24em);
+            height: 144%;
+            z-index: 2;
+            overflow: visible;
+          }
+
+          /* A anotação não depende de medida: um traço curto desce do círculo e a nota fica numa linha própria
+             embaixo da frase (alinhada à esquerda do bloco da frase, nunca mais larga que a caixa). */
+          .va-stem {
+            position: absolute;
+            left: calc(50% - 0.03em);
+            top: 122%;
+            width: 0.06em;
+            height: 0.26em;
+            background: var(--brand);
+            border-radius: 0.03em;
+            transform-origin: 50% 0%;
+            z-index: 3;
+          }
+
+          .va-note {
+            margin-top: calc(var(--va-font-size, 6cqw) * 0.55);
+            max-width: 100%;
+            font-family: var(--font-body, sans-serif);
+            font-size: min(3.6cqw, 7.5cqh);
+            font-weight: 700;
+            color: var(--brand);
+            letter-spacing: 0.02em;
+            line-height: 1.15;
+            text-align: left;
+            text-shadow: 0 0.8cqh 3cqh color-mix(in srgb, #000 60%, transparent);
+            will-change: transform, opacity;
+          }
+        </style>
+
+        <div class="va-stage">
+          <div class="va-block">
+            <p class="va-text"></p>
+          </div>
+        </div>
+
+        <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+        <script>
+          (function () {
+            "use strict";
+
+            var root = document.getElementById("root");
+            var stage = root.querySelector(".va-stage");
+            var textEl = root.querySelector(".va-text");
+            var block = root.querySelector(".va-block");
+            var vars =
+              window.__hyperframes && window.__hyperframes.getVariables
+                ? window.__hyperframes.getVariables()
+                : {};
+
+            var text = vars.texto == null ? "" : String(vars.texto).trim().replace(/\s+/g, " ");
+            var destaque = vars.destaque == null ? "" : String(vars.destaque).trim().replace(/\s+/g, " ");
+            var nota = vars.nota == null ? "" : String(vars.nota).trim().replace(/\s+/g, " ");
+            var cuesValue = vars.cues == null ? "" : String(vars.cues);
+            // Cada cue guarda o lugar: uma cue ruim vira null e é preenchida depois, sem empurrar as seguintes.
+            var cues = cuesValue.trim() === "" ? [] : cuesValue.split(",").map(function (token) {
+              var trimmed = token.trim();
+              var seconds = trimmed === "" ? NaN : Number(trimmed);
+              return Number.isFinite(seconds) && seconds >= 0 ? seconds : null;
+            });
+
+            textEl.setAttribute("aria-label", text);
+
+            // Ajuste pela contagem de letras (o desenho ainda não tem medida quando o bloco monta).
+            var characters = Math.max(1, Array.from(text).length);
+            var fitted = Math.max(4.2, Math.min(9, 175 / characters));
+            root.style.setProperty("--va-font-size", "min(" + fitted.toFixed(3) + "cqw, 15cqh)");
+
+            var words = text === "" ? [] : text.split(" ");
+            var spans = [];
+            var position = 0;
+            words.forEach(function (word) {
+              spans.push([position, position + word.length]);
+              position += word.length + 1;
+            });
+            var matchAt = destaque === "" ? -1 : text.toLowerCase().indexOf(destaque.toLowerCase());
+            var emFrom = -1;
+            var emTo = -1;
+            if (matchAt >= 0) {
+              words.forEach(function (word, index) {
+                if (spans[index][1] > matchAt && spans[index][0] < matchAt + destaque.length) {
+                  if (emFrom < 0) emFrom = index;
+                  emTo = index;
+                }
+              });
+            }
+
+            // Círculo (traço de caneta) e a anotação: linha curva até a nota. Tudo com textContent e atributos.
+            var svgNS = "http://www.w3.org/2000/svg";
+            var emEl = null;
+            var markPath = null;
+            var stemEl = null;
+            var noteEl = null;
+            var wordEls = [];
+            var parent = textEl;
+            words.forEach(function (word, index) {
+              if (index > 0) parent.appendChild(document.createTextNode(" "));
+              if (index === emFrom) {
+                emEl = document.createElement("span");
+                emEl.className = "va-em";
+                var markSvg = document.createElementNS(svgNS, "svg");
+                markSvg.setAttribute("class", "va-mark");
+                markSvg.setAttribute("viewBox", "0 0 100 40");
+                markSvg.setAttribute("preserveAspectRatio", "none");
+                markSvg.setAttribute("aria-hidden", "true");
+                markPath = document.createElementNS(svgNS, "path");
+                markPath.setAttribute(
+                  "d",
+                  "M 22 7 C 58 1, 95 8, 97 20 C 99 31, 74 38, 44 37 C 16 36, 2 29, 3 19 C 4 10, 22 4, 52 4.5",
+                );
+                markPath.setAttribute("fill", "none");
+                markPath.setAttribute("stroke-width", "3.2");
+                markPath.setAttribute("stroke-linecap", "round");
+                markPath.setAttribute("stroke-linejoin", "round");
+                // style.stroke, não o atributo: var() só vale como valor de CSS.
+                markPath.style.stroke = "var(--brand)";
+                markSvg.appendChild(markPath);
+                emEl.appendChild(markSvg);
+
+                if (nota !== "") {
+                  stemEl = document.createElement("span");
+                  stemEl.className = "va-stem";
+                  stemEl.setAttribute("aria-hidden", "true");
+                  emEl.appendChild(stemEl);
+                  noteEl = document.createElement("div");
+                  noteEl.className = "va-note";
+                  noteEl.textContent = nota;
+                  noteEl.setAttribute("aria-hidden", "true");
+                  block.appendChild(noteEl);
+                }
+                textEl.appendChild(emEl);
+                parent = emEl;
+              }
+              var wordEl = document.createElement("span");
+              wordEl.className = "va-word";
+              wordEl.textContent = word;
+              parent.appendChild(wordEl);
+              wordEls.push(wordEl);
+              if (index === emTo && emEl) parent = textEl;
+            });
+
+            // Duração: a da caixa que monta o bloco (a raiz perde o data-duration na montagem).
+            var dono = root.closest("[data-duration]");
+            var duration = Math.max(1.2, parseFloat(dono ? dono.dataset.duration : "") || 4);
+
+            var FIRST_LAND = 0.05; // a batida: a primeira palavra assenta no quadro da palavra dita
+            var RISE = 0.1; // a palavra aparece no cue e assenta até 0,1 s depois
+            var OUT = 0.4;
+            var OUT_START = Math.max(0.8, duration - OUT);
+            var DRAW = 0.5;
+            var GESTURE = 0.6; // do começo do círculo até a nota assentar
+            var CASCADE = 0.3;
+
+            // Quando cada palavra começa (a cue é o INÍCIO da palavra falada: ela aparece na cue, nunca antes; R13).
+            // Cue que falta ou é inválida fica no lugar e é preenchida pela anterior mais o passo médio. Cue tão
+            // tarde que a palavra não assenta até o fim (depois de duração - 0,15 s): a palavra não aparece.
+            var valid = cues.filter(function (c) { return c !== null; });
+            var gap = CASCADE;
+            if (valid.length >= 2) gap = Math.max(0.1, (valid[valid.length - 1] - valid[0]) / (valid.length - 1));
+            var starts = [];
+            wordEls.forEach(function (el, index) {
+              if (index === 0) {
+                starts.push(0);
+                return;
+              }
+              var c = index < cues.length ? cues[index] : null;
+              if (c === null) c = starts[index - 1] + gap;
+              starts.push(Math.max(FIRST_LAND + 0.05, c));
+            });
+            var shown = starts.map(function (start, index) { return index === 0 || start <= duration - 0.15; });
+            var lastSettle = 0;
+
+            var tl = gsap.timeline({ paused: true });
+
+            wordEls.forEach(function (el, index) {
+              if (!shown[index]) {
+                gsap.set(el, { opacity: 0 });
+                return;
+              }
+              // A primeira palavra já está meio visível no quadro 0; as outras só existem a partir da cue.
+              var from = index === 0 ? { opacity: 0.55, y: "2.5cqh" } : { opacity: 0, y: "5cqh" };
+              tl.fromTo(
+                el,
+                from,
+                { opacity: 1, y: "0cqh", duration: index === 0 ? FIRST_LAND : RISE, ease: "power3.out" },
+                starts[index],
+              );
+              lastSettle = Math.max(lastSettle, starts[index] + (index === 0 ? FIRST_LAND : RISE));
+            });
+
+            // O gesto: círculo, traço e nota como uma batida só, quando a palavra de destaque assenta.
+            var drawAt = markPath ? starts[emFrom] + FIRST_LAND : 0;
+            if (markPath && shown[emFrom] && drawAt + GESTURE <= duration - 0.2) {
+              var markLength = markPath.getTotalLength();
+              markPath.style.strokeDasharray = String(markLength);
+              // Escondido até o quadro exato do traço (a ponta redonda desenharia um ponto).
+              gsap.set(markPath, { strokeDashoffset: markLength, opacity: 0 });
+              tl.set(markPath, { opacity: 1 }, drawAt);
+              tl.fromTo(
+                markPath,
+                { strokeDashoffset: markLength },
+                { strokeDashoffset: 0, duration: DRAW, ease: "power2.inOut" },
+                drawAt,
+              );
+              tl.fromTo(
+                emEl,
+                { scale: 1 },
+                { scale: 1.04, duration: 0.12, ease: "power1.out", yoyo: true, repeat: 1 },
+                drawAt + DRAW * 0.7,
+              );
+              if (stemEl) {
+                gsap.set(stemEl, { scaleY: 0, opacity: 0 });
+                tl.set(stemEl, { opacity: 1 }, drawAt + 0.3);
+                tl.fromTo(stemEl, { scaleY: 0 }, { scaleY: 1, duration: 0.15, ease: "power2.out" }, drawAt + 0.3);
+                tl.fromTo(
+                  noteEl,
+                  { opacity: 0, y: "1.6cqh" },
+                  { opacity: 1, y: "0cqh", duration: 0.2, ease: "power2.out" },
+                  drawAt + 0.4,
+                );
+                gsap.set(noteEl, { opacity: 0 });
+              }
+              lastSettle = Math.max(lastSettle, drawAt + GESTURE);
+            } else {
+              if (markPath) gsap.set(markPath, { opacity: 0 });
+              if (stemEl) gsap.set(stemEl, { opacity: 0 });
+              if (noteEl) gsap.set(noteEl, { opacity: 0 });
+            }
+
+            // Saída: o bloco sobe e some, tudo escondido 0,05 s antes do fim. Cue tardia: nada some antes de a
+            // última palavra assentar (R13); a saída encurta pra terminar na duração.
+            var outStart = Math.max(OUT_START, Math.min(lastSettle, duration - 0.1));
+            tl.to(
+              block,
+              { opacity: 0, y: "-4cqh", duration: Math.max(0.05, duration - 0.05 - outStart), ease: "power2.in" },
+              outStart,
+            );
+            tl.set(stage, { visibility: "hidden" }, duration - 0.05);
+
+            tl.seek(0);
+            window.__timelines = window.__timelines || {};
+            window.__timelines["vox-annotate"] = tl;
+          })();
+        </script>
+      </div>
+    </template>
+  </body>
+</html>
