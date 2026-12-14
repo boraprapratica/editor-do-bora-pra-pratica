@@ -17,7 +17,7 @@ from dataclasses import dataclass
 from fractions import Fraction
 from pathlib import Path
 
-from bora_lib import estilo
+from bora_lib import estilo, fontes as pack_de_fontes
 from bora_lib.blocos import PASTA_BLOCOS, Ficha
 from bora_lib.caminhos import ErroBora, ao_lado, bora_home, escrever_texto, rodar, trocar
 
@@ -217,6 +217,9 @@ def _fps_attr(fps: Fraction) -> str:
 
 def _da_familia(arquivo: Path, familia: str) -> bool:
     """O arquivo é dessa fonte? Mesma regra do estilo.arquivos_da_fonte (tabela ou nome do arquivo)."""
+    do_pack = pack_de_fontes.achar(familia)
+    if do_pack:
+        return arquivo.name == do_pack[1]["texto"]
     conhecidos = [n.lower() for n in estilo.FONTES_CONHECIDAS.get(familia.lower(), [])]
     base = estilo._sem_espaco(familia)
     return arquivo.name.lower() in conhecidos or estilo._sem_espaco(arquivo.stem) in {

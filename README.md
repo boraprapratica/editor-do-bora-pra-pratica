@@ -1,10 +1,10 @@
-# bora
+# Editor do Bora Pra Prática
 
 Editor de vídeo grátis, em português, que roda dentro do Claude Code, no seu computador. Você grava, conversa
 com o Claude e ele edita com você: corta os erros e as pausas, põe legenda, zoom e música, acerta o volume e
 ajuda a escolher a thumb.
 
-Feito pelo canal Bora Pra Prática.
+Feito pelo canal Bora Pra Prática. O comando é `/bora`.
 
 ## Pra quem é
 
@@ -43,6 +43,13 @@ O resto o bora confere e instala com a sua permissão: Python, ffmpeg (o program
 bibliotecas da skill (cerca de 200 MB) e o modelo de transcrição (cerca de 460 MB). Pras cenas animadas, também o Node
 e o HyperFrames (cerca de 110 MB).
 
+## As fontes
+
+Vêm **177 fontes** junto, todas do Google Fonts, livres pra usar em vídeo e com os acentos do português. Não precisa
+instalar nenhuma. Antes de editar, o Claude mostra esta imagem e você responde só o número da que gostou.
+
+![As fontes que vêm junto](fontes/mostruario.jpg)
+
 ## Quanto custa
 
 Tudo grátis, fora o plano do Claude. Os programas que o bora usa são gratuitos e a música sugerida vem da
@@ -56,7 +63,7 @@ Biblioteca de áudio do YouTube, também grátis. Editar um vídeo gasta parte d
 3. Cole esta frase e envie:
 
    ```
-   Instala esta skill pra mim: https://github.com/boraprapratica/bora
+   Instala esta skill pra mim: https://github.com/boraprapratica/editor-do-bora-pra-pratica
    ```
 
 4. Quando o Claude pedir pra rodar um comando, clique em **Permitir**. O bora não libera nada sozinho: você vê
@@ -68,7 +75,7 @@ Biblioteca de áudio do YouTube, também grátis. Editar um vídeo gasta parte d
 A skill fica em `C:\Users\<nome>\.claude\skills\bora` (a raiz deste repositório é a skill). No PowerShell:
 
 ```powershell
-git clone https://github.com/boraprapratica/bora "$env:USERPROFILE\.claude\skills\bora"
+git clone https://github.com/boraprapratica/editor-do-bora-pra-pratica "$env:USERPROFILE\.claude\skills\bora"
 ```
 
 Sem Git, baixe o ZIP numa pasta temporária nova, extraia e mova a pasta da skill pro lugar:
@@ -77,10 +84,10 @@ Sem Git, baixe o ZIP numa pasta temporária nova, extraia e mova a pasta da skil
 $tmp = Join-Path $env:TEMP ("bora-" + [guid]::NewGuid().ToString("N"))
 New-Item -ItemType Directory $tmp | Out-Null
 $zip = Join-Path $tmp "bora.zip"
-Invoke-WebRequest "https://github.com/boraprapratica/bora/archive/refs/heads/main.zip" -OutFile $zip
+Invoke-WebRequest "https://github.com/boraprapratica/editor-do-bora-pra-pratica/archive/refs/heads/main.zip" -OutFile $zip
 Expand-Archive $zip -DestinationPath $tmp
 New-Item -ItemType Directory -Force "$env:USERPROFILE\.claude\skills" | Out-Null
-Move-Item (Join-Path $tmp "bora-main") "$env:USERPROFILE\.claude\skills\bora"
+Move-Item (Join-Path $tmp "editor-do-bora-pra-pratica-main") "$env:USERPROFILE\.claude\skills\bora"
 ```
 
 Se a pasta `bora` já existir lá, é uma atualização: use `/bora atualizar`.
@@ -95,7 +102,7 @@ no site do ChatGPT não funciona, porque ele não mexe nos seus arquivos.
 2. Cole esta frase e envie:
 
    ```
-   Baixe https://github.com/boraprapratica/bora na pasta C:\bora\.agents\skills\bora e leia o SKILL.md. É uma skill de edição de vídeo.
+   Baixe https://github.com/boraprapratica/editor-do-bora-pra-pratica na pasta C:\bora\.agents\skills\bora e leia o SKILL.md. É uma skill de edição de vídeo.
    ```
 
 3. Abra uma conversa nova na mesma pasta e escreva `$bora` (Codex) ou "use a skill bora" (Antigravity).

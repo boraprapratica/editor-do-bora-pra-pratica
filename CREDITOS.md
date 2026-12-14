@@ -54,6 +54,10 @@ adaptado traz no topo a linha "Adaptado de".
 
 ## Cenas animadas
 
-As peças e os movimentos de `cenas/` e os sons de `scripts/bora_lib/sons.py` foram feitos para o bora (MIT). A fonte
-`cenas/fontes/` (Black e Bold) é a Poppins, Copyright 2020 The Poppins Project Authors (SIL OFL 1.1, texto em
-`licencas/OFL-1.1.txt`).
+As peças e os movimentos de `cenas/` e os sons de `scripts/bora_lib/sons.py` foram feitos para o bora (MIT).
+
+## Fontes
+
+As 177 fontes da pasta `fontes/` vieram do Google Fonts (https://github.com/google/fonts), sem alteração nos arquivos. Cada uma é
+dos seus autores e tem a licença dela em `fontes/licencas/` (SIL OFL 1.1 ou Apache 2.0): pode usar em vídeo, thumb e logo, até
+em trabalho pago, e pode repassar junto com um programa. Não pode vender a fonte sozinha.

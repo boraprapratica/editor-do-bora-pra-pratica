@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
 
+from . import fontes
 from .caminhos import ErroBora, pasta_canal
 
 # (pausa mantida, pausa máxima) em segundos
@@ -83,6 +84,9 @@ def _sem_espaco(texto: str) -> str:
 
 def arquivos_da_fonte(nome: str) -> list[Path]:
     """Arquivos da fonte (normal e negrito). Nomes dos estilos prontos vêm da tabela; os outros, pelo nome do arquivo."""
+    do_pack = fontes.achar(nome)
+    if do_pack:
+        return [fontes.PASTA / do_pack[1]["texto"]]
     pastas = pastas_de_fontes()
     achados: list[Path] = []
     for arquivo in FONTES_CONHECIDAS.get(nome.strip().lower(), []):
@@ -226,7 +230,9 @@ def _cmd_criar(args):
     e = dataclasses.replace(e, nome=args.canal)
     ajustes = {}
     if args.fonte:
-        ajustes["fonte"] = args.fonte
+        do_pack = fontes.exigir(args.fonte) if args.fonte.strip().isdigit() else (fontes.achar(args.fonte) or [None])[0]
+        # a de enfeite fica só nos títulos, e a legenda vai de Poppins
+        ajustes["fonte"] = do_pack if do_pack and fontes.pack()[do_pack]["legenda"] else fontes.PADRAO if do_pack else args.fonte
     if args.destaque:
         ajustes["cor_destaque"] = args.destaque.upper()
     if args.cor_texto:
@@ -258,6 +264,8 @@ def _cmd_criar(args):
     ajustes_ef = {}
     if args.pessoa:
         ajustes_ef["pessoa"] = args.pessoa
+    if args.fonte and do_pack:
+        ajustes_ef["fonte_titulo"] = do_pack
     if args.nome_canal:
         ajustes_ef["canal"] = args.nome_canal
     if ajustes_ef:
@@ -292,7 +300,7 @@ def registrar(sub) -> None:
     c = s.add_parser("criar", help="cria o estilo do canal a partir de um modelo pronto")
     c.add_argument("--canal", required=True)
     c.add_argument("--preset", default="bora", help="bora, limpo ou explosivo")
-    c.add_argument("--fonte")
+    c.add_argument("--fonte", help="nome ou número da fonte (fontes mostrar), ou uma instalada no Windows")
     c.add_argument("--destaque", help="cor de destaque no formato #RRGGBB")
     c.add_argument("--cor-texto")
     c.add_argument("--tamanho", type=int)

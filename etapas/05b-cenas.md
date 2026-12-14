@@ -44,7 +44,9 @@ Só com a voz:
 "<python do venv>" "<pasta da skill>/scripts/bora.py" cena nova --nome "canal novo" --voz "<áudio>" --formato 9:16 --destaque "#E5121D" --segunda "#FFFFFF" --fundo "#0D0D0E"
 ```
 
-- `--canal "<canal>"` usa as cores do canal no lugar das três cores.
+- `--canal "<canal>"` usa as cores e a fonte do canal no lugar das três cores.
+- `--fonte "Bangers"` troca a fonte dos títulos e da legenda (sem ela, a do canal ou a Poppins). São 177 que já vêm com a
+  skill: `fontes listar`. Escolha pelo assunto: terror, jogo, documentário, humor. Uma fonte só por vídeo.
 - Até 15 minutos por áudio. Com mais de 75 segundos, o vídeo já nasce **dividido em partes** (veja abaixo).
 - Sai em 60 quadros por segundo. Num PC fraco, ou num vídeo longo com pressa, ofereça `--fps 30`: gera na metade do tempo.
 

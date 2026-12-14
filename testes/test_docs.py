@@ -140,7 +140,7 @@ def test_skill_tem_as_regras_do_roteador():
 
 def test_readme():
     texto = (RAIZ / "README.md").read_text(encoding="utf-8")
-    assert "Instala esta skill pra mim: https://github.com/boraprapratica/bora" in texto
+    assert "Instala esta skill pra mim: https://github.com/boraprapratica/editor-do-bora-pra-pratica" in texto
     for trecho in ("Windows", "Code", r"C:\bora", "Permitir", "CREDITOS.md", "MIT", "grátis"):
         assert trecho in texto, f"o README precisa falar de: {trecho}"
 

@@ -5,7 +5,7 @@ import re
 import sys
 from pathlib import Path
 
-from . import midia
+from . import fontes, midia
 from .caminhos import ErroBora, pasta_projeto
 from .estilo import Estilo, carregar as carregar_estilo, problemas_de_cor
 from .projeto import carregar
@@ -60,6 +60,8 @@ def _limpar(texto: str, maiusculas: bool) -> str:
 
 def gerar_ass(palavras: list[dict], estilo: Estilo, w: int, h: int, saida: Path) -> Path:
     l = estilo.legenda
+    do_pack = fontes.achar(l.fonte)  # a do pack entra no tamanho em que a linha cabe, e com o nome que está dentro do arquivo
+    nome_fonte, escala = (do_pack[1]["nome_interno"], min(1.0, do_pack[1]["escala_legenda"])) if do_pack else (l.fonte, 1.0)
     k = min(w, h) / 1080  # o tamanho do estilo vale para 1080 de lado menor
     if l.borda == "contorno":
         borda, contorno, sombra, fundo, cor_borda = 1, round(4 * k), 0, "&H00000000", "&H00000000"
@@ -77,7 +79,7 @@ def gerar_ass(palavras: list[dict], estilo: Estilo, w: int, h: int, saida: Path)
         "[V4+ Styles]",
         "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, "
         "StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding",
-        f"Style: Padrao,{l.fonte},{round(l.tamanho * k)},{texto},{texto},{cor_borda},{fundo},-1,0,0,0,100,100,0,0,"
+        f"Style: Padrao,{nome_fonte},{round(l.tamanho * k * escala)},{texto},{texto},{cor_borda},{fundo},{0 if do_pack and not do_pack[1]['negrito'] else -1},0,0,0,100,100,0,0,"
         f"{borda},{contorno},{sombra},{alinh},{margem_lado},{margem_lado},{margem_v},1",
         "", "[Events]", "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text",
     ]

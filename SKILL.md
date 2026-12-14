@@ -118,6 +118,9 @@ O que vamos fazer hoje?
 - **3:** abra `modos/historia-com-imagens.md` e siga.
 - **4:** abra `modos/shorts-de-video-longo.md` e siga.
 
+**Antes de começar a editar, em qualquer modo:** mostre a imagem das fontes e deixe a pessoa escolher pelo número. Siga a
+`etapas/01b-fonte.md`. Só pule se ela já disse qual quer ou se está continuando um vídeo pela metade.
+
 ## Modo 1: vídeo gravado, etapa por etapa
 
 O roteiro completo está em `modos/video-gravado.md`. Abra cada etapa só quando chegar nela:
@@ -126,6 +129,7 @@ O roteiro completo está em `modos/video-gravado.md`. Abra cada etapa só quando
 |---|---|---|
 | Conferir o PC (primeira vez) | `etapas/00-conferir-pc.md` | `conferir`, `instalar`, `preparar-ambiente` |
 | Estilo do canal (primeira vez) | `etapas/01-estilo-do-canal.md` | `estilo criar`, `estilo validar`, `ritmo` |
+| Fonte do vídeo | `etapas/01b-fonte.md` | `fontes mostrar`, `fontes usar` |
 | Projeto e transcrição | `etapas/02-transcrever.md` | `novo`, `inventario`, `sincronizar`, `transcrever` |
 | Cortes | `etapas/03-cortes.md` | `propor-cortes`, `texto`, `aprovar`, `cortar` |
 | Legenda | `etapas/04-legenda.md` | `legendar` |
@@ -184,11 +188,11 @@ bibliotecas novas, se a versão nova pedir.
   $tmp = Join-Path $env:TEMP ("bora-" + [guid]::NewGuid().ToString("N"))
   New-Item -ItemType Directory $tmp | Out-Null
   $zip = Join-Path $tmp "bora.zip"
-  Invoke-WebRequest "https://github.com/boraprapratica/bora/archive/refs/heads/main.zip" -OutFile $zip
+  Invoke-WebRequest "https://github.com/boraprapratica/editor-do-bora-pra-pratica/archive/refs/heads/main.zip" -OutFile $zip
   Expand-Archive $zip -DestinationPath $tmp
-  if (-not (Test-Path (Join-Path $tmp "bora-main\SKILL.md"))) { throw "O ZIP veio sem a skill." }
+  if (-not (Test-Path (Join-Path $tmp "editor-do-bora-pra-pratica-main\SKILL.md"))) { throw "O ZIP veio sem a skill." }
   Remove-Item "<pasta da skill>" -Recurse -Force
-  Move-Item (Join-Path $tmp "bora-main") "<pasta da skill>"
+  Move-Item (Join-Path $tmp "editor-do-bora-pra-pratica-main") "<pasta da skill>"
   ```
 
 - Depois, rode `preparar-ambiente` de novo com o Python que criou o venv: a linha `home = …` do arquivo
@@ -198,7 +202,7 @@ bibliotecas novas, se a versão nova pedir.
 - No fim, peça pra ela começar uma conversa nova e digitar `/bora`.
 
 Quem ainda não tem a skill instala colando na aba Code:
-`Instala esta skill pra mim: https://github.com/boraprapratica/bora`. O Claude clona o repositório em
+`Instala esta skill pra mim: https://github.com/boraprapratica/editor-do-bora-pra-pratica`. O Claude clona o repositório em
 `C:\Users\<nome>\.claude\skills\bora` (sem Git, baixa o ZIP pelo PowerShell e extrai lá). Detalhes no `README.md`.
 
 ## Palavras pra explicar (na primeira vez que usar)

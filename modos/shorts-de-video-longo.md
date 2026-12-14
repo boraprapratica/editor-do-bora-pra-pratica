@@ -44,6 +44,8 @@ Pegue os tempos exatos com `texto --projeto "<nome>" --palavras --de 12:30 --ate
   corte": tem que soar como uma fala só.
 - Escolha começos e fins onde a pessoa respira. Pra tirar um tropeço no meio de uma fala corrida, ache a mesma palavra dita nas
   duas vezes e emende antes dela ("um criador de conteúdo | profissional de YouTube"): fica natural.
+- `--fonte <número ou nome>` é a fonte do título e da legenda: antes do primeiro Short, mostre a imagem das fontes e deixe a
+  pessoa escolher (`etapas/01b-fonte.md`). Os outros Shorts do mesmo vídeo usam a mesma.
 - As pausas longas de dentro saem sozinhas, e cada corte muda um pouco a distância da câmera, pra não parecer um pulo.
 - `--layout`: `caixa` (título em cima, pessoa numa caixa, legenda embaixo; é o padrão), `cheia` (pessoa na tela toda, pra quem
   gravou de longe ou em pé) ou `quadro` (o vídeo deitado inteiro, pra tela de computador e jogo).

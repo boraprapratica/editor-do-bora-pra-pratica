@@ -207,7 +207,7 @@ def _video(p: Projeto, segs: list[edl.Segmento], infos: dict[str, Info], rosto, 
 
 
 def novo(p: Projeto, nome: str, texto_trechos: str, rosto: tuple[float, float] = (.5, .4), layout: str = "caixa",
-         cores: tuple[str, str, str] | None = None) -> dict:
+         cores: tuple[str, str, str] | None = None, fonte: str | None = None) -> dict:
     infos = {f.id: Info.de_dict(f.info) for f in p.fontes}
     palavras = _palavras(p)
     trechos = juntar_vizinhos(ler_trechos(texto_trechos, palavras), palavras)
@@ -227,7 +227,8 @@ def novo(p: Projeto, nome: str, texto_trechos: str, rosto: tuple[float, float] =
     pasta = pasta_short(p, nome)
     c = {"versao": 1, "nome": nome, "projeto": p.nome, "short": True, "trechos": texto_trechos, "de": 0.0, "dur": dur, "q_ini": 0, "q_fim": quadros,
          "w": W, "h": H, "fps": [fps.numerator, fps.denominator], "video": True, "rosto": [.5, .4], "layout": layout,
-         "cores": cenas.tema(*(cores or cenas.cores_do_canal(p.canal))), "palavras": _palavras_no_short(trechos, segs, infos), "aprovada": False, "legenda": True}
+         "cores": cenas.tema(*(cores or cenas.cores_do_canal(p.canal))), "fonte": fonte or cenas.fonte_do_canal(p.canal),
+         "palavras": _palavras_no_short(trechos, segs, infos), "aprovada": False, "legenda": True}
     if layout == "caixa":
         c["eu0"] = CAIXA
     elif layout == "quadro":
@@ -267,7 +268,8 @@ def _cmd_novo(args):
         assert len(rosto) == 2 and all(0 <= v <= 1 for v in rosto)
     except (ValueError, AssertionError):
         raise ErroBora("O --rosto é o centro do rosto na tela, de 0 a 1: largura,altura. Por exemplo: --rosto 0.48,0.38.") from None
-    r = novo(_p(args), args.nome, args.trechos, rosto, args.layout, cenas._tres_cores(args))
+    from .fontes import exigir
+    r = novo(_p(args), args.nome, args.trechos, rosto, args.layout, cenas._tres_cores(args), exigir(args.fonte) if args.fonte else None)
     return r if args.json else r["texto"]
 
 
@@ -305,6 +307,7 @@ def registrar(sub) -> None:
     a = add("novo", "separa os trechos, corta as pausas e mostra a fala com os tempos", _cmd_novo)
     a.add_argument("--trechos", required=True, help="tempos do vídeo original, na ordem do Short: \"12:30.4-12:58, 13:10-13:22\"")
     a.add_argument("--rosto", default="0.5,0.4", help="centro do rosto na tela, de 0 a 1 (largura,altura)")
+    a.add_argument("--fonte", help="nome ou número da fonte (fontes mostrar); sem ela, a do canal ou Poppins")
     a.add_argument("--layout", choices=("caixa", "cheia", "quadro"), default="caixa",
                    help="caixa: título em cima e a pessoa numa caixa no meio; cheia: a pessoa na tela toda; quadro: o vídeo deitado inteiro")
     for k in ("destaque", "segunda", "fundo"):

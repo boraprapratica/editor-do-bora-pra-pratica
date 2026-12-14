@@ -60,8 +60,8 @@ dele. É isso que evita a "cara de Claude": todo canal saindo igual.
   confere isso. Explique: "Assim o seu canal não fica com a mesma cara de todo mundo que usa esta skill."
 - **Sugestão de cor:** a cor do canal. Se não tiver, ofereça 3 que contrastam com branco e preto, por exemplo
   verde-limão `#A3E635`, laranja `#FF8A00` ou rosa `#FF4FA3`. A cor vai no formato `#RRGGBB`.
-- **Sugestão de fonte:** uma das que já vêm no Windows, como Verdana, Tahoma, Arial, Calibri, Corbel, Candara
-  ou Georgia. Pode ser outra instalada no PC, com o nome exato.
+- **A fonte ela escolhe olhando:** siga a `etapas/01b-fonte.md` (a imagem com as 177 que já vêm com a skill). Pode ser
+  outra instalada no PC, com o nome exato.
 - Fontes dos estilos prontos, que não valem pro estilo baseado nelas: bora usa Bahnschrift `#FFD400`, limpo usa
   Segoe UI `#4FC3F7`, explosivo usa Impact `#FF3B30`.
 - Se ela quiser, ajuste também o tamanho (`--tamanho`), a cor do texto (`--cor-texto`) e quantas palavras

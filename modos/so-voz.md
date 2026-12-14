@@ -11,7 +11,7 @@ celular). Um áudio de até 15 minutos vira um vídeo animado, em pé (9:16) ou 
    faltar a causa, o começo da história ou o que fazer no fim, diga o que falta e sugira a frase pra ela gravar. Nunca
    invente o que ela não falou.
 3. **Cores e formato.** Use `--canal "<canal>"` se ela já tem estilo, ou pergunte as três cores. Pergunte se é em pé ou
-   deitado.
+   deitado. Mostre a imagem das fontes e deixe ela escolher pelo número (`etapas/01b-fonte.md`).
 4. **História.** Siga a `etapas/05b-cenas.md`. Conte a história inteira em 3 a 6 ideias, uma por vez na tela, e mostre
    pra ela em poucas linhas antes de desenhar. Um personagem que aparece do começo ao fim ajuda a prender.
 5. **Gerar.** `cena nova` com `--voz`, escrever o `cena.js`, `cena montar` e olhar a folha de quadros.

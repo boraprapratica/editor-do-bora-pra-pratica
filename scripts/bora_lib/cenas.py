@@ -11,7 +11,7 @@ from fractions import Fraction
 from pathlib import Path
 
 from . import estilo as estilo_mod
-from . import frases, gerador, hyperframes, sons
+from . import fontes, frases, gerador, hyperframes, sons
 from .caminhos import ErroBora, bora_home, escapar_caminho_filtro, escrever_texto, pasta_projeto, rodar, slug, trocar
 from .midia import tamanho_saida
 from .projeto import Projeto, carregar
@@ -57,6 +57,19 @@ def cores_do_canal(canal: str) -> tuple[str, str, str]:
     e = estilo_mod.carregar(canal)
     c = e.cenas or {}
     return c.get("destaque") or e.legenda.cor_destaque, c.get("segunda") or "#FFFFFF", c.get("fundo") or e.efeitos.cor_fundo
+
+
+def fonte_do_canal(canal: str | None) -> str:
+    """A fonte do canal nas cenas, se ela é do pack. Senão, Poppins."""
+    if canal:
+        try:
+            e = estilo_mod.carregar(canal)
+        except ErroBora:  # canal ainda sem estilo
+            return fontes.PADRAO
+        achada = fontes.achar(e.efeitos.fonte_titulo) or fontes.achar(e.legenda.fonte)
+        if achada:
+            return achada[0]
+    return fontes.PADRAO
 
 
 # ---------------- pastas ----------------
@@ -146,7 +159,12 @@ def legenda_da_cena(pasta: Path, c: dict) -> Path:
     if c.get("fortes"):  # atalho: as palavras fortes ganham cor sem precisar marcar no arquivo
         fortes = {frases._norma(x) for x in c["fortes"]}
         linhas = [" ".join(f"*{p}*" if frases._norma(p) in fortes and "*" not in p else p for p in l.split()) for l in linhas]
-    return frases.ass(linhas, ts, c["w"], c["h"], cor_ass(_mistura(c["cores"]["destaque"], "#FFFFFF", .22)), pasta / "legenda.ass")
+    pasta_fonte = pasta / "fonte-da-legenda"  # só a fonte usada: o ffmpeg não precisa abrir o pack inteiro
+    shutil.rmtree(pasta_fonte, ignore_errors=True)
+    pasta_fonte.mkdir()
+    fonte = fontes.da_legenda(c)[1]
+    shutil.copyfile(fontes.PASTA / fonte["texto"], pasta_fonte / fonte["texto"])
+    return frases.ass(linhas, ts, c["w"], c["h"], cor_ass(_mistura(c["cores"]["destaque"], "#FFFFFF", .22)), pasta / "legenda.ass", fonte)
 
 
 def aviso_parado(r: dict) -> str:
@@ -190,7 +208,7 @@ def _base(pasta: Path, c: dict) -> dict:
             "texto": f"Cena '{c['nome']}' criada: {c['dur']:.2f} s, {c['w']}x{c['h']}.\nDesenhe em: {desenho}\nFala: {fala}"}
 
 
-def nova(p: Projeto, nome: str, de: float, ate: float, rosto: tuple[float, float] = (.5, .4)) -> dict:
+def nova(p: Projeto, nome: str, de: float, ate: float, rosto: tuple[float, float] = (.5, .4), fonte: str | None = None) -> dict:
     """Cena com a pessoa: o trecho [de, ate) do vídeo cortado."""
     from .edl import carregar_mapa, carregar_segmentos
     from .midia import args_script_filtro
@@ -208,14 +226,14 @@ def nova(p: Projeto, nome: str, de: float, ate: float, rosto: tuple[float, float
     palavras = _palavras_da_cena(json.loads(p.caminho("trabalho/palavras-saida.json").read_text(encoding="utf-8")), de, de + dur)
     r = _base(pasta, {"versao": 1, "nome": nome, "projeto": p.nome, "de": de, "dur": dur, "q_ini": q0, "q_fim": q1,
                       "w": w, "h": h, "fps": [fps.numerator, fps.denominator], "video": True, "rosto": list(rosto),
-                      "cores": tema(*cores_do_canal(p.canal)), "palavras": palavras, "edl": _marca_edl(p), "aprovada": False})
+                      "cores": tema(*cores_do_canal(p.canal)), "fonte": fonte or fonte_do_canal(p.canal), "palavras": palavras, "edl": _marca_edl(p), "aprovada": False})
     segs = carregar_segmentos(p)
     filtro = montar_filtro(p, segs, zoom=None, ass=None, saida_wh=(w, h), previa=False).rstrip()
     filtro = filtro.removesuffix("[vout]") + f",trim=start_frame={q0}:end_frame={q1},setpts=PTS-STARTPTS[vout]\n"
     arq = pasta / "filtro.txt"
     arq.write_text(filtro, encoding="utf-8")
-    fontes = {x.id: x.arquivo for x in p.fontes}
-    entradas = [a for fid, _ in blocos(segs) for a in ("-i", fontes[fid])]
+    arquivos = {x.id: x.arquivo for x in p.fontes}
+    entradas = [a for fid, _ in blocos(segs) for a in ("-i", arquivos[fid])]
     print("Separando o trecho do seu vídeo...", file=sys.stderr, flush=True)
     rodar(["ffmpeg", "-v", "error", "-y", *entradas, *args_script_filtro(arq), "-map", "[vout]", "-an",
            "-r", f"{fps.numerator}/{fps.denominator}", "-c:v", "libx264", "-preset", "veryfast", "-crf", "14", "-g", "15",
@@ -227,7 +245,7 @@ def nova(p: Projeto, nome: str, de: float, ate: float, rosto: tuple[float, float
 
 
 def nova_so_voz(nome: str, voz: Path, canal: str | None, formato: str, cores: tuple[str, str, str] | None = None,
-                palavras: Path | None = None, permitir_download: bool = False, legenda: bool | None = None, fps: int = 60) -> dict:
+                palavras: Path | None = None, permitir_download: bool = False, legenda: bool | None = None, fps: int = 60, fonte: str | None = None) -> dict:
     """Vídeo só com a voz: o áudio inteiro vira uma animação, em pé (9:16) ou deitada (16:9)."""
     voz = Path(voz)
     if not voz.exists():
@@ -248,7 +266,7 @@ def nova_so_voz(nome: str, voz: Path, canal: str | None, formato: str, cores: tu
     cores = cores or (cores_do_canal(canal) if canal else ("#E5121D", "#FFFFFF", "#0D0D0E"))
     q = int(dur * fps)
     c = {"versao": 1, "nome": nome, "projeto": None, "de": 0.0, "dur": q / fps, "q_ini": 0, "q_fim": q,
-                         "w": w, "h": h, "fps": [fps, 1], "video": False, "rosto": [.5, .4], "cores": tema(*cores),
+                         "w": w, "h": h, "fps": [fps, 1], "video": False, "rosto": [.5, .4], "cores": tema(*cores), "fonte": fonte or fonte_do_canal(canal),
                          "palavras": _palavras_da_cena(ws, 0, dur), "aprovada": False,
                          "legenda": True if legenda is None else legenda}
     return _base(pasta, c) if c["dur"] <= PARTE_MAX else _base_em_partes(pasta, c)
@@ -368,7 +386,7 @@ def compor(pasta: Path, c: dict, nome: str = "comp") -> Path:
     comp = pasta / nome
     shutil.rmtree(comp, ignore_errors=True)
     (comp / "assets").mkdir(parents=True)
-    shutil.copyfile(RAIZ / "fontes" / "Poppins-Black.ttf", comp / "assets" / "titulo.ttf")
+    shutil.copyfile(fontes.PASTA / fontes.da_cena(c)[1]["titulo"], comp / "assets" / "titulo.ttf")
     if c["video"]:
         shutil.copyfile(pasta / "eu.mp4", comp / "assets" / "eu.mp4")
     if c.get("imagens"):
@@ -383,7 +401,7 @@ def compor(pasta: Path, c: dict, nome: str = "comp") -> Path:
     eu = (f'<div id="eu" style="width:{e0["w"]}px;height:{e0["h"]}px;border-radius:{e0.get("r", 0)}px;border-width:{e0.get("b", 0)}px;transform:translate({e0["x"]}px,{e0["y"]}px)"><video id="v" src="assets/eu.mp4" muted playsinline data-start="0" '
           f'data-duration="{dur}" data-track-index="0"></video></div>') if c["video"] else ""
     html = f"""<!doctype html><html lang="pt-BR"><head><meta charset="UTF-8"><link rel="icon" href="data:,"><style>
-@font-face{{font-family:"Titulo";src:url("assets/titulo.ttf");font-weight:100 900}}
+{fontes.css_titulo(c)}
 :root{{{variaveis}}}
 {(RAIZ / 'bora.css').read_text(encoding='utf-8')}
 html,body,#root{{width:{w}px;height:{h}px}}
@@ -503,7 +521,7 @@ def montar(pasta: Path, musica: Path | None = None, *, legenda: bool | None = No
     leg = (not c["video"] or c.get("short")) and c.get("legenda")
     if leg:
         ass = legenda_da_cena(pasta, c)
-        f += f";[0:v]subtitles={escapar_caminho_filtro(ass)}:fontsdir={escapar_caminho_filtro(RAIZ / 'fontes')}[v0]"
+        f += f";[0:v]subtitles={escapar_caminho_filtro(ass)}:fontsdir={escapar_caminho_filtro(pasta / 'fonte-da-legenda')}[v0]"
     parcial = pasta / "cena.parcial.mp4"
     rodar(["ffmpeg", "-v", "error", "-y", *entradas, "-filter_complex", f, "-map", "[v0]" if leg else "0:v", "-map", "[a]", "-t", c["dur"],
            "-r", f"{c['fps'][0]}/{c['fps'][1]}", "-c:v", "libx264", "-preset", "medium", "-crf", "18", "-pix_fmt", "yuv420p",
@@ -543,6 +561,7 @@ def _tres_cores(args) -> tuple[str, str, str] | None:
 
 def _cmd_nova(args):
     p = _proj(args)
+    fonte = fontes.exigir(args.fonte) if args.fonte else None
     if p:
         if args.de is None or args.ate is None:
             raise ErroBora("Diga o trecho do vídeo cortado, em segundos: --de 19.3 --ate 31.8.")
@@ -552,11 +571,11 @@ def _cmd_nova(args):
             rosto = ()
         if len(rosto) != 2 or not all(0 <= v <= 1 for v in rosto):
             raise ErroBora("O --rosto é o centro do rosto na tela, de 0 a 1: largura,altura. Por exemplo: --rosto 0.48,0.38.")
-        r = nova(p, args.nome, args.de, args.ate, rosto)
+        r = nova(p, args.nome, args.de, args.ate, rosto, fonte)
     elif args.voz:
         r = nova_so_voz(args.nome, Path(args.voz), args.canal, args.formato, _tres_cores(args),
                         Path(args.palavras) if args.palavras else None, args.permitir_download,
-                        None if args.legenda is None else args.legenda == "sim", int(args.fps))
+                        None if args.legenda is None else args.legenda == "sim", int(args.fps), fonte)
     else:
         raise ErroBora("Diga de onde vem a cena: --projeto \"<nome>\" (vídeo com a pessoa) ou --voz \"<áudio>\" (só a voz).")
     return r if args.json else r["texto"]
@@ -667,6 +686,7 @@ def registrar(sub) -> None:
     a.add_argument("--formato", choices=("9:16", "16:9"), default="9:16", help="em pé ou deitado (vídeo só de voz)")
     for k in ("destaque", "segunda", "fundo"):
         a.add_argument(f"--{k}", help=f"cor ({k}) no formato #RRGGBB, no vídeo só de voz")
+    a.add_argument("--fonte", help="nome ou número da fonte (fontes mostrar); sem ela, a do canal ou Poppins")
     a.add_argument("--legenda", choices=("sim", "nao"), help="legenda no vídeo só de voz (já vem ligada)")
     a.add_argument("--fps", choices=("30", "60"), default="60", help="quadros por segundo do vídeo só de voz (30 gera na metade do tempo)")
     a.add_argument("--permitir-download", action="store_true", help="pode baixar o modelo de transcrição")

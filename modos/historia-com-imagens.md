@@ -17,7 +17,8 @@ história da família ou da empresa. Usa o mesmo comando do modo só voz (`cena 
    endereço, licença) e espere o ok. Anote autor e licença de cada uma em `creditos.txt`, na pasta do vídeo.
 3. **Quantidade.** Uma imagem a cada 4 a 7 segundos: 1 minuto pede de 9 a 14. Com menos, use a mesma foto duas vezes, uma
    inteira e outra de perto num detalhe (`foco`).
-4. **Criar.** `cena nova --nome "<nome>" --voz "<áudio>" --formato 16:9` com as cores. Pra história antiga, uma sugestão:
+4. **Criar.** Antes, mostre a imagem das fontes e deixe ela escolher pelo número (`etapas/01b-fonte.md`). Depois,
+   `cena nova --nome "<nome>" --voz "<áudio>" --formato 16:9 --fonte <número>` com as cores. Pra história antiga, uma sugestão:
    `--destaque "#C8963E" --segunda "#F4EFE4" --fundo "#14100C"`. Ponha as imagens na pasta `imagens` do vídeo, com nomes
    simples (`01-oficina.jpg`).
 5. **Olhar cada imagem.** Abra uma por uma antes de usar: veja onde está o rosto ou o assunto, pra acertar o `foco`.

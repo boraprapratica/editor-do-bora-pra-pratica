@@ -108,15 +108,15 @@ def escrever_rascunho(arq: Path, palavras: list[dict], em_pe: bool) -> list[str]
     return linhas
 
 
-def ass(linhas: list[str], ts: list[tuple[float, float]], w: int, h: int, cor: str, saida: Path) -> Path:
+def ass(linhas: list[str], ts: list[tuple[float, float]], w: int, h: int, cor: str, saida: Path, fonte: dict) -> Path:
     """Branca, embaixo, só com contorno preto: sem sombra nem faixa atrás."""
     from .legenda import _limpar, _tempo
     em_pe = h > w
-    tam = 98 if em_pe else 92
+    tam = round((98 if em_pe else 92) * min(1.15, fonte["escala_legenda"]))  # cada fonte no tamanho em que a linha cabe
     pos = f"\\an5\\pos({w // 2},{round(h * .78)})" if em_pe else f"\\an2\\pos({w // 2},{h - 34})"
     out = ["[Script Info]", "ScriptType: v4.00+", f"PlayResX: {w}", f"PlayResY: {h}", "WrapStyle: 2", "ScaledBorderAndShadow: yes", "",
            "[V4+ Styles]", "Format: Name, Fontname, Fontsize, PrimaryColour, OutlineColour, BackColour, Bold, BorderStyle, Outline, Shadow, Alignment, Encoding",
-           f"Style: Fala,Poppins,{tam},&H00FFFFFF,&H00080808,&H80000000,-1,1,6,0,2,1",
+           f"Style: Fala,{fonte['nome_interno']},{tam},&H00FFFFFF,&H00080808,&H80000000,{-1 if fonte['negrito'] else 0},1,6,0,2,1",
            "", "[Events]", "Format: Layer, Start, End, Style, Text"]
     for l, (a, b) in zip(linhas, ts):
         partes = _limpar(l.replace("\\*", ASTERISCO), False)

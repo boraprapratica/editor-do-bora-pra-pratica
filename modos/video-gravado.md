@@ -10,6 +10,7 @@ outra conversa. Abra o arquivo de cada etapa só quando chegar nela.
 
 | # | Passo | Comando | Etapa | Aprovação da pessoa |
 |---|---|---|---|---|
+| 0 | Escolher a fonte olhando a imagem | `fontes mostrar`, `fontes usar` | `etapas/01b-fonte.md` | o número da fonte |
 | 1 | Criar o projeto | `novo` | `etapas/02-transcrever.md` | nome e arquivos |
 | 2 | Ver o que tem no vídeo | `inventario` | `etapas/02-transcrever.md` | |
 | 3 | Sincronizar o áudio à parte (se tiver) | `sincronizar` | `etapas/02-transcrever.md` | |
