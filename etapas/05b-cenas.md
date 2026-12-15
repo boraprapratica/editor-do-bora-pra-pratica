@@ -322,8 +322,9 @@ Só depois do ok dela:
 "<python do venv>" "<pasta da skill>/scripts/bora.py" cena aprovar --projeto "<nome>" --nome "calendario"
 ```
 
-Depois refaça, nesta ordem: `legendar`, `zoom`, `som` e `finalizar`. Dentro da cena não tem legenda nem zoom, e os
-sons entram sozinhos na mistura. `cena listar` mostra as cenas e `cena tirar` tira uma do vídeo.
+Depois refaça, nesta ordem: `legendar`, `zoom`, `som` e `finalizar`. A legenda do vídeo continua por cima da cena: deixe
+livre a faixa de baixo da tela (o último quinto), sem peça nem texto ali. Dentro da cena não tem zoom, e os sons entram
+sozinhos na mistura. `cena listar` mostra as cenas e `cena tirar` tira uma do vídeo.
 
 Se os cortes mudarem, as cenas ficam no tempo errado e o `finalizar` avisa. Rode `cena nova` de novo com o tempo novo:
 o desenho de antes fica guardado em `cena-anterior.js`.

@@ -123,9 +123,8 @@ def legendar(p) -> dict:
     erros_cor = problemas_de_cor(est)
     if erros_cor:  # R20.11: o estilo.json pode ter sido mexido à mão
         raise ErroBora(" ".join(erros_cor) + f" Corrija no estilo do canal '{p.canal}' (estilo criar) e rode de novo.")
-    from .cenas import janelas
-    fora = janelas(p)  # dentro de uma cena animada não tem legenda
-    palavras = [x for x in palavras if est.legenda.ligada and not any(a <= x["ini"] < b for a, b in fora)]
+    # a legenda segue por cima das cenas animadas também: sumir no meio do vídeo parece erro (pedido de 15/12)
+    palavras = [x for x in palavras if est.legenda.ligada]
     w, h = midia.tamanho_saida(p.fontes[0].info)
     print("Montando a legenda...", file=sys.stderr, flush=True)
     saida = gerar_ass(palavras, est, w, h, p.caminho("trabalho/legenda.ass"))
