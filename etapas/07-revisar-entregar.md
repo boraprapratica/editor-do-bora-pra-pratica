@@ -31,7 +31,8 @@ vídeo tem muitos cortes). Se ela estiver com pressa, `--sem-juncoes` pula a esc
 O comando termina com código 0 mesmo quando acha problema. Leia o campo `"ok"`:
 
 - **`"ok": true`:** "A revisão automática não achou problema." Peça pra ela assistir o vídeo inteiro mesmo assim.
-- **`"ok": false`:** explique cada item de `"problemas"` com o tempo e o que dá pra fazer:
+- **`"ok": false`:** explique cada item de `"problemas"` com o tempo e o que dá pra fazer. Refazer qualquer coisa só
+  com o ok dela (regra 9 do SKILL.md):
 
 | Problema | O que fazer |
 |---|---|

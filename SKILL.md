@@ -35,6 +35,13 @@ dá sugestões e pede aprovação.
 8. **Sugira `/clear` entre etapas grandes.** O estado do vídeo fica salvo no `projeto.json` do projeto, então
    nada se perde. Depois do `/clear`, a pessoa digita `/bora` e você continua de onde parou. Nunca sugira
    `/clear` com um comando ainda rodando ou com um pedido da pessoa ainda não aplicado.
+9. **Uma versão de cada vez. A próxima só com o ok da pessoa.** Cada vídeo gerado é uma versão (`cena montar`,
+   `short montar`, `previa`, `finalizar`). Depois de gerar, mande pra ela e pare. Nunca gere a versão 2, 3 ou 4
+   por conta própria, nem pra "melhorar" depois de olhar os quadros. Viu um problema? Conte o que viu e pergunte se
+   pode refazer. Não vale como versão nova:
+   - rodar de novo quando o comando deu erro e não saiu vídeo;
+   - o que não gera vídeo (`olhar`, `cena legenda`).
+   Pra versão 1 já sair boa, acerte tudo com o `olhar` antes de gerar.
 
 ## Onde fica cada coisa
 

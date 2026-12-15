@@ -300,7 +300,9 @@ instantes que importam, uns 0,3 s depois de cada palavra:
 Pra trocar só legenda ou música sem gerar a imagem, use `cena montar` com `--reusar` (e o `--musica` outra vez). Pra desligar,
 `--legenda nao`. Na tela deitada a legenda fica abaixo de y = 950: nada importante ali.
 
-Corrija e gere de novo se achar:
+Antes de gerar, confira com o `olhar` se aparece alguma destas coisas, e acerte. Se só aparecer na folha depois de
+gerar, **não gere de novo por conta própria** (regra 9 do SKILL.md). Mande o vídeo, conte o que viu e pergunte se pode
+refazer. O que procurar:
 
 - legenda em cima de alguma peça, ou com palavra errada;
 - texto cortado, encostado na borda ou em cima de outra peça;
@@ -310,7 +312,7 @@ Corrija e gere de novo se achar:
 - alguma coisa que aparece antes da palavra;
 - a pessoa cortada errado no quadro (acerte o `--rosto` e refaça a cena).
 
-Aí mande o `cena.mp4` pra pessoa. Diga que você não escuta o som e peça pra ela conferir.
+Aí mande o `cena.mp4` pra pessoa e espere a resposta dela. Diga que você não escuta o som e peça pra ela conferir.
 
 ## 7. Ponha no vídeo
 

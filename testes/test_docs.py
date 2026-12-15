@@ -157,3 +157,11 @@ def test_transcricao_se_le_pelo_comando_texto():
     assert "`texto`" in SKILL.read_text(encoding="utf-8")
     for nome in ("03-cortes.md", "04-legenda.md", "05-motion.md"):
         assert 'bora.py" texto --projeto' in (RAIZ / "etapas" / nome).read_text(encoding="utf-8"), nome
+
+
+def test_versao_nova_so_com_ok_da_pessoa():
+    """Ela pediu (15/12): nada de versão 2, 3, 4 gerada sozinha; cada nova versão espera o ok."""
+    raiz = Path(__file__).resolve().parent.parent
+    skill = (raiz / "SKILL.md").read_text(encoding="utf-8")
+    assert "Uma versão de cada vez" in skill and "Nunca gere a versão 2" in skill
+    assert "não gere de novo por conta própria" in (raiz / "etapas" / "05b-cenas.md").read_text(encoding="utf-8")
