@@ -1,44 +1,44 @@
 # Editor do Bora Pra Prática
 
-Editor de vídeo grátis, em português, que roda dentro do Claude Code, no seu computador. Você grava, conversa
-com o Claude e ele edita com você: corta os erros e as pausas, põe legenda, zoom e música, acerta o volume e
-ajuda a escolher a thumb.
+**Edite os seus vídeos conversando com o Claude, em português e de graça.** Você grava, fala o que quer e ele edita com
+você: corta os erros, põe legenda, animação e música, e deixa tudo pronto pra postar. Roda no seu computador, dentro do
+Claude Code. O comando é `/bora`.
 
-Feito pelo canal Bora Pra Prática. O comando é `/bora`.
+Feito pelo canal Bora Pra Prática, pra quem nunca editou e tem um PC com Windows, mesmo simples, sem placa de vídeo.
 
-## Pra quem é
+## Que vídeos dá pra fazer
 
-- Quem nunca editou e quer começar um canal, melhorar os próprios vídeos ou editar pra outras pessoas.
-- Quem tem um PC com Windows, mesmo simples, sem placa de vídeo.
+### Vídeo deitado, pro YouTube (16:9)
 
-## O que ele faz
+- **Você falando pra câmera**: ele corta os erros, as repetições e as pausas, e põe animação, legenda, zoom e música.
+- **Tutorial gravando a tela**: o mesmo, pra aula, jogo e passo a passo no computador.
+- **Animação com a sua voz**: você grava só o áudio, de até 15 minutos, e ele vira um vídeo animado, sem você aparecer.
+- **Documentário com fotos**: a sua narração com as fotos andando na tela, pra história, biografia e curiosidade.
 
-Nesta versão, o modo **vídeo gravado** (você falando pra câmera ou gravação de tela):
+### Vídeo em pé, pros Shorts, Reels e TikTok (9:16)
 
-- transcreve a sua fala no seu PC (o áudio não vai pra internet);
-- lê o que você falou e propõe cortar os erros, as repetições, as muletas ("éé", "hum") e até o "vou fazer de novo", e
-  você ouve cada corte antes de aprovar;
-- encurta as pausas longas no ritmo que você escolher;
-- faz a legenda com a palavra falada em destaque, na fonte e na cor do seu canal;
-- cria cenas animadas: você encolhe pra dentro de um quadro e a animação mostra o que você está explicando;
-- dá zoom nos cortes, põe a música baixinha por baixo da voz e deixa o volume no padrão do YouTube;
-- revisa o vídeo final sozinho e mostra quadros pra você escolher a thumb.
+- **Cortes de um vídeo longo ou de uma live**: ele acha os melhores trechos e faz vários Shorts de uma vez, com título,
+  legenda e animação.
+- **Animação com a sua voz**: um áudio curto vira um Short animado.
+- **História com fotos**, em pé.
 
-No modo **só a sua voz**, um áudio de até 15 minutos vira um vídeo de animação com legenda, em pé (Shorts) ou
-deitado, sem você aparecer. Antes, ele corta os erros e as pausas do áudio, com a sua aprovação.
+Em todos, você aprova cada passo. Os cortes, por exemplo, você ouve um por um antes de valerem.
 
-No modo **história com imagens**, a sua narração vira um documentário com fotos que andam devagar na tela.
+## O que vem junto
 
-No modo **Shorts de um vídeo longo**, uma live ou um vídeo do canal vira vários cortes em pé, com título, legenda, pausas
-cortadas e animação onde ajuda.
+- **12 estilos** pro visual do vídeo (jornal, quadro-negro, caderno, quadrinhos, neon, terror e outros), ou um estilo
+  parecido com um vídeo de que você gosta, a partir de um print.
+- **177 fontes** do Google, todas com os acentos do português.
+- **1.282 músicas e 193 efeitos sonoros** liberados pra vídeo monetizado. Você ouve, escolhe pelo número, e o crédito sai
+  escrito.
+- **Animações prontas**: ranking, conversa de WhatsApp, notificação, linha do tempo, antes e depois e gráficos.
+- **Legenda de uma linha só**, com a palavra forte na cor do seu canal.
+- **Voz mais limpa**, sem o chiado do fundo, e o volume no padrão do YouTube.
+- **Título, descrição e capítulos** prontos pra colar.
+- **Fotos de banco grátis** (Pexels) pras histórias, com uma conta grátis sua.
+- Uma **revisão automática** do vídeo final e quadros pra escolher a thumb.
 
-E em todos os modos:
-
-- **voz mais limpa**, sem o chiado do fundo;
-- **animações prontas**: personagens, ranking, conversa de WhatsApp, notificação, linha do tempo, antes e depois, gráfico;
-- **vários Shorts de uma vez**, todos no mesmo estilo;
-- **título, descrição e capítulos** prontos pra colar, já com os créditos;
-- **fotos de banco grátis** (Pexels) pras histórias, com uma conta grátis sua.
+A sua fala é transcrita no seu PC: o áudio não vai pra internet.
 
 ## O que você precisa
 
@@ -53,11 +53,9 @@ e o HyperFrames (cerca de 110 MB).
 
 ## Os estilos
 
-Vêm **12 estilos prontos**. Cada um muda fundo, cores, caixas, bordas e fonte de uma vez. Antes de editar, o Claude mostra
-esta imagem e você responde só o número. Também pode mandar um **print ou um vídeo** de que você gosta, e ele monta um
-estilo parecido pra você.
+Antes de editar, o Claude mostra esta imagem e você responde só o número. A cor e a fonte dá pra trocar depois.
 
-![Os 12 estilos prontos](cenas/visuais/mostruario.jpg)
+![Os 12 estilos](cenas/visuais/mostruario.jpg)
 
 ## As fontes
 
