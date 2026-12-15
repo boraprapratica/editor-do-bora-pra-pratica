@@ -115,3 +115,12 @@ def test_trechos_seguidos_viram_um_so():
     tr = shorts.juntar_vizinhos(shorts.ler_trechos("1-1.75, 1.8-2.5", ws), ws)
     assert len(tr) == 1 and len(tr[0][1]) == 4
     assert len(shorts.juntar_vizinhos(shorts.ler_trechos("1.8-2.5, 1-1.75", ws), ws)) == 2
+
+
+def test_lista_do_lote():
+    itens = shorts.ler_lote("# comentário\num | 1-9 | por que o youtube / não entrega?\ndois | 2:00-2:30\n")
+    assert itens[0] == {"nome": "um", "trechos": "1-9", "titulo": ["POR QUE O YOUTUBE", "NÃO ENTREGA?"]}
+    assert itens[1]["titulo"] == ["", ""]
+    for ruim in ("so o nome", "a | 1-9\nA | 2-9", ""):
+        with pytest.raises(ErroBora):
+            shorts.ler_lote(ruim)

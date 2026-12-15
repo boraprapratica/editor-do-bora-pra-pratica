@@ -1,0 +1,4 @@
+:root{--papel:radial-gradient(ellipse at 36% 38%,#3B2C1B 0%,#1D1610 52%,#0B0806 100%);--pontos:none;--linha:rgba(200,150,62,.6);--borda:var(--destaque);--claro:#F4EFE4;--claro2:#D9CFBB;--sobre-claro:#1D1610;--texto:#F4EFE4;--curva:.15;--sombra:0 18px 44px rgba(0,0,0,.6);--aperto:0;--faixa:#0B0806;--sobre-faixa:#F4EFE4;
+--cartao:linear-gradient(180deg,rgba(60,46,30,.92),rgba(24,18,12,.95));--borda-cartao:2px solid rgba(200,150,62,.75);--raio-cartao:4px}
+#root::before{content:"";position:absolute;inset:34px;border:2px solid rgba(200,150,62,.38)}
+#root::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 50%,transparent 55%,rgba(0,0,0,.55) 100%)}

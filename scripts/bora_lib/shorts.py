@@ -207,7 +207,7 @@ def _video(p: Projeto, segs: list[edl.Segmento], infos: dict[str, Info], rosto, 
 
 
 def novo(p: Projeto, nome: str, texto_trechos: str, rosto: tuple[float, float] = (.5, .4), layout: str = "caixa",
-         cores: tuple[str, str, str] | None = None, fonte: str | None = None) -> dict:
+         cores: tuple[str, str, str] | None = None, fonte: str | None = None, visual: str | None = None) -> dict:
     infos = {f.id: Info.de_dict(f.info) for f in p.fontes}
     palavras = _palavras(p)
     trechos = juntar_vizinhos(ler_trechos(texto_trechos, palavras), palavras)
@@ -227,7 +227,7 @@ def novo(p: Projeto, nome: str, texto_trechos: str, rosto: tuple[float, float] =
     pasta = pasta_short(p, nome)
     c = {"versao": 1, "nome": nome, "projeto": p.nome, "short": True, "trechos": texto_trechos, "de": 0.0, "dur": dur, "q_ini": 0, "q_fim": quadros,
          "w": W, "h": H, "fps": [fps.numerator, fps.denominator], "video": True, "rosto": [.5, .4], "layout": layout,
-         "cores": cenas.tema(*(cores or cenas.cores_do_canal(p.canal))), "fonte": fonte or cenas.fonte_do_canal(p.canal),
+         **cenas.aparencia(visual, p.canal, cores, fonte),
          "palavras": _palavras_no_short(trechos, segs, infos), "aprovada": False, "legenda": True}
     if layout == "caixa":
         c["eu0"] = CAIXA
@@ -269,7 +269,7 @@ def _cmd_novo(args):
     except (ValueError, AssertionError):
         raise ErroBora("O --rosto é o centro do rosto na tela, de 0 a 1: largura,altura. Por exemplo: --rosto 0.48,0.38.") from None
     from .fontes import exigir
-    r = novo(_p(args), args.nome, args.trechos, rosto, args.layout, cenas._tres_cores(args), exigir(args.fonte) if args.fonte else None)
+    r = novo(_p(args), args.nome, args.trechos, rosto, args.layout, cenas._tres_cores(args), exigir(args.fonte) if args.fonte else None, args.visual)
     return r if args.json else r["texto"]
 
 
@@ -292,6 +292,90 @@ def _cmd_listar(args):
                      for c in listar(_p(args))) or "Nenhum Short ainda."
 
 
+# ---------------- vários de uma vez ----------------
+
+def ler_lote(texto: str) -> list[dict]:
+    """Uma linha por Short: nome | trechos | LINHA DE CIMA / LINHA DE BAIXO (o título é opcional). # é comentário."""
+    lote = []
+    for n, linha in enumerate(texto.splitlines(), 1):
+        linha = linha.split("#", 1)[0].strip()
+        if not linha:
+            continue
+        partes = [x.strip() for x in linha.split("|")]
+        if len(partes) < 2 or not partes[0] or not partes[1]:
+            raise ErroBora(f"Linha {n} da lista: escreva nome | trechos | título (o título é opcional).")
+        cima, _, baixo = (partes[2] if len(partes) > 2 else "").partition("/")
+        lote.append({"nome": partes[0], "trechos": partes[1], "titulo": [cima.strip().upper(), baixo.strip().upper()]})
+    if not lote:
+        raise ErroBora("A lista de Shorts está vazia.")
+    if len({slug(x["nome"]) for x in lote}) < len(lote):
+        raise ErroBora("Tem dois Shorts com o mesmo nome na lista.")
+    return lote
+
+
+def lote(p: Projeto, itens: list[dict], **comum) -> tuple[list[dict], str]:
+    """Cria todos com o mesmo estilo. Um que dê erro não para os outros."""
+    feitos, linhas = [], []
+    for i, x in enumerate(itens, 1):
+        print(f"Short {i} de {len(itens)}: {x['nome']}...", file=sys.stderr, flush=True)
+        try:
+            r = novo(p, x["nome"], x["trechos"], **comum)
+        except ErroBora as e:
+            linhas.append(f"✗ {x['nome']}: {e}")
+            continue
+        if x["titulo"][0]:
+            js = Path(r["desenho"])
+            esq = js.read_text(encoding="utf-8")
+            if esq == ESQUELETO:
+                cima, baixo = x["titulo"]
+                escrever_texto(js, esq.replace('B.titulo("LINHA DE CIMA", "LINHA DE BAIXO")', f"B.titulo({json.dumps(cima, ensure_ascii=False)}, {json.dumps(baixo or None, ensure_ascii=False)})"))
+        feitos.append({**r, "nome": x["nome"]})
+        situacao = "ARRUME OS TRECHOS" if r["avisos"] else "corte limpo"
+        linhas.append(f"{'⚠' if r['avisos'] else '✓'} {x['nome']}: {r['dur']:.1f} s, {situacao}" + ("".join(f"\n    {a}" for a in r["avisos"])))
+    return feitos, "\n".join(linhas)
+
+
+def montar_todos(p: Projeto, musica: Path | None) -> str:
+    """Gera os que já têm desenho e ainda não foram gerados, ou mudaram depois."""
+    saida = []
+    for c in listar(p):
+        pasta = c["pasta"]
+        js = pasta / "cena.js"
+        if js.read_text(encoding="utf-8") == ESQUELETO:
+            saida.append(f"– {c['nome']}: ainda sem título nem desenho")
+            continue
+        mp4 = pasta / "cena.mp4"
+        if mp4.exists() and mp4.stat().st_mtime > max(js.stat().st_mtime, (pasta / "legenda.txt").stat().st_mtime if (pasta / "legenda.txt").exists() else 0):
+            saida.append(f"= {c['nome']}: já estava pronto")
+            continue
+        print(f"Gerando {c['nome']}...", file=sys.stderr, flush=True)
+        try:
+            cenas.montar(pasta, musica)
+            saida.append(f"✓ {c['nome']}: {mp4}")
+        except ErroBora as e:
+            saida.append(f"✗ {c['nome']}: {e}")
+    return "\n".join(saida) or "Nenhum Short ainda."
+
+
+def _cmd_lote(args):
+    try:
+        rosto = tuple(float(x) for x in args.rosto.split(","))
+        assert len(rosto) == 2 and all(0 <= v <= 1 for v in rosto)
+    except (ValueError, AssertionError):
+        raise ErroBora("O --rosto é o centro do rosto na tela, de 0 a 1: largura,altura. Por exemplo: --rosto 0.48,0.38.") from None
+    from .fontes import exigir
+    itens = ler_lote(Path(args.lista).read_text(encoding="utf-8"))
+    feitos, txt = lote(_p(args), itens, rosto=rosto, layout=args.layout, cores=cenas._tres_cores(args),
+                       fonte=exigir(args.fonte) if args.fonte else None, visual=args.visual)
+    if args.json:
+        return {"feitos": feitos, "texto": txt}
+    return f"{len(feitos)} de {len(itens)} Shorts separados, todos com o mesmo estilo:\n{txt}\nA fala de cada um: short listar e o cena.js de cada pasta."
+
+
+def _cmd_montar_todos(args):
+    return montar_todos(_p(args), Path(args.musica) if args.musica else None)
+
+
 def registrar(sub) -> None:
     raiz = sub.add_parser("short", help="Shorts em pé tirados de um vídeo longo já transcrito")
     s = raiz.add_subparsers(dest="acao", metavar="<ação>", required=True)
@@ -307,6 +391,7 @@ def registrar(sub) -> None:
     a = add("novo", "separa os trechos, corta as pausas e mostra a fala com os tempos", _cmd_novo)
     a.add_argument("--trechos", required=True, help="tempos do vídeo original, na ordem do Short: \"12:30.4-12:58, 13:10-13:22\"")
     a.add_argument("--rosto", default="0.5,0.4", help="centro do rosto na tela, de 0 a 1 (largura,altura)")
+    a.add_argument("--visual", help="número ou nome do visual (visual mostrar); sem ele, o do canal")
     a.add_argument("--fonte", help="nome ou número da fonte (fontes mostrar); sem ela, a do canal ou Poppins")
     a.add_argument("--layout", choices=("caixa", "cheia", "quadro"), default="caixa",
                    help="caixa: título em cima e a pessoa numa caixa no meio; cheia: a pessoa na tela toda; quadro: o vídeo deitado inteiro")
@@ -319,3 +404,17 @@ def registrar(sub) -> None:
     a.add_argument("--musica", help="música de fundo")
     a.add_argument("--reusar", action="store_true", help="refaz só legenda, música e som")
     add("listar", "mostra os Shorts do projeto", _cmd_listar)
+    a = s.add_parser("lote", help="separa vários Shorts de uma vez, todos com o mesmo estilo")
+    a.add_argument("--projeto", required=True)
+    a.add_argument("--lista", required=True, help="arquivo .txt, uma linha por Short: nome | trechos | LINHA DE CIMA / LINHA DE BAIXO")
+    a.add_argument("--rosto", default="0.5,0.4")
+    a.add_argument("--visual")
+    a.add_argument("--fonte")
+    a.add_argument("--layout", choices=("caixa", "cheia", "quadro"), default="caixa")
+    for k in ("destaque", "segunda", "fundo"):
+        a.add_argument(f"--{k}")
+    a.set_defaults(funcao=_cmd_lote)
+    a = s.add_parser("montar-todos", help="gera todos os Shorts que já têm desenho (os prontos e iguais ficam)")
+    a.add_argument("--projeto", required=True)
+    a.add_argument("--musica")
+    a.set_defaults(funcao=_cmd_montar_todos)

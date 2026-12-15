@@ -124,8 +124,9 @@ Mais: vídeos virais, roteiro, vídeo com vídeo, thumb e animação 3D (Editor 
   3.0 ainda vai sair. Depois volte pro que dá pra fazer aqui. Fale disso uma vez só, nunca no meio de uma edição, e não
   prometa views nem dinheiro.
 
-**Antes de começar a editar, em qualquer modo:** mostre a imagem das fontes e deixe a pessoa escolher pelo número. Siga a
-`etapas/01b-fonte.md`. Só pule se ela já disse qual quer ou se está continuando um vídeo pela metade.
+**Antes de começar a editar, em qualquer modo:** mostre a imagem dos 12 estilos e a das fontes, e deixe a pessoa
+escolher pelo número. Ela também pode mandar um print ou vídeo de referência. Siga a
+`etapas/01b-escolher-estilo.md`. Só pule se ela já disse qual quer ou se está continuando um vídeo pela metade.
 
 ## Modo 1: vídeo gravado, etapa por etapa
 
@@ -135,7 +136,7 @@ O roteiro completo está em `modos/video-gravado.md`. Abra cada etapa só quando
 |---|---|---|
 | Conferir o PC (primeira vez) | `etapas/00-conferir-pc.md` | `conferir`, `instalar`, `preparar-ambiente` |
 | Estilo do canal (primeira vez) | `etapas/01-estilo-do-canal.md` | `estilo criar`, `estilo validar`, `ritmo` |
-| Fonte do vídeo | `etapas/01b-fonte.md` | `fontes mostrar`, `fontes usar` |
+| Estilo e fonte do vídeo, ou referência | `etapas/01b-escolher-estilo.md` | `visual mostrar`, `visual usar`, `visual referencia`, `visual criar`, `fontes mostrar` |
 | Projeto e transcrição | `etapas/02-transcrever.md` | `novo`, `inventario`, `sincronizar`, `transcrever` |
 | Cortes | `etapas/03-cortes.md` | `propor-cortes`, `texto`, `aprovar`, `cortar` |
 | Legenda | `etapas/04-legenda.md` | `legendar` |

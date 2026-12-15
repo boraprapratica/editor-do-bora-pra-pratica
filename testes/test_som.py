@@ -122,7 +122,7 @@ def test_pipeline_sem_musica_na_pasta_avisa_e_segue(bora_home_tmp, capsys):
     p = _projeto(bora_home_tmp)
     r = som.processar(p)
     err = capsys.readouterr().err
-    assert "Biblioteca de Áudio do YouTube" in err
+    assert "musica ouvir" in err
     assert r["musica"] is None
     assert _amostras(p.caminho("trabalho/mix.wav")) == _amostras(p.caminho("trabalho/voz.wav"))
     lufs, pico = som.medir_lufs(p.caminho("trabalho/mix.wav"))
@@ -225,3 +225,41 @@ def test_musica_curta_repete_sem_cadeia_de_copias(tmp_path, monkeypatch):
     ref = np.concatenate([m[:ns]] + [laco] * 30)[:30 * 48000]
     assert np.max(np.abs(y - ref)) < 2e-3
     assert sorted(a.name for a in tmp_path.iterdir()) == ["curta.wav", "m.wav"]  # sem sobra
+
+
+def _fala_falsa(arq, ruido, dur=6.0):
+    """Tom que liga e desliga (a "fala") com chiado por baixo, a 48 kHz."""
+    import wave
+    import numpy as np
+    n = int(48000 * dur)
+    t = np.arange(n) / 48000
+    fala = .3 * np.sin(2 * np.pi * 300 * t) * (np.floor(t * 2) % 2 == 0)
+    x = fala + ruido * np.random.default_rng(1).normal(size=n)
+    with wave.open(str(arq), "wb") as w:
+        w.setnchannels(1), w.setsampwidth(2), w.setframerate(48000)
+        w.writeframes((np.clip(x, -1, 1) * 32767).astype("<i2").tobytes())
+    return fala
+
+
+def test_chiado_sai_sem_atrasar_a_voz(tmp_path):
+    import subprocess
+    import numpy as np
+    from bora_lib import som
+    arq = tmp_path / "v.wav"
+    fala = _fala_falsa(arq, .01)
+    filtro, fez = som.filtro_de_chiado(arq)
+    assert "afftdn" in filtro and "chiado" in fez
+    y = np.frombuffer(subprocess.run(["ffmpeg", "-v", "error", "-i", str(arq), "-af", filtro, "-f", "f32le", "-"], capture_output=True).stdout, np.float32)
+    assert len(y) == len(fala)
+    assert np.std(y[26000:46000]) < .65 * .01  # o respiro ficou mais limpo
+    erro = [np.std(np.roll(y, d)[2000:-2000] - fala[2000:-2000]) for d in (-24, 0, 24)]
+    assert min(erro) == erro[1]  # no lugar certo, com folga de meio milissegundo
+
+
+def test_gravacao_limpa_ou_com_musica_alta_nao_muda(tmp_path):
+    from bora_lib import som
+    _fala_falsa(tmp_path / "limpa.wav", .0002)
+    _fala_falsa(tmp_path / "alta.wav", .12)
+    assert som.filtro_de_chiado(tmp_path / "limpa.wav")[0] == ""
+    f, fez = som.filtro_de_chiado(tmp_path / "alta.wav")
+    assert f == "" and "barulho alto" in fez

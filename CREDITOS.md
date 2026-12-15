@@ -61,3 +61,11 @@ As peças e os movimentos de `cenas/` e os sons de `scripts/bora_lib/sons.py` fo
 As 177 fontes da pasta `fontes/` vieram do Google Fonts (https://github.com/google/fonts), sem alteração nos arquivos. Cada uma é
 dos seus autores e tem a licença dela em `fontes/licencas/` (SIL OFL 1.1 ou Apache 2.0): pode usar em vídeo, thumb e logo, até
 em trabalho pago, e pode repassar junto com um programa. Não pode vender a fonte sozinha.
+
+## Músicas e efeitos
+
+A skill traz só a lista (`audio/`), sem os arquivos: a música ou o efeito escolhido é baixado direto do site do autor.
+
+- Músicas de Kevin MacLeod (incompetech.com), licença Creative Commons Atribuição 4.0: o crédito vai na descrição do vídeo.
+- Músicas em CC0 (domínio público) do OpenGameArt e do Free Music Archive.
+- Efeitos em CC0 do Freesound, cada um com a página do autor em `audio/efeitos.json`.

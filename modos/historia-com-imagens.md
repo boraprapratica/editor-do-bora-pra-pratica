@@ -12,15 +12,20 @@ história da família ou da empresa. Usa o mesmo comando do modo só voz (`cena 
 2. **Imagens.** Pergunte o que ela já tem. De onde pode vir:
    - fotos dela, da família ou da empresa;
    - acervo em **domínio público** ou com licença livre (Wikimedia Commons, Biblioteca Nacional Digital, Library of Congress);
+   - **fotos de banco grátis (Pexels)**, que liberam uso comercial. Na primeira vez, ela cria uma conta grátis em
+     https://www.pexels.com/api/ e pede a chave. Rode `banco chave`: ele abre um arquivo no Bloco de Notas, ela cola a chave
+     ali, salva e fecha. **Nunca peça a chave no chat** e não leia esse arquivo. Depois: `banco buscar --termo "old car"`
+     (em inglês acha mais), mande a folha numerada, e com o número dela `banco baixar --numero 4 --pasta "<pasta imagens>"`.
+     O crédito vai sozinho pro `creditos.txt`. Foto de banco é de outro lugar e outra época: não apresente como foto do fato;
    - imagens que ela mesma gerou com IA. Nunca apresente imagem de IA como foto de verdade: avise isso no vídeo.
 
    Foto tirada do Google, de jornal ou de filme **não** pode. Antes de baixar qualquer arquivo, mostre a lista (imagem,
    endereço, licença) e espere o ok. Anote autor e licença de cada uma em `creditos.txt`, na pasta do vídeo.
 3. **Quantidade.** Uma imagem a cada 4 a 7 segundos: 1 minuto pede de 9 a 14. Com menos, use a mesma foto duas vezes, uma
    inteira e outra de perto num detalhe (`foco`).
-4. **Criar.** Antes, mostre a imagem das fontes e deixe ela escolher pelo número (`etapas/01b-fonte.md`). Depois,
-   `cena nova --nome "<nome>" --voz "<áudio>" --formato 16:9 --fonte <número>` com as cores. Pra história antiga, uma sugestão:
-   `--destaque "#C8963E" --segunda "#F4EFE4" --fundo "#14100C"`. Ponha as imagens na pasta `imagens` do vídeo, com nomes
+4. **Criar.** Antes, mostre as imagens dos estilos e das fontes e deixe ela escolher pelo número (`etapas/01b-escolher-estilo.md`). Depois,
+   `cena nova --nome "<nome>" --voz "<áudio>" --formato 16:9 --visual <número>`. Pra história antiga, sugira o 3 (Documentário) ou o
+   4 (Jornal). Ponha as imagens na pasta `imagens` do vídeo, com nomes
    simples (`01-oficina.jpg`).
 5. **Olhar cada imagem.** Abra uma por uma antes de usar: veja onde está o rosto ou o assunto, pra acertar o `foco`.
 6. **Desenhar.** Siga a `etapas/05b-cenas.md` com as peças daqui de baixo. Mostre antes a lista: tempo, frase e imagem.

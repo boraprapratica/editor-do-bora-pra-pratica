@@ -1,10 +1,15 @@
+/* o que cada visual (cenas/visuais/) pode trocar; aqui ficam os valores do visual 1 */
+:root{--papel:radial-gradient(ellipse at 38% 44%,var(--brilho) 0%,var(--meio) 46%,var(--fundo) 100%);--claro:#FFFFFF;--claro2:#C4C4CC;--sobre-claro:#111;--cinza:#77777D;--cinza2:#3A3A3F;--escuro:#4E4E54;--escuro2:#232326;
+--linha:rgba(255,255,255,.22);--borda:rgba(255,255,255,.8);--traco:0 solid transparent;--curva:1;--sombra:0 16px 36px rgba(0,0,0,.45);--sombra-leve:0 8px 18px rgba(0,0,0,.45);--sombra-texto:0 8px 34px rgba(0,0,0,.6);--aperto:-.025em;
+--dia:rgba(255,255,255,.06);--apagado:rgba(255,255,255,.42);--faixa:#0B0B0D;--sobre-faixa:#fff;--pontos:radial-gradient(rgba(255,255,255,.08) 2.5px,transparent 3px);
+--cartao:linear-gradient(180deg,var(--vidro1),var(--vidro2));--borda-cartao:2px solid rgba(255,255,255,.16);--raio-cartao:32px;--sombra-cartao:0 40px 90px rgba(0,0,0,.55)}
 *{margin:0;padding:0;box-sizing:border-box}
 html,body{overflow:hidden;background:var(--fundo)}
-#root{position:relative;overflow:hidden;font-family:"Titulo",sans-serif;font-weight:900;color:var(--texto);background:radial-gradient(ellipse at 38% 44%,var(--brilho) 0%,var(--meio) 46%,var(--fundo) 100%)}
+#root{position:relative;overflow:hidden;font-family:"Titulo",sans-serif;font-weight:900;font-variant-numeric:lining-nums;color:var(--texto);background:var(--papel)}
 .g,.o{position:absolute}.g{left:0;top:0;width:100%;height:100%}.o svg{display:block;width:100%;height:100%;overflow:visible}
 .luz{position:absolute;border-radius:50%}
-#pts{position:absolute;inset:-80px;background-image:radial-gradient(rgba(255,255,255,.08) 2.5px,transparent 3px);background-size:48px 48px}
-.vidro{background:linear-gradient(180deg,var(--vidro1),var(--vidro2));border:2px solid rgba(255,255,255,.16);border-radius:32px;box-shadow:0 40px 90px rgba(0,0,0,.55)}
+#pts{position:absolute;inset:-80px;background-image:var(--pontos);background-size:48px 48px}
+.vidro{background:var(--cartao);border:var(--borda-cartao);border-radius:var(--raio-cartao);box-shadow:var(--sombra-cartao)}
 .centro{display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.05}
 #eu{position:absolute;left:0;top:0;overflow:hidden;border:0 solid var(--destaque);z-index:50}
 #eu video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}

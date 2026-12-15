@@ -28,6 +28,19 @@ def sintetizar(tipo: str, variacao: int = 0):
     raise ValueError(f"som desconhecido: {tipo}")
 
 
+def de_arquivo(tipo: str):
+    """Efeito da biblioteca (risada, porta...): no máximo 2,5 s, com o pico no mesmo nível dos sons feitos aqui."""
+    import subprocess
+    import numpy as np
+    from .biblioteca import arquivo_do_efeito
+    arq = arquivo_do_efeito(tipo)
+    r = subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-i", str(arq), "-t", "2.5", "-af", "afade=t=out:st=2.2:d=0.3", "-ac", "1", "-ar", str(SR), "-f", "f32le", "-"],
+                       capture_output=True)
+    x = np.frombuffer(r.stdout, np.float32).astype(float)
+    pico = np.max(np.abs(x)) if x.size else 0
+    return x * (.32 / pico) if pico > 0 else x
+
+
 def faixa(eventos: list[dict], amostras: int, saida: Path, ganho_db: float = 0.0) -> Path:
     """WAV mono com cada som no seu tempo: eventos [{"tipo", "t", "vol"}]."""
     import numpy as np
@@ -36,7 +49,7 @@ def faixa(eventos: list[dict], amostras: int, saida: Path, ganho_db: float = 0.0
         p = round(e["t"] * SR)
         if not 0 <= p < amostras:
             continue
-        s = sintetizar(e["tipo"], i) * float(e.get("vol", 1))
+        s = (sintetizar(e["tipo"], i) if e["tipo"] in TIPOS else de_arquivo(e["tipo"])) * float(e.get("vol", 1))
         s = s[:amostras - p]
         x[p:p + s.size] += s
     x = np.clip(x * 10 ** (ganho_db / 20), -1, 1)

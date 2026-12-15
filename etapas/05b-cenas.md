@@ -45,6 +45,8 @@ Só com a voz:
 ```
 
 - `--canal "<canal>"` usa as cores e a fonte do canal no lugar das três cores.
+- `--visual 8` usa um dos 12 estilos prontos (papel, giz, neon, quadrinhos...), com cor, fundo, bordas e fonte de uma vez.
+  O desenho é o mesmo em todos: não escreva `#fff` nem cor fixa no `cena.js`, senão a peça some num fundo claro.
 - `--fonte "Bangers"` troca a fonte dos títulos e da legenda (sem ela, a do canal ou a Poppins). São 177 que já vêm com a
   skill: `fontes listar`. Escolha pelo assunto: terror, jogo, documentário, humor. Uma fonte só por vídeo.
 - Até 15 minutos por áudio. Com mais de 75 segundos, o vídeo já nasce **dividido em partes** (veja abaixo).
@@ -164,7 +166,8 @@ Escreva a palavra como aparece na fala que o comando mostrou (acento e pontuaç�
 
 ### Peças
 
-Todas aceitam no fim um `{ em: grupo }`. As cores são `"destaque"`, `"segunda"`, `"claro"`, `"escuro"` e `"cinza"`.
+Todas aceitam no fim um `{ em: grupo }`. As peças compostas (ranking, linha do tempo, antes e depois, barras) aparecem
+assim que são criadas: ponha num grupo e faça ele entrar na hora certa (`B.entra(g, t)`). As cores são `"destaque"`, `"segunda"`, `"claro"`, `"escuro"` e `"cinza"`.
 
 | Peça | Como chamar |
 |---|---|
@@ -189,6 +192,13 @@ Todas aceitam no fim um `{ em: grupo }`. As cores são `"destaque"`, `"segunda"`
 | Linha ligando duas coisas | `B.fio(x1, y1, x2, y2, t, { cor })` |
 | Gráfico de linha, sem número | `B.grafico(x, y, larg, alt, [0.1, 0.2, 0.9], t, dur)` |
 | Ícone | `B.icone("foguete", x, y, larg, { cor })` |
+| Ranking (top 3, top 5) | `var r = B.ranking(x, y, larg, ["Primeiro", "Segundo"], { ate: true })` e `B.linhaEntra(r, i, t)` pra cada linha, na palavra. `ate: true` conta de trás pra frente, com o 1 por último |
+| Conversa de WhatsApp | `var c = B.conversa(x, y, larg, { nome: "Cliente" })` e `B.mensagem(c, "texto", t, { meu: true })`. Nunca nome, número ou foto de gente de verdade |
+| Notificação que desce do alto | `B.notificacao("Novo inscrito", "Mais um no canal", t, { icone: "pessoas", dur: 2.4 })` |
+| Linha do tempo | `var l = B.linhaTempo(x, y, larg, ["1906", "1910"], { textos: ["Primeiro voo", "Fábrica"] })` e `B.marco(l, i, t)` |
+| Antes e depois | `B.antesDepois(x, y, larg, alt, "3 views", "30 mil views", t)`: o depois entra em t. No lugar do texto, pode ser `function (g, w, h) { ... }` desenhando dentro |
+| Barras que crescem | `B.barras(x, y, larg, alt, [["Jan", 0.2], ["Mar", 0.9]], t, { forte: 1, valores: ["2 mil", "40 mil"] })`. Altura de 0 a 1; `forte` pinta uma na cor de destaque |
+| Comentário | `B.comentario(x, y, larg, "texto", { curtidas: 120 })`: sai sem nome nem foto, de propósito |
 | Imagem da pessoa (PNG, JPG) | ponha o arquivo em `imagens\` na pasta da cena e use `B.imagem("logo.png", x, y, larg)` |
 | Desenho seu | `B.svg(x, y, larg, alt, "0 0 100 100", '<path .../>')` |
 | Caixa livre | `B.caixa(x, y, larg, alt, { estilo: "css", texto, tam })` |
@@ -225,6 +235,7 @@ Peça dentro de peça: `{ em: cartao }` usa posições contadas do canto de cima
 | Palavra de ênfase, com impacto | `B.enfase("COMIGO", t, ate)` |
 | Palavra gigante que escurece o resto por 1 segundo | `B.impacto("RETENÇÃO", t, { cor: "destaque", dur: 1 })` |
 | Um som sozinho | `B.som("impacto", t, 0.5)` (impacto, pop, moeda, tique) |
+| Efeito da biblioteca | `B.som("risada", t, 0.6)`: aplausos, risada, porta, dinheiro, acerto, erro, digitacao, camera, notificacao, carimbo, papel, coracao, trovao, suspense, glitch, rewind, clique, batida, estouro, whoosh. `"risada3"` é a terceira. Precisa do `efeitos baixar` uma vez. Whoosh nunca na troca de cena |
 
 - Peça sem movimento de entrada já está na tela desde o começo. `surge`, `bate`, `entra` e `aparece` escondem a peça até
   a hora deles. `fio`, `grafico` e `enfase` já nascem escondidos e entram no `t` que você passa.

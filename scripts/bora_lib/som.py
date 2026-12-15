@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import json
 import re
+import subprocess
 import sys
 import wave
 from pathlib import Path
@@ -80,10 +81,47 @@ def medir_como_aac(wav: Path) -> tuple[float, float]:
         tmp.unlink(missing_ok=True)
 
 
+ATRASO_LIMPEZA = 1200  # o afftdn devolve o som 25 ms depois (medido, a 48 kHz): sem tirar, a boca sai do lugar
+SEM_CHIADO_DB, FUNDO_ALTO_DB = 40.0, 14.0  # distância entre a fala e o fundo
+
+
+def fala_e_fundo(wav: Path) -> tuple[float, float]:
+    """(volume da fala, volume do fundo nos respiros) em dB, medidos a cada 10 ms."""
+    r = subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-i", str(wav), "-vn", "-af", "highpass=f=80", "-ac", "1", "-ar", "16000", "-f", "s16le", "-"],
+                       capture_output=True)
+    if r.returncode:
+        raise ErroBora(f"Não consegui ler o áudio {Path(wav).name}.")
+    import numpy as np
+    am = np.frombuffer(r.stdout, "<i2")
+    if len(am) < 1600:
+        return -20.0, -90.0
+    q = am[:len(am) // 160 * 160].reshape(-1, 160)
+    db = np.concatenate([20 * np.log10(np.sqrt(((b.astype(np.float32) / 32768) ** 2).mean(1)) + 1e-6)
+                         for b in (q[i:i + 6000] for i in range(0, len(q), 6000))])  # um minuto por vez, por causa da memória
+    db = db[db > -100] if (db > -100).any() else db  # silêncio digital (corte, áudio de IA) não é fundo
+    return float(np.percentile(db, 90)), float(np.percentile(db, 5))
+
+
+def filtro_de_chiado(wav: Path) -> tuple[str, str]:
+    """(filtro do ffmpeg, o que fez). Tira só o que precisa: forte demais, a voz fica metálica. Pede o som a 48 kHz."""
+    fala, fundo = fala_e_fundo(wav)
+    folga = fala - fundo
+    if folga >= SEM_CHIADO_DB:
+        return "", "a gravação já está limpa, não mexi"
+    if folga < FUNDO_ALTO_DB:
+        return "", "tem música ou barulho alto junto da voz, e tirar estragaria a fala. Se der, grave de novo num lugar quieto"
+    tira = min(14.0, max(6.0, 44 - folga))
+    piso = min(-20.0, max(-80.0, fundo + 6))
+    return (f"aresample={SR},apad=pad_len={ATRASO_LIMPEZA},afftdn=nr={tira:.0f}:nf={piso:.0f},atrim=start_sample={ATRASO_LIMPEZA},asetpts=N/SR/TB",
+            f"tirei o chiado do fundo ({tira:.0f} dB)")
+
+
 def limpar_voz(entrada: Path, saida: Path) -> Path:
     saida = Path(saida)
     saida.parent.mkdir(parents=True, exist_ok=True)
-    _ffmpeg("-i", entrada, "-af", "highpass=f=80,acompressor=threshold=-18dB:ratio=2.5:attack=10:release=200",
+    chiado, fez = filtro_de_chiado(entrada)
+    print(f"Voz: {fez}.", file=sys.stderr, flush=True)
+    _ffmpeg("-i", entrada, "-af", (chiado + "," if chiado else "") + "highpass=f=80,acompressor=threshold=-18dB:ratio=2.5:attack=10:release=200",
             "-ar", SR, "-ac", 2, "-c:a", "pcm_s16le", saida)
     return saida
 
@@ -239,8 +277,8 @@ def creditos_musica(p: Projeto) -> str:
 
 AVISO_SEM_MUSICA = (
     "Seu estilo usa música, mas a pasta de músicas está vazia:\n  {pasta}\n"
-    "Para pegar uma música grátis: entre no YouTube Studio, abra a \"Biblioteca de Áudio do YouTube\" "
-    "(menu Áudio), filtre por \"Atribuição não necessária\", baixe uma música e coloque o arquivo nessa pasta.\n"
+    "Pra escolher uma das músicas grátis da skill: musica ouvir (abre a página com play) e musica baixar --numero <n> "
+    "--projeto \"<nome>\". Ou coloque nessa pasta uma música que você já tem.\n"
     "Por enquanto, vou seguir só com a sua voz."
 )
 

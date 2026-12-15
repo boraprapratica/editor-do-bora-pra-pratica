@@ -25,12 +25,20 @@ Nesta versão, o modo **vídeo gravado** (você falando pra câmera ou gravaçã
 - revisa o vídeo final sozinho e mostra quadros pra você escolher a thumb.
 
 No modo **só a sua voz**, um áudio de até 15 minutos vira um vídeo de animação com legenda, em pé (Shorts) ou
-deitado, sem você aparecer.
+deitado, sem você aparecer. Antes, ele corta os erros e as pausas do áudio, com a sua aprovação.
 
 No modo **história com imagens**, a sua narração vira um documentário com fotos que andam devagar na tela.
 
 No modo **Shorts de um vídeo longo**, uma live ou um vídeo do canal vira vários cortes em pé, com título, legenda, pausas
 cortadas e animação onde ajuda.
+
+E em todos os modos:
+
+- **voz mais limpa**, sem o chiado do fundo;
+- **animações prontas**: personagens, ranking, conversa de WhatsApp, notificação, linha do tempo, antes e depois, gráfico;
+- **vários Shorts de uma vez**, todos no mesmo estilo;
+- **título, descrição e capítulos** prontos pra colar, já com os créditos;
+- **fotos de banco grátis** (Pexels) pras histórias, com uma conta grátis sua.
 
 ## O que você precisa
 
@@ -43,6 +51,14 @@ O resto o bora confere e instala com a sua permissão: Python, ffmpeg (o program
 bibliotecas da skill (cerca de 200 MB) e o modelo de transcrição (cerca de 460 MB). Pras cenas animadas, também o Node
 e o HyperFrames (cerca de 110 MB).
 
+## Os estilos
+
+Vêm **12 estilos prontos**. Cada um muda fundo, cores, caixas, bordas e fonte de uma vez. Antes de editar, o Claude mostra
+esta imagem e você responde só o número. Também pode mandar um **print ou um vídeo** de que você gosta, e ele monta um
+estilo parecido pra você.
+
+![Os 12 estilos prontos](cenas/visuais/mostruario.jpg)
+
 ## As fontes
 
 Vêm **177 fontes** junto, todas do Google Fonts, livres pra usar em vídeo e com os acentos do português. Não precisa
@@ -50,10 +66,16 @@ instalar nenhuma. Antes de editar, o Claude mostra esta imagem e você responde 
 
 ![As fontes que vêm junto](fontes/mostruario.jpg)
 
+## Músicas e efeitos
+
+Uma biblioteca com **1.282 músicas** e **193 efeitos sonoros** (risada, aplauso, porta, dinheiro, trovão...), todos
+liberados pra vídeo monetizado. Você ouve numa página com play e escolhe pelo número. As do Kevin MacLeod pedem o crédito
+na descrição, e o bora escreve ele pra você. 65 músicas e todos os efeitos não pedem nada.
+
 ## Quanto custa
 
-Tudo grátis, fora o plano do Claude. Os programas que o bora usa são gratuitos e a música sugerida vem da
-Biblioteca de áudio do YouTube, também grátis. Editar um vídeo gasta parte do limite de uso do seu plano.
+Tudo grátis, fora o plano do Claude. Os programas que o bora usa são gratuitos e as músicas e os efeitos da
+biblioteca são de uso livre. Editar um vídeo gasta parte do limite de uso do seu plano.
 
 ## Como instalar
 
@@ -143,6 +165,7 @@ O **Editor Viral** cuida do canal inteiro. É a skill dos alunos da Ilha dos Cri
 |---|---|---|
 | Cortes, legenda, animação e música no seu vídeo | ✅ | 🔜 3.0 |
 | Shorts de um vídeo longo | ✅ | 🔜 3.0 |
+| Estilos prontos, mais o que você criar por referência | 12 | 🔜 3.0, uns 30 |
 | História com as suas imagens | ✅ | 🔜 3.0 |
 | Achar vídeos virais e temas que estão estourando no seu nicho | | ✅ |
 | Roteiro pronto, no tom do seu canal | | ✅ |

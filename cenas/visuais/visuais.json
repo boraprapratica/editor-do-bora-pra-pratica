@@ -1,0 +1,14 @@
+{
+ "classico": {"numero": 1, "nome": "Clássico", "pra_que": "serve pra tudo: escuro, com brilho", "destaque": "#E5121D", "segunda": "#FFFFFF", "fundo": "#0D0D0E", "fonte": "Poppins"},
+ "limpo": {"numero": 2, "nome": "Limpo", "pra_que": "aula, tutorial, negócio e saúde", "destaque": "#2F5BFF", "segunda": "#FF7A45", "fundo": "#F5F6FA", "fonte": "Outfit"},
+ "documentario": {"numero": 3, "nome": "Documentário", "pra_que": "história, biografia e luxo", "destaque": "#C8963E", "segunda": "#F4EFE4", "fundo": "#14100C", "fonte": "DM Serif Display"},
+ "jornal": {"numero": 4, "nome": "Jornal", "pra_que": "notícia, política e história antiga", "destaque": "#B3121D", "segunda": "#3A3733", "fundo": "#EDE6D6", "fonte": "Playfair Display"},
+ "quadro-negro": {"numero": 5, "nome": "Quadro-negro", "pra_que": "aula, explicação e matemática", "destaque": "#FFD84D", "segunda": "#FF9EAA", "fundo": "#1F3B30", "fonte": "Caveat Brush"},
+ "caderno": {"numero": 6, "nome": "Caderno", "pra_que": "estudo, dica, lista e desabafo", "destaque": "#D7263D", "segunda": "#2456C8", "fundo": "#FBFAF3", "fonte": "Permanent Marker"},
+ "papel-recortado": {"numero": 7, "nome": "Papel recortado", "pra_que": "infantil, receita, humor leve", "destaque": "#E4572E", "segunda": "#2E86AB", "fundo": "#FFE2AE", "fonte": "Lilita One"},
+ "quadrinhos": {"numero": 8, "nome": "Quadrinhos", "pra_que": "humor, fofoca, herói e opinião", "destaque": "#E3182D", "segunda": "#1D5FD6", "fundo": "#FFD400", "fonte": "Bangers"},
+ "gamer": {"numero": 9, "nome": "Gamer", "pra_que": "jogo, curiosidade e ranking", "destaque": "#39E75F", "segunda": "#FFCF3F", "fundo": "#14143A", "fonte": "Pixelify Sans"},
+ "neon": {"numero": 10, "nome": "Neon", "pra_que": "música, tecnologia, anos 80", "destaque": "#FF2BD6", "segunda": "#18E0FF", "fundo": "#0B0618", "fonte": "Righteous"},
+ "planta-azul": {"numero": 11, "nome": "Planta azul", "pra_que": "ciência, obra, carro, como funciona", "destaque": "#2DE1FC", "segunda": "#FFD166", "fundo": "#0A2342", "fonte": "Chakra Petch"},
+ "terror": {"numero": 12, "nome": "Terror", "pra_que": "terror, crime e mistério", "destaque": "#DB1526", "segunda": "#E8DCC8", "fundo": "#0A0505", "fonte": "Creepster"}
+}

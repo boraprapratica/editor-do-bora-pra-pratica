@@ -114,3 +114,14 @@ def test_som_grava_mix_de_uma_vez(bora_home_tmp, monkeypatch):
     som.processar(p)
     assert "mix.wav" in trocados
     assert not [x.name for x in p.caminho("trabalho").iterdir() if "parcial" in x.name or x.suffix == ".tmp"]
+
+
+def test_audio_sozinho_vira_projeto_pra_cortar(bora_home_tmp, tmp_path):
+    import subprocess
+    from bora_lib import projeto
+    a = tmp_path / "fala.wav"
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "sine=f=300:d=3", str(a)], check=True)
+    p = projeto.criar("so voz", "c", [a])
+    f = p.fontes[0]
+    assert f.arquivo.endswith(".mov") and f.info["faixas_audio"] == 1 and abs(f.info["dur"] - 3) < .1
+    assert a.exists()  # o da pessoa fica como estava

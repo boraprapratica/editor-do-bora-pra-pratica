@@ -1,0 +1,4 @@
+:root{--texto:#33261C;--claro:#33261C;--claro2:#33261C;--sobre-claro:#FFF7E8;--cinza:#8B8780;--cinza2:#6C6861;--escuro:#57534C;--escuro2:#3A3733;--faixa:#33261C;--sobre-faixa:#FFF7E8;--dia:rgba(0,0,0,.06);--apagado:rgba(0,0,0,.4);--linha:rgba(0,0,0,.28);--borda:#33261C;--sombra-texto:none;--papel:#FFE2AE;--pontos:none;--curva:1.5;--sombra:0 11px 0 rgba(70,35,10,.24);--sombra-leve:0 6px 0 rgba(70,35,10,.24);--aperto:0;--borda:#FFF7E8;--faixa:#33261C;
+--cartao:#FFF7E8;--borda-cartao:0 solid transparent;--raio-cartao:38px 52px 34px 58px;--sombra-cartao:0 15px 0 rgba(70,35,10,.22)}
+#l1{background:#FFC773!important;box-shadow:0 14px 0 rgba(70,35,10,.14)}#l2{background:#F6A66B!important;box-shadow:0 -12px 0 rgba(70,35,10,.10)}
+.o>svg{filter:drop-shadow(0 0 2px rgba(70,35,10,.6)) drop-shadow(0 8px 0 rgba(70,35,10,.24))}

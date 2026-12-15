@@ -255,3 +255,11 @@ def test_avisa_quando_tem_texto_gigante_demais(tmp_path):
     r = _ensaio(tmp_path, 'for (var i = 0; i < 4; i++) B.impacto("OI", 0.5 + i * 1.8);')
     assert r["impactos"] == 4 and "textos gigantes" in cenas.aviso_parado(r)
     assert "textos gigantes" not in cenas.aviso_parado(_ensaio(tmp_path, 'B.impacto("OI", 1);'))
+
+
+def test_pecas_novas_existem_e_usam_as_cores_do_visual():
+    js = (cenas.RAIZ / "bora.js").read_text(encoding="utf-8")
+    for p in ("ranking", "linhaEntra", "conversa", "mensagem", "notificacao", "linhaTempo", "marco", "antesDepois", "barras", "comentario"):
+        assert f"B.{p} = function" in js
+    trecho = js[js.index("B.ranking = function"):js.index("// ---------- fotos")]
+    assert "var(--texto)" in trecho and "#fff\"" not in trecho

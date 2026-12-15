@@ -88,10 +88,31 @@ peça pra ela conectar de novo o pendrive ou HD (ou pôr o arquivo de volta lá,
 Mostre o que ficou pronto, com os caminhos:
 
 - o vídeo: o `.mp4` da pasta `entrega\`;
-- o texto de créditos pra descrição: `entrega\creditos.txt`;
+- os títulos e a descrição pronta: `entrega\descricao.txt` (com capítulos e créditos);
 - a thumb: `entrega\thumb.jpg`.
 
 A skill não publica nada. Quem sobe o vídeo no YouTube é ela.
+
+## 4b. Título, descrição e capítulos
+
+Leia a fala do vídeo pronto com `texto --projeto "<nome>" --saida-final` (os tempos já são os do vídeo cortado) e escreva:
+
+- **3 títulos** pra ela escolher: até 60 letras, com a promessa ou a dúvida que o vídeo responde, sem tudo em maiúscula e sem
+  prometer o que o vídeo não entrega. Use as palavras que ela fala.
+- **O texto da descrição:** 2 ou 3 frases no jeito dela, a primeira já dizendo do que é o vídeo (é o que aparece na busca), e
+  no fim até 3 hashtags. Salve num `.txt` na pasta `entrega`.
+- **Os capítulos** (vídeo com mais de 2 minutos): um por mudança de assunto, no tempo em que ela começa a falar dele, num
+  `.txt` com uma linha por capítulo: `0:00 Começo`. Nomes curtos, que digam o que vem.
+
+Depois junte tudo:
+
+```
+"<python do venv>" "<pasta da skill>/scripts/bora.py" descricao --projeto "<nome>" --texto "<arquivo do texto>" --capitulos "<arquivo dos capítulos>"
+```
+
+Ele confere as regras do YouTube (o primeiro em 0:00, pelo menos 3, 10 s entre eles), põe os créditos da música e das imagens
+no fim e salva `entrega\descricao.txt`. Se disser "ARRUME", acerte e rode de novo. No vídeo só de voz, use `--cena "<nome>"`.
+Mostre os títulos e a descrição pra ela aprovar.
 
 ## 5. Caderno de aprendizados
 

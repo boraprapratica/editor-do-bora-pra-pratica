@@ -32,9 +32,9 @@ function criarBora(C, gsap, tl, doc) {
   };
   function junta(o, p) { var r = {}, k; for (k in p) r[k] = p[k]; for (k in o || {}) r[k] = o[k]; return r; }
   function deg(id, a, b) { return '<defs><linearGradient id="' + id + '" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:' + a + '"/><stop offset="1" style="stop-color:' + b + '"/></linearGradient></defs>'; }
-  function cor(n) { return { destaque: [V, "var(--destaque2)"], segunda: [S, "var(--segunda2)"], cinza: ["#77777D", "#3A3A3F"], claro: ["#FFFFFF", "#C4C4CC"], escuro: ["#4E4E54", "#232326"] }[n || "destaque"] || [n, n]; }
+  function cor(n) { return { destaque: [V, "var(--destaque2)"], segunda: [S, "var(--segunda2)"], cinza: ["var(--cinza)", "var(--cinza2)"], claro: ["var(--claro)", "var(--claro2)"], escuro: ["var(--escuro)", "var(--escuro2)"] }[n || "destaque"] || [n, n]; }
   function fundoCor(n) { var c = cor(n); return "linear-gradient(140deg," + c[0] + "," + c[1] + ")"; }
-  function sobre(n) { return n === "claro" ? "#111" : n === "segunda" ? "var(--sobre-segunda)" : !n || n === "destaque" ? "var(--sobre-destaque)" : "#fff"; }
+  function sobre(n) { return n === "claro" ? "var(--sobre-claro)" : n === "segunda" ? "var(--sobre-segunda)" : !n || n === "destaque" ? "var(--sobre-destaque)" : "#fff"; }
 
   // ---------- peças ----------
   B.cartao = function (x, y, w, h, o) { // cartão de vidro; o.titulo em cima
@@ -43,14 +43,14 @@ function criarBora(C, gsap, tl, doc) {
   };
   B.selo = function (texto, x, y, o) { // plaquinha colorida
     o = o || {}; var tam = o.tam || 44, w = o.w || texto.length * tam * 0.68 + tam * 1.1;
-    return B.caixa(x, y, w, tam * 1.75, junta(o, { texto: texto, tam: tam, estilo: "border-radius:" + tam * 0.42 + "px;background:" + fundoCor(o.cor || "claro") + ";color:" + sobre(o.cor || "claro") + ";white-space:nowrap;box-shadow:0 14px 30px rgba(0,0,0,.45)" }));
+    return B.caixa(x, y, w, tam * 1.75, junta(o, { texto: texto, tam: tam, estilo: "border-radius:calc(" + tam * 0.42 + "px*var(--curva));background:" + fundoCor(o.cor || "claro") + ";color:" + sobre(o.cor || "claro") + ";white-space:nowrap;border:var(--traco);box-shadow:var(--sombra)" }));
   };
-  B.texto = function (texto, x, y, tam, o) { return B.caixa(x, y, (o && o.w) || W * 0.9, tam * 1.3, junta(o, { texto: texto, tam: tam, estilo: "letter-spacing:-.025em;text-shadow:0 8px 34px rgba(0,0,0,.6);color:" + ((o && o.cor === "destaque" && V) || (o && o.cor === "segunda" && S) || "#fff") })); };
+  B.texto = function (texto, x, y, tam, o) { return B.caixa(x, y, (o && o.w) || W * 0.9, tam * 1.3, junta(o, { texto: texto, tam: tam, estilo: "letter-spacing:var(--aperto);text-shadow:var(--sombra-texto);color:" + ((o && o.cor === "destaque" && V) || (o && o.cor === "segunda" && S) || "var(--texto)") })); };
   B.video = function (x, y, w, o) { // um vídeo (retângulo com play); o.pe = em pé, como um Short
-    o = o || {}; var h = w * (o.pe ? 1.6 : 0.58), ic = o.pe ? w * 0.42 : w * 0.24, e = B.caixa(x, y, w, h, junta(o, { estilo: "border-radius:" + w * 0.06 + "px;background:" + fundoCor(o.cor) + ";border:" + Math.max(3, w * 0.008) + "px solid rgba(255,255,255,.8);box-shadow:0 22px 50px rgba(0,0,0,.5)" }));
+    o = o || {}; var h = w * (o.pe ? 1.6 : 0.58), ic = o.pe ? w * 0.42 : w * 0.24, e = B.caixa(x, y, w, h, junta(o, { estilo: "border-radius:calc(" + w * 0.06 + "px*var(--curva));background:" + fundoCor(o.cor) + ";border:" + Math.max(3, w * 0.008) + "px solid var(--borda);box-shadow:var(--sombra)" }));
     B.svg(w / 2 - 4, h / 2 - 4, ic, ic, "0 0 100 100", '<circle cx="50" cy="50" r="46" fill="rgba(0,0,0,.35)"/><path d="M40 28l34 22-34 22z" fill="#fff"/>', { em: e }); return e;
   };
-  B.moeda = function (x, y, w, o) { w = w || 66; return B.caixa(x, y, w, w, junta(o, { texto: (o && o.texto) || "$", tam: w * 0.5, estilo: "border-radius:50%;background:" + fundoCor((o && o.cor) || "segunda") + ";color:" + sobre((o && o.cor) || "segunda") + ";border:3px solid rgba(255,255,255,.8);box-shadow:0 8px 18px rgba(0,0,0,.45)" })); };
+  B.moeda = function (x, y, w, o) { w = w || 66; return B.caixa(x, y, w, w, junta(o, { texto: (o && o.texto) || "$", tam: w * 0.5, estilo: "border-radius:50%;background:" + fundoCor((o && o.cor) || "segunda") + ";color:" + sobre((o && o.cor) || "segunda") + ";border:3px solid var(--borda);box-shadow:var(--sombra-leve)" })); };
   B.imagem = function (arquivo, x, y, w, o) { // PNG ou JPG da pasta "imagens" da cena
     var m = C.imagens[arquivo]; if (!m) throw new Error("não achei a imagem '" + arquivo + "' na pasta imagens da cena. Tem: " + (Object.keys(C.imagens).join(", ") || "nenhuma"));
     var e = B.caixa(x, y, w, (w * m[1]) / m[0], o), i = doc.createElement("img"); i.src = "assets/imagens/" + encodeURIComponent(arquivo); i.style.cssText = "display:block;width:100%;height:100%"; e.appendChild(i); return e;
@@ -66,7 +66,7 @@ function criarBora(C, gsap, tl, doc) {
   B.humor = function (e, qual, t) { var tr = qual === "triste"; tl.set(e.querySelector(".feliz"), { opacity: tr ? 0 : 1 }, t); tl.set(e.querySelector(".triste"), { opacity: tr ? 1 : 0 }, t); };
   B.seguranca = function (x, y, w, o) { return B.svg(x, y, w, w * 0.9, "0 0 340 306", '<path d="M60 256c0-40 50-60 110-60s110 20 110 60v50H60z" fill="#0E0E10" stroke="rgba(255,255,255,.45)" stroke-width="4"/><path d="M146 196l24 44 24-44z" fill="#fff"/><path d="M163 204h14l4 34-11 14-11-14z" style="fill:' + V + '"/><rect x="40" y="16" width="260" height="182" rx="52" fill="#E6E6EA" stroke="#fff" stroke-width="6"/><path d="M66 74h208v14c0 28-16 44-46 44s-44-14-50-34h-16c-6 20-20 34-50 34s-46-16-46-44z" fill="#0A0A0A"/><path d="M88 88l22 26M204 88l22 26" stroke="rgba(255,255,255,.35)" stroke-width="8" stroke-linecap="round"/><path d="M136 166q34-14 68 0" stroke="#111" stroke-width="9" stroke-linecap="round"/>', o); };
   B.pessoa = function (x, y, w, o) { var c = cor((o && o.cor) || "claro")[0]; return B.svg(x, y, w, w * 1.25, "0 0 120 150", '<circle cx="60" cy="46" r="32" style="fill:' + c + '"/><path d="M6 150c0-40 22-60 54-60s54 20 54 60z" style="fill:' + c + '"/>', o); };
-  B.barreira = function (x, y, w, o) { return B.caixa(x, y, w, 70, junta(o, { estilo: "border-radius:35px;border:3px solid rgba(255,255,255,.3);background:repeating-linear-gradient(120deg," + V + " 0 50px,#fff 50px 100px);box-shadow:0 20px 40px rgba(0,0,0,.5)" })); };
+  B.barreira = function (x, y, w, o) { return B.caixa(x, y, w, 70, junta(o, { estilo: "border-radius:calc(35px*var(--curva));border:3px solid var(--linha);background:repeating-linear-gradient(120deg," + V + " 0 50px,#fff 50px 100px);box-shadow:var(--sombra)" })); };
   B.barra = function (x, y, w, titulo, o) { // barra que enche: B.enche(barra, 0 a 1, t, dur)
     var e = B.caixa(x, y, w, 150, junta(o, { classe: "vidro" })); B.caixa(w / 2, 44, w - 40, 60, { em: e, texto: titulo, tam: 40 });
     var tr = B.caixa(w / 2, 106, w - 100, 38, { em: e, estilo: "border-radius:19px;background:rgba(0,0,0,.5);overflow:hidden" });
@@ -78,7 +78,7 @@ function criarBora(C, gsap, tl, doc) {
     B.caixa(w / 2 - 2, 60 * k - 2, w, 120 * k, { em: e, texto: o.titulo || "", tam: 48 * k, estilo: "border-radius:30px 30px 0 0;background:" + fundoCor("destaque") + ";color:var(--sobre-destaque)" });
     [160, 500].forEach(function (a) { B.caixa(a * k, 0, 18 * k, 62 * k, { em: e, estilo: "border-radius:12px;background:#eee;box-shadow:0 6px 12px rgba(0,0,0,.5)" }); });
     for (n = 1; n <= 31; n++) (function (n) {
-      var d = B.caixa((67 + ((n - 1) % 7) * 88) * k, (197 + Math.floor((n - 1) / 7) * 110) * k, 78 * k, 78 * k, { em: e, texto: String(n), tam: 33 * k, estilo: "border-radius:" + 20 * k + "px;background:rgba(255,255,255,.06);color:rgba(255,255,255,.42)" });
+      var d = B.caixa((67 + ((n - 1) % 7) * 88) * k, (197 + Math.floor((n - 1) / 7) * 110) * k, 78 * k, 78 * k, { em: e, texto: String(n), tam: 33 * k, estilo: "border-radius:" + 20 * k + "px;background:var(--dia);color:var(--apagado)" });
       d.luz = B.caixa(39 * k, 39 * k, 78 * k, 78 * k, { em: d, texto: String(n), tam: 33 * k, estilo: "border-radius:" + 20 * k + "px;opacity:0" }); d.px = x - w / 2 + d.cx; d.py = y - h / 2 + d.cy; e.dias[n] = d;
     })(n); return e;
   };
@@ -97,7 +97,7 @@ function criarBora(C, gsap, tl, doc) {
   };
   B.grafico = function (x, y, w, h, pontos, t, d, o) { // linha de gráfico SEM números; pontos de 0 a 1
     o = o || {}; var e = B.caixa(x, y, w, h, junta(o, { classe: "vidro" })), p = pontos.map(function (v, i) { return (40 + ((w - 80) * i) / (pontos.length - 1)).toFixed(1) + " " + (h - 40 - (h - 80) * v).toFixed(1); });
-    var g = B.svg(w / 2, h / 2, w, h, "0 0 " + w + " " + h, '<path d="M40 ' + (h - 40) + "H" + (w - 40) + '" stroke="rgba(255,255,255,.2)" stroke-width="4"/><path class="l" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1" d="M' + p.join("L") + '" style="stroke:' + cor(o.cor)[0] + '" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>', { em: e });
+    var g = B.svg(w / 2, h / 2, w, h, "0 0 " + w + " " + h, '<path d="M40 ' + (h - 40) + "H" + (w - 40) + '" style="stroke:var(--linha)" stroke-width="4"/><path class="l" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1" d="M' + p.join("L") + '" style="stroke:' + cor(o.cor)[0] + '" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>', { em: e });
     gsap.set(e, { opacity: 0 }); tl.set(e, { opacity: 1 }, t); // o painel só aparece na hora da linha
     tl.to(g.querySelector(".l"), { attr: { "stroke-dashoffset": 0 }, duration: d || 1, ease: "power1.inOut" }, t); return e;
   };
@@ -113,14 +113,14 @@ function criarBora(C, gsap, tl, doc) {
   };
   B.icones = Object.keys(I);
   B.icone = function (nome, x, y, w, o) {
-    if (!I[nome]) throw new Error("não existe o ícone '" + nome + "'. Existem: " + Object.keys(I).join(", ")); var c = cor(o && o.cor)[0], miolo = o && o.cor === "claro" && I[nome].indexOf(" A/>") > 0 ? "#151519" : "#fff"; // ícone claro: o desenho de dentro fica escuro
-    return B.svg(x, y, w, w, "0 0 100 100", I[nome].replace(/ A\/>/g, ' style="fill:' + c + '"/>').replace(/ Z\/>/g, ' fill="' + miolo + '"/>').replace(/ T\/>/g, ' stroke="' + miolo + '" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>').replace(/COR/g, c), o);
+    if (!I[nome]) throw new Error("não existe o ícone '" + nome + "'. Existem: " + Object.keys(I).join(", ")); var c = cor(o && o.cor)[0], miolo = o && o.cor === "claro" && I[nome].indexOf(" A/>") > 0 ? "var(--sobre-claro)" : "#fff"; // ícone claro: o desenho de dentro fica escuro
+    return B.svg(x, y, w, w, "0 0 100 100", I[nome].replace(/ A\/>/g, ' style="fill:' + c + '"/>').replace(/ Z\/>/g, ' style="fill:' + miolo + '"/>').replace(/ T\/>/g, ' style="stroke:' + miolo + '" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>').replace(/COR/g, c), o);
   };
 
   B.grupoEm = function (x, y, o) { // grupo com centro próprio: move, voa, surge, gira e pulo funcionam no conjunto inteiro
     var g = B.grupo(); if (o && o.em) o.em.appendChild(g); g.cx = x; g.cy = y; g.style.transformOrigin = x + "px " + y + "px"; return g;
   };
-  B.chao = function (y, o) { return B.caixa(W / 2, (y + H) / 2 + 30, W + 80, H - y + 60, junta(o, { estilo: "border-top:6px solid rgba(255,255,255,.22);background:linear-gradient(180deg,var(--vidro1),var(--fundo))" })); };
+  B.chao = function (y, o) { return B.caixa(W / 2, (y + H) / 2 + 30, W + 80, H - y + 60, junta(o, { estilo: "border-top:6px solid var(--linha);background:linear-gradient(180deg,var(--vidro1),var(--fundo))" })); };
   B.plateia = function (x, y, colunas, fileiras, larg, o) { // gente em fileiras, a de trás menor; devolve a lista, da frente pra trás
     var todos = [], l, c; for (l = fileiras - 1; l >= 0; l--) for (c = 0; c < colunas; c++) { var k = 1 - l * 0.12, p = B.pessoa(x + (c - (colunas - 1) / 2 + (l % 2) * 0.5) * larg * 1.12 * k, y - l * larg * 0.62, larg * k, junta(o, { cor: "cinza" })); p.fileira = l; todos.push(p); } return todos.reverse();
   };
@@ -134,6 +134,81 @@ function criarBora(C, gsap, tl, doc) {
   function bocas(c) { return '<path class="feliz" d="M76 136q24 24 48 0" stroke="' + c + '" stroke-width="8" stroke-linecap="round"/><path class="triste" d="M80 148q20-18 40 0" stroke="' + c + '" stroke-width="8" stroke-linecap="round" opacity="0"/>'; };
   B.amigo = function (x, y, w, o) { // outros personagens: o.tipo "bone" (redondo, de boné) ou "fone" (comprido, de fone). O B.humor funciona neles
     return B.svg(x, y, w, w * 1.15, "0 0 200 230", o && o.tipo === "fone" ? '<path d="M76 180v28M124 180v28" stroke="#2A2A2E" stroke-width="18" stroke-linecap="round"/><path d="M62 214h24M114 214h24" stroke="#fff" stroke-width="16" stroke-linecap="round"/><rect x="36" y="18" width="128" height="172" rx="58" fill="#4A4A52" stroke="#fff" stroke-opacity=".8" stroke-width="5"/><circle cx="76" cy="98" r="19" fill="#fff"/><circle cx="124" cy="98" r="19" fill="#fff"/><circle cx="78" cy="98" r="10" fill="#111"/><circle cx="122" cy="98" r="10" fill="#111"/>' + bocas("#fff") + '<path d="M30 96V80a70 70 0 0 1 140 0v16" style="stroke:var(--destaque)" stroke-width="13"/><rect x="14" y="76" width="30" height="56" rx="14" style="fill:var(--destaque)"/><rect x="156" y="76" width="30" height="56" rx="14" style="fill:var(--destaque)"/>' : '<path d="M70 180v28M130 180v28" stroke="#B9B9C2" stroke-width="18" stroke-linecap="round"/><path d="M56 214h24M120 214h24" stroke="#fff" stroke-width="16" stroke-linecap="round"/><circle cx="100" cy="112" r="80" fill="#F2F2F5"/><path d="M26 142a80 80 0 0 0 148 0a96 60 0 0 1-148 0z" fill="#C9C9D1"/><circle cx="72" cy="106" r="13" fill="#111"/><circle cx="132" cy="106" r="13" fill="#111"/><circle cx="76" cy="101" r="4" fill="#fff"/><circle cx="136" cy="101" r="4" fill="#fff"/>' + bocas("#111") + '<path d="M24 82a78 72 0 0 1 152 0z" style="fill:var(--destaque)"/><path d="M96 66h92a13 13 0 0 1 0 26H96z" style="fill:var(--destaque2)"/><circle cx="100" cy="10" r="8" fill="#fff"/>', o);
+  };
+
+  // ---------- peças de lista, conversa e comparação ----------
+  function linhas(txt, w, tam) { var cpl = Math.max(6, Math.floor(w / (tam * 0.56))), n = 0; String(txt).split("\n").forEach(function (l) { n += Math.max(1, Math.ceil(l.length / cpl)); }); return n; }
+  B.ranking = function (x, y, w, itens, o) { // lista numerada; r.linhas[i] entra com B.entra/B.surge; o.ate: o 1º embaixo (contagem regressiva)
+    o = o || {}; var alt = o.alt || 116, g = B.grupoEm(x, y, o), n = itens.length, k;
+    g.linhas = itens.map(function (txt, i) {
+      var num = o.ate ? n - i : i + 1, yy = y + (i - (n - 1) / 2) * (alt + 14), cor1 = num === 1 ? "destaque" : "claro";
+      var l = B.caixa(x, yy, w, alt, { em: g, classe: "vidro" }); l.cx = x; l.cy = yy;
+      B.caixa(alt * 0.62, alt / 2, alt * 0.84, alt * 0.84, { em: l, texto: String(num), tam: alt * 0.48, estilo: "border-radius:calc(" + alt * 0.2 + "px*var(--curva));background:" + fundoCor(cor1) + ";color:" + sobre(cor1) });
+      B.caixa(alt * 1.15 + (w - alt * 1.3) / 2, alt / 2, w - alt * 1.3, alt, { em: l, texto: txt, tam: o.tam || Math.min(alt * 0.4, ((w - alt * 1.3) * 1.5) / Math.max(6, String(txt).length)), estilo: "justify-content:flex-start;text-align:left;white-space:nowrap;color:var(--texto)" });
+      gsap.set(l, { opacity: 0 }); return l;
+    }); return g;
+  };
+  B.linhaEntra = function (r, i, t) { var l = r.linhas[i]; tl.set(l, { opacity: 1 }, t); tl.fromTo(l, { x: -90, scale: 0.9 }, { x: 0, scale: 1, duration: 0.4, ease: "back.out(1.6)", immediateRender: false }, t); B.som("pop", t, 0.7); };
+
+  B.conversa = function (x, y, w, o) { // celular com conversa; B.mensagem(c, "texto", t, { meu: true }) põe um balão; o.nome no alto
+    o = o || {}; var h = o.h || w * 1.75, c = B.caixa(x, y, w, h, junta(o, { estilo: "border-radius:" + w * 0.11 + "px;background:#0B141A;border:" + w * 0.03 + "px solid #1C1C1E;box-shadow:var(--sombra-cartao);overflow:hidden" }));
+    B.caixa(w / 2 - w * 0.03, w * 0.11, w, w * 0.22, { em: c, texto: o.nome || "Conversa", tam: w * 0.06, estilo: "background:#1F2C34;color:#E9EDEF;font-weight:700" });
+    c.tela = B.caixa(w / 2 - w * 0.03, h / 2 + w * 0.07, w - w * 0.06, h - w * 0.28, { em: c, estilo: "overflow:hidden;background:#0B141A" });
+    c.k = w / 600; c.fundo = h - w * 0.34; c.bolhas = []; return c;
+  };
+  B.mensagem = function (c, texto, t, o) {
+    o = o || {}; var k = c.k, tam = (o.tam || 34) * k, lw = c.tela.cw * 0.78, nl = linhas(texto, lw - 48 * k, tam), bh = nl * tam * 1.3 + 34 * k, meu = !!o.meu;
+    var real = Math.min(lw, String(texto).length * tam * 0.56 + 60 * k), b = B.caixa(meu ? c.tela.cw - real / 2 - 18 * k : real / 2 + 18 * k, 0, real, bh, { em: c.tela, texto: texto, tam: tam,
+      estilo: "border-radius:" + 22 * k + "px;" + (meu ? "border-top-right-radius:4px;background:#005C4B" : "border-top-left-radius:4px;background:#202C33") + ";color:#E9EDEF;font-weight:600;white-space:pre-wrap;line-height:1.3;padding:0 " + 24 * k + "px;justify-content:flex-start;text-align:left" });
+    var sobe = bh + 14 * k; c.bolhas.forEach(function (x) { tl.to(x, { y: "-=" + sobe, duration: 0.25, ease: "power2.out" }, t); });
+    gsap.set(b, { y: c.fundo - bh / 2, opacity: 0 }); tl.set(b, { opacity: 1 }, t); tl.fromTo(b, { scale: 0.6 }, { scale: 1, duration: 0.3, ease: "back.out(2)", immediateRender: false }, t);
+    b.style.transformOrigin = meu ? "100% 100%" : "0% 100%"; c.bolhas.push(b); B.som("tique", t, 1); return b;
+  };
+  B.notificacao = function (titulo, texto, t, o) { // aviso que desce do alto da tela e some; o.icone (nome de ícone), o.dur
+    o = o || {}; var w = Math.min(W * 0.9, 900), tam = o.tam || Math.min(40, w * 0.045), h = tam * 3.4, y = o.y || h / 2 + H * 0.03, n = B.caixa(W / 2, y, w, h, { em: doc.getElementById("frente"), estilo: "border-radius:calc(" + tam * 0.9 + "px*var(--curva));background:var(--claro);color:var(--sobre-claro);box-shadow:var(--sombra);border:var(--traco)" });
+    B.icone(o.icone || "celular", h * 0.55, h / 2, h * 0.62, { em: n }); B.caixa(h + (w - h * 1.15) / 2, h * 0.32, w - h * 1.15, tam * 1.2, { em: n, texto: titulo, tam: tam, estilo: "justify-content:flex-start;text-align:left;white-space:nowrap;color:inherit" });
+    B.caixa(h + (w - h * 1.15) / 2, h * 0.68, w - h * 1.15, tam * 1.2, { em: n, texto: texto, tam: tam * 0.8, estilo: "justify-content:flex-start;text-align:left;white-space:nowrap;font-weight:600;opacity:.8;color:inherit" });
+    gsap.set(n, { opacity: 0 }); tl.set(n, { opacity: 1 }, t); tl.fromTo(n, { y: -h * 1.6 }, { y: 0, duration: 0.45, ease: "back.out(1.5)", immediateRender: false }, t); B.som("tique", t, 1);
+    var d = o.dur == null ? 2.4 : o.dur; if (d) tl.to(n, { y: -h * 1.6, duration: 0.35, ease: "power3.in" }, t + d); return n;
+  };
+  B.linhaTempo = function (x, y, w, marcos, o) { // marcos ["1906", "1914"...] na linha; B.marco(lt, i, t) acende um; o.textos embaixo
+    o = o || {}; var g = B.grupoEm(x, y, o), n = marcos.length, passo = w / Math.max(1, n - 1), tam = o.tam || Math.min(54, passo * 0.32);
+    g.trilho = B.caixa(x, y, w, 10, { em: g, estilo: "border-radius:5px;background:var(--linha);transform-origin:0 50%" });
+    g.marcos = marcos.map(function (m, i) {
+      var mx = x - w / 2 + i * passo, d = B.caixa(mx, y, 44, 44, { em: g, estilo: "border-radius:50%;background:" + fundoCor("destaque") + ";border:6px solid var(--borda)" }), r = B.caixa(mx, y - tam * 1.1, passo * 0.96, tam * 1.3, { em: g, texto: m, tam: tam, estilo: "white-space:nowrap;color:var(--texto)" });
+      var s = o.textos && o.textos[i] ? B.caixa(mx, y + tam * 1.3, passo * 0.96, tam * 1.6, { em: g, texto: o.textos[i], tam: tam * 0.55, estilo: "font-weight:700;line-height:1.1;color:var(--texto);opacity:.85" }) : null;
+      [d, r, s].forEach(function (e) { if (e) gsap.set(e, { opacity: 0 }); }); return [d, r, s];
+    }); return g;
+  };
+  B.marco = function (lt, i, t) { lt.marcos[i].forEach(function (e, j) { if (e) { tl.set(e, { opacity: 1 }, t); if (!j) tl.fromTo(e, { scale: 2.2 }, { scale: 1, duration: 0.35, ease: "back.out(2)", immediateRender: false }, t); } }); B.som("pop", t, 0.7); };
+  B.antesDepois = function (x, y, w, h, antes, depois, t, o) { // dois cartões, ANTES e DEPOIS; o depois entra em t. antes/depois: texto ou function(g, w, h) que desenha dentro
+    o = o || {}; var g = B.grupoEm(x, y, o), lw = (w - 40) / 2, lado = [];
+    [[antes, "ANTES", "cinza"], [depois, "DEPOIS", "destaque"]].forEach(function (a, i) {
+      var c = B.caixa(x - w / 2 + lw / 2 + i * (lw + 40), y, lw, h, { em: g, classe: "vidro" }); B.selo(a[1], lw / 2, 0, { em: c, cor: a[2], tam: Math.min(40, lw * 0.09) });
+      if (typeof a[0] === "function") a[0](c, lw, h); else B.caixa(lw / 2, h / 2 + 20, lw - 50, h - 120, { em: c, texto: a[0], tam: o.tam || Math.min(58, (lw * 1.6) / Math.max(5, String(a[0]).length)), estilo: "line-height:1.15;color:var(--texto)" });
+      lado.push(c);
+    });
+    gsap.set(lado[1], { opacity: 0 }); tl.set(lado[1], { opacity: 1 }, t); tl.fromTo(lado[1], { scale: 0.7, rotation: 4 }, { scale: 1, rotation: 0, duration: 0.45, ease: "back.out(1.8)", immediateRender: false }, t); B.som("pop", t, 0.8);
+    g.antes = lado[0]; g.depois = lado[1]; return g;
+  };
+  B.barras = function (x, y, w, h, itens, t, o) { // barras que crescem: itens [["Brasil", 0.8], ...] de 0 a 1; o.valores ["80%", ...] em cima de cada uma
+    o = o || {}; var g = B.grupoEm(x, y, o), n = itens.length, bw = (w / n) * 0.62, tam = o.tam || Math.min(40, (w / n) * 0.2);
+    B.caixa(x, y + h / 2, w, 6, { em: g, estilo: "border-radius:3px;background:var(--linha)" });
+    itens.forEach(function (it, i) {
+      var bx = x - w / 2 + (i + 0.5) * (w / n), bh = Math.max(8, it[1] * (h - tam * 2)), cor1 = i === (o.forte == null ? -1 : o.forte) ? "destaque" : o.cor || "segunda";
+      var b = B.caixa(bx, y + h / 2 - bh / 2, bw, bh, { em: g, estilo: "border-radius:calc(" + bw * 0.12 + "px*var(--curva)) calc(" + bw * 0.12 + "px*var(--curva)) 0 0;background:" + fundoCor(cor1) + ";border:var(--traco);transform-origin:50% 100%;box-shadow:var(--sombra-leve)" });
+      B.caixa(bx, y + h / 2 + tam * 0.95, (w / n) * 0.96, tam * 1.3, { em: g, texto: it[0], tam: tam, estilo: "white-space:nowrap;color:var(--texto)" });
+      var v = o.valores ? B.caixa(bx, y + h / 2 - bh - tam * 0.8, (w / n), tam * 1.3, { em: g, texto: o.valores[i], tam: tam * 1.1, estilo: "white-space:nowrap;color:var(--texto)" }) : null;
+      var ti = t + i * (o.passo == null ? 0.18 : o.passo); gsap.set(b, { scaleY: 0 }); tl.to(b, { scaleY: 1, duration: 0.55, ease: "back.out(1.3)" }, ti); if (v) { gsap.set(v, { opacity: 0 }); tl.to(v, { opacity: 1, duration: 0.2 }, ti + 0.4); }
+    }); B.som("pop", t, 0.6); return g;
+  };
+  B.comentario = function (x, y, w, texto, o) { // comentário de vídeo, SEM nome nem foto de ninguém: avatar genérico e "Comentário"; o.curtidas
+    o = o || {}; var tam = o.tam || Math.min(40, w * 0.05), nl = linhas(texto, w - tam * 4.6, tam), h = nl * tam * 1.3 + tam * 3, c = B.caixa(x, y, w, h, junta(o, { classe: "vidro" }));
+    B.caixa(tam * 1.7, tam * 1.7, tam * 2.2, tam * 2.2, { em: c, estilo: "border-radius:50%;background:" + fundoCor("cinza") });
+    B.caixa(tam * 3.3 + (w - tam * 3.6) / 2, tam * 1.15, w - tam * 3.6, tam, { em: c, texto: o.titulo || "Comentário", tam: tam * 0.62, estilo: "justify-content:flex-start;text-align:left;opacity:.6;color:var(--texto)" });
+    B.caixa(tam * 3.3 + (w - tam * 3.6) / 2, tam * 1.7 + (nl * tam * 1.3) / 2, w - tam * 3.6, nl * tam * 1.3, { em: c, texto: texto, tam: tam, estilo: "justify-content:flex-start;text-align:left;line-height:1.3;font-weight:700;color:var(--texto)" });
+    if (o.curtidas) B.caixa(tam * 3.3 + (w - tam * 3.6) / 2, h - tam * 0.85, w - tam * 3.6, tam, { em: c, texto: o.curtidas + " curtidas", tam: tam * 0.7, estilo: "justify-content:flex-start;opacity:.75;color:var(--texto)" });
+    return c;
   };
 
   // ---------- fotos (história com imagens) ----------
@@ -187,7 +262,7 @@ function criarBora(C, gsap, tl, doc) {
   B.vira = function (a, b, t) { gsap.set(b, { opacity: 0 }); tl.to(a, { scaleX: 0, duration: 0.16, ease: "power2.in" }, t); tl.set(a, { opacity: 0 }, t + 0.16); tl.set(b, { opacity: 1 }, t + 0.16); tl.fromTo(b, { scaleX: 0 }, { scaleX: 1, duration: 0.4, ease: "back.out(2.2)", immediateRender: false }, t + 0.16); B.som("pop", t + 0.16); };
   B.faisca = function (x, y, t, o) { for (var k = 0; k < 10; k++) { var a = (k / 10) * Math.PI * 2, s = B.caixa(x, y, 34, 34, junta(o, { estilo: "border-radius:50%;z-index:20;background:" + (k % 2 ? V : "#fff") })); gsap.set(s, { opacity: 0 }); tl.fromTo(s, { opacity: 1, x: 0, y: 0, scale: 1 }, { opacity: 0, x: Math.cos(a) * 430, y: Math.sin(a) * 330, scale: 0.2, duration: 0.7, ease: "power2.out", immediateRender: false }, t); } };
   B.troca = function (a, b, t) { tl.to(a, { y: -H, duration: 0.5, ease: "expo.inOut" }, t); tl.fromTo(b, { y: H }, { y: 0, duration: 0.5, ease: "expo.inOut" }, t); tl.set(a, { opacity: 0 }, t + 0.55); };
-  B.enfase = function (texto, t, ate, o) { o = o || {}; var e = B.texto(texto, o.x || W / 2, o.y || H * 0.84, o.tam || Math.min(190, (W * 1.25) / texto.length), { cor: o.cor || "destaque", estilo: "z-index:60;letter-spacing:-.025em;white-space:nowrap;text-shadow:0 10px 40px rgba(0,0,0,.8);color:" + V, em: doc.getElementById("frente") }); gsap.set(e, { opacity: 0 }); tl.set(e, { opacity: 1 }, t); tl.fromTo(e, { scale: 1.7 }, { scale: 1, duration: 0.16, ease: "power4.out", immediateRender: false }, t); if (ate) tl.set(e, { opacity: 0 }, ate); B.som("impacto", t, 1); return e; };
+  B.enfase = function (texto, t, ate, o) { o = o || {}; var e = B.texto(texto, o.x || W / 2, o.y || H * 0.84, o.tam || Math.min(190, (W * 1.25) / texto.length), { cor: o.cor || "destaque", estilo: "z-index:60;letter-spacing:var(--aperto);white-space:nowrap;text-shadow:var(--sombra-texto);color:" + V, em: doc.getElementById("frente") }); gsap.set(e, { opacity: 0 }); tl.set(e, { opacity: 1 }, t); tl.fromTo(e, { scale: 1.7 }, { scale: 1, duration: 0.16, ease: "power4.out", immediateRender: false }, t); if (ate) tl.set(e, { opacity: 0 }, ate); B.som("impacto", t, 1); return e; };
 
   B.impacto = function (texto, t, o) { // palavra gigante que bate no meio da tela e vai embora; o resto escurece por um instante
     o = o || {}; var d = o.dur || 0.95, y = o.y || H * 0.44, f = doc.getElementById("frente"), tam = o.tam || Math.min(H * 0.3, (W * 1.36) / Math.max(4, texto.length));
@@ -199,13 +274,13 @@ function criarBora(C, gsap, tl, doc) {
 
   B.titulo = function (cima, baixo, o) { // título fixo no alto do Short: duas faixas, a de cima na cor do canal
     o = o || {}; var g = doc.getElementById("fixo"), y = o.y || H * 0.115, lim = W * 0.84, t1 = Math.min(92, (lim * 1.42) / Math.max(5, cima.length)), t2 = baixo ? Math.min(118, (lim * 1.42) / Math.max(5, baixo.length)) : 0;
-    function faixa(txt, yy, tam, fundo, cor, giro) { var w = Math.min(W - 60, txt.length * tam * 0.665 + tam * 0.8), e = B.caixa(W / 2, yy, w, tam * 1.28, { em: g, texto: txt, tam: tam, estilo: "letter-spacing:-.025em;white-space:nowrap;border-radius:" + tam * 0.12 + "px;background:" + fundo + ";color:" + cor }); gsap.set(e, { rotation: giro }); return e; }
-    var a = faixa(cima, y, t1, V, "var(--sobre-destaque)", -1.4), b = baixo ? faixa(baixo, y + t1 * 0.62 + t2 * 0.66, t2, "#0B0B0D", "#fff", -1.4) : null; return [a, b];
+    function faixa(txt, yy, tam, fundo, cor, giro) { var w = Math.min(W - 60, txt.length * tam * 0.665 + tam * 0.8), e = B.caixa(W / 2, yy, w, tam * 1.28, { em: g, texto: txt, tam: tam, estilo: "letter-spacing:var(--aperto);white-space:nowrap;border:var(--traco);border-radius:calc(" + tam * 0.12 + "px*var(--curva));background:" + fundo + ";color:" + cor }); gsap.set(e, { rotation: giro }); return e; }
+    var a = faixa(cima, y, t1, V, "var(--sobre-destaque)", -1.4), b = baixo ? faixa(baixo, y + t1 * 0.62 + t2 * 0.66, t2, "var(--faixa)", "var(--sobre-faixa)", -1.4) : null; return [a, b];
   };
 
   B.painel = function (t0, t1) { // no Short em caixa: a animação entra no lugar da pessoa, de t0 a t1. Devolve o grupo; as posições são de 0 a 1000 (largura) e 0 a 960 (altura)
     var c = C.eu0; if (!c || !c.r) throw new Error("o B.painel é só do Short no layout caixa"); if (!(t1 > t0)) throw new Error("o B.painel precisa de um fim depois do começo");
-    var e = B.caixa(c.x + c.w / 2, c.y + c.h / 2, c.w, c.h, { em: doc.getElementById("fixo"), estilo: "overflow:hidden;border-radius:" + c.r + "px;border:" + c.b + "px solid " + V + ";background:radial-gradient(ellipse at 50% 40%,var(--brilho) 0%,var(--meio) 55%,var(--fundo) 100%);opacity:0" });
+    var e = B.caixa(c.x + c.w / 2, c.y + c.h / 2, c.w, c.h, { em: doc.getElementById("fixo"), estilo: "overflow:hidden;border-radius:" + c.r + "px;border:" + c.b + "px solid " + V + ";background:var(--papel);opacity:0" });
     var g = doc.createElement("div"); g.className = "g"; e.appendChild(g); tl.set(e, { opacity: 1 }, t0); tl.fromTo(g, { y: 90 }, { y: 0, duration: 0.3, ease: "expo.out" }, t0); tl.set(e, { opacity: 0 }, t1); return g;
   };
 

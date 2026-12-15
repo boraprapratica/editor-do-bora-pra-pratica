@@ -27,7 +27,21 @@ fecha. De 20 a 60 segundos é o melhor; aceita de 8 a 180.
 - Nunca junte frases de um jeito que mude o que a pessoa quis dizer.
 
 Mostre a lista antes de fazer: título, os primeiros segundos da fala, duração e por que funciona. Peça pra ela escolher.
-**Faça um primeiro**, mande, e só depois do ok faça os outros.
+**Faça um primeiro**, mande, e só depois do ok faça os outros, **todos de uma vez** e no mesmo estilo:
+
+1. Escreva a lista num `.txt` na pasta do projeto, uma linha por Short (`nome | trechos | LINHA DE CIMA / LINHA DE BAIXO`):
+
+   ```
+   youtube nao entrega | 13:10.2-13:22.8, 12:30.4-12:58.1 | POR QUE O YOUTUBE / NÃO ENTREGA?
+   erro do iniciante  | 22:41-23:30                       | O ERRO QUE TODO / INICIANTE COMETE
+   ```
+2. `short lote --projeto "<nome>" --lista "<arquivo>" --visual <o mesmo do primeiro> --rosto <o mesmo>`. Ele separa todos,
+   já com o título, e diz quais estão com corte limpo (✓), quais pedem outro trecho (⚠) e quais deram erro (✗). Um que dê
+   errado não para os outros: arrume esse com `short novo` e siga.
+3. Desenhe cada um (o `cena.js` de cada pasta) e escreva a legenda, como no primeiro.
+4. `short montar-todos --projeto "<nome>" --musica "<música>"` gera todos em sequência. Rode em segundo plano: cada um leva
+   de 1 a 3 minutos. Os que já estavam prontos e não mudaram ficam como estão.
+5. Mande todos juntos, com o título de cada um, pra ela escolher a ordem de postar.
 
 ## 2. Separe
 
@@ -44,8 +58,8 @@ Pegue os tempos exatos com `texto --projeto "<nome>" --palavras --de 12:30 --ate
   corte": tem que soar como uma fala só.
 - Escolha começos e fins onde a pessoa respira. Pra tirar um tropeço no meio de uma fala corrida, ache a mesma palavra dita nas
   duas vezes e emende antes dela ("um criador de conteúdo | profissional de YouTube"): fica natural.
-- `--fonte <número ou nome>` é a fonte do título e da legenda: antes do primeiro Short, mostre a imagem das fontes e deixe a
-  pessoa escolher (`etapas/01b-fonte.md`). Os outros Shorts do mesmo vídeo usam a mesma.
+- `--visual <número>` é o estilo, e `--fonte <número>` troca a fonte dele: antes do primeiro Short, mostre as imagens e deixe a
+  pessoa escolher (`etapas/01b-escolher-estilo.md`). Os outros Shorts do mesmo vídeo usam a mesma.
 - As pausas longas de dentro saem sozinhas, e cada corte muda um pouco a distância da câmera, pra não parecer um pulo.
 - `--layout`: `caixa` (título em cima, pessoa numa caixa, legenda embaixo; é o padrão), `cheia` (pessoa na tela toda, pra quem
   gravou de longe ou em pé) ou `quadro` (o vídeo deitado inteiro, pra tela de computador e jogo).

@@ -11,7 +11,7 @@ from fractions import Fraction
 from pathlib import Path
 
 from . import estilo as estilo_mod
-from . import fontes, frases, gerador, hyperframes, sons
+from . import biblioteca, fontes, frases, gerador, hyperframes, som, sons, visuais
 from .caminhos import ErroBora, bora_home, escapar_caminho_filtro, escrever_texto, pasta_projeto, rodar, slug, trocar
 from .midia import tamanho_saida
 from .projeto import Projeto, carregar
@@ -70,6 +70,25 @@ def fonte_do_canal(canal: str | None) -> str:
         if achada:
             return achada[0]
     return fontes.PADRAO
+
+
+def aparencia(visual: str | None, canal: str | None, cores: tuple | None = None, fonte: str | None = None) -> dict:
+    """Cores, fonte e visual da cena: o que a pessoa pediu vale mais que o visual, que vale mais que o canal."""
+    do_canal = {}
+    if not visual and canal:
+        try:
+            do_canal = estilo_mod.carregar(canal).cenas or {}
+        except ErroBora:
+            if not cores:
+                raise
+        visual = do_canal.get("visual")
+        if visual and not cores:
+            cores = tuple(do_canal.get(k) for k in ("destaque", "segunda", "fundo"))
+    if visual:
+        k, v = visuais.exigir(visual)
+        return {"cores": tema(*visuais.cores(k, v, cores)), "fonte": fonte or (fonte_do_canal(canal) if do_canal else v["fonte"]), "visual": k}
+    cores = cores or (cores_do_canal(canal) if canal else ("#E5121D", "#FFFFFF", "#0D0D0E"))
+    return {"cores": tema(*cores), "fonte": fonte or fonte_do_canal(canal)}
 
 
 # ---------------- pastas ----------------
@@ -208,7 +227,7 @@ def _base(pasta: Path, c: dict) -> dict:
             "texto": f"Cena '{c['nome']}' criada: {c['dur']:.2f} s, {c['w']}x{c['h']}.\nDesenhe em: {desenho}\nFala: {fala}"}
 
 
-def nova(p: Projeto, nome: str, de: float, ate: float, rosto: tuple[float, float] = (.5, .4), fonte: str | None = None) -> dict:
+def nova(p: Projeto, nome: str, de: float, ate: float, rosto: tuple[float, float] = (.5, .4), fonte: str | None = None, visual: str | None = None) -> dict:
     """Cena com a pessoa: o trecho [de, ate) do vídeo cortado."""
     from .edl import carregar_mapa, carregar_segmentos
     from .midia import args_script_filtro
@@ -226,7 +245,7 @@ def nova(p: Projeto, nome: str, de: float, ate: float, rosto: tuple[float, float
     palavras = _palavras_da_cena(json.loads(p.caminho("trabalho/palavras-saida.json").read_text(encoding="utf-8")), de, de + dur)
     r = _base(pasta, {"versao": 1, "nome": nome, "projeto": p.nome, "de": de, "dur": dur, "q_ini": q0, "q_fim": q1,
                       "w": w, "h": h, "fps": [fps.numerator, fps.denominator], "video": True, "rosto": list(rosto),
-                      "cores": tema(*cores_do_canal(p.canal)), "fonte": fonte or fonte_do_canal(p.canal), "palavras": palavras, "edl": _marca_edl(p), "aprovada": False})
+                      **aparencia(visual, p.canal, None, fonte), "palavras": palavras, "edl": _marca_edl(p), "aprovada": False})
     segs = carregar_segmentos(p)
     filtro = montar_filtro(p, segs, zoom=None, ass=None, saida_wh=(w, h), previa=False).rstrip()
     filtro = filtro.removesuffix("[vout]") + f",trim=start_frame={q0}:end_frame={q1},setpts=PTS-STARTPTS[vout]\n"
@@ -245,7 +264,7 @@ def nova(p: Projeto, nome: str, de: float, ate: float, rosto: tuple[float, float
 
 
 def nova_so_voz(nome: str, voz: Path, canal: str | None, formato: str, cores: tuple[str, str, str] | None = None,
-                palavras: Path | None = None, permitir_download: bool = False, legenda: bool | None = None, fps: int = 60, fonte: str | None = None) -> dict:
+                palavras: Path | None = None, permitir_download: bool = False, legenda: bool | None = None, fps: int = 60, fonte: str | None = None, visual: str | None = None) -> dict:
     """Vídeo só com a voz: o áudio inteiro vira uma animação, em pé (9:16) ou deitada (16:9)."""
     voz = Path(voz)
     if not voz.exists():
@@ -263,10 +282,9 @@ def nova_so_voz(nome: str, voz: Path, canal: str | None, formato: str, cores: tu
         rodar(["ffmpeg", "-v", "error", "-y", "-i", pasta / "voz.wav", "-ar", "16000", "-ac", "1", pasta / "fala.wav"])
         ws = transcrever_fonte(pasta / "fala.wav", pasta / "palavras.json", permitir_download=permitir_download)
     w, h = (1080, 1920) if formato == "9:16" else (1920, 1080)
-    cores = cores or (cores_do_canal(canal) if canal else ("#E5121D", "#FFFFFF", "#0D0D0E"))
     q = int(dur * fps)
     c = {"versao": 1, "nome": nome, "projeto": None, "de": 0.0, "dur": q / fps, "q_ini": 0, "q_fim": q,
-                         "w": w, "h": h, "fps": [fps, 1], "video": False, "rosto": [.5, .4], "cores": tema(*cores), "fonte": fonte or fonte_do_canal(canal),
+                         "w": w, "h": h, "fps": [fps, 1], "video": False, "rosto": [.5, .4], **aparencia(visual, canal, cores, fonte),
                          "palavras": _palavras_da_cena(ws, 0, dur), "aprovada": False,
                          "legenda": True if legenda is None else legenda}
     return _base(pasta, c) if c["dur"] <= PARTE_MAX else _base_em_partes(pasta, c)
@@ -347,9 +365,9 @@ def ensaiar(pasta: Path, c: dict) -> dict:
     if not d["ok"]:
         raise ErroBora(f"O desenho da cena tem um problema{' (linha %d do cena.js)' % d['linha'] if d.get('linha') else ''}: {d['erro']}")
     for s in d["sons"]:
-        if s["tipo"] not in sons.TIPOS:
-            raise ErroBora(f"Não existe o som '{s['tipo']}'. Os que existem: {', '.join(sons.TIPOS)}.")
-    if d["ultimo"] == 0:
+        if s["tipo"] not in sons.TIPOS and not re.fullmatch(r"[a-z]+\d*", s["tipo"]) or re.sub(r"\d+$", "", s["tipo"]) not in (*sons.TIPOS, *biblioteca.efeitos()):
+            raise ErroBora(f"Não existe o som '{s['tipo']}'. Os que existem: {', '.join(sons.TIPOS)} e os da biblioteca: {', '.join(biblioteca.efeitos())}.")
+    if d["ultimo"] == 0 and not c.get("short"):  # Short só com título e a pessoa é válido
         raise ErroBora(f"O desenho está vazio. Escreva a cena em {pasta / 'cena.js'}.")
     if c["video"] and not c.get("short"):
         if not d["usa_eu"] or d["voltou"] is None:
@@ -404,6 +422,7 @@ def compor(pasta: Path, c: dict, nome: str = "comp") -> Path:
 {fontes.css_titulo(c)}
 :root{{{variaveis}}}
 {(RAIZ / 'bora.css').read_text(encoding='utf-8')}
+{visuais.css(c)}
 html,body,#root{{width:{w}px;height:{h}px}}
 #l1{{width:{maior}px;height:{maior}px;left:{-round(w * .25)}px;top:{-round(h * .28)}px;background:radial-gradient(circle,{cor['luz1']},{cor['destaque']}00 68%)}}
 #l2{{width:{maior}px;height:{maior}px;left:{round(w * .28)}px;top:{round(h * .5)}px;background:radial-gradient(circle,{cor['luz2']},{cor['segunda']}00 68%)}}
@@ -494,6 +513,8 @@ def montar(pasta: Path, musica: Path | None = None, *, legenda: bool | None = No
         c["legenda"] = legenda
     if fortes is not None:
         c["fortes"] = fortes
+    if musica:
+        c["musica"] = str(Path(musica).resolve())  # pros créditos da descrição
     _gravar(pasta, c)
     r = ensaiar(pasta, c)
     if musica and not Path(musica).exists():
@@ -508,7 +529,9 @@ def montar(pasta: Path, musica: Path | None = None, *, legenda: bool | None = No
     ganho = max(-20.0, min(24.0, sons.REFERENCIA_LUFS - lufs_voz))
     entradas = ["-i", imagem_da_cena(pasta), "-i", pasta / "voz.wav", "-i", pasta / "sons.wav"]
     st = "aformat=channel_layouts=stereo"
-    f = f"[1:a]volume={ganho:.2f}dB,alimiter=limit=0.8:level=0,{st},asplit[v][k];[2:a]{st}[s];"
+    chiado, fez = som.filtro_de_chiado(pasta / "voz.wav")
+    print(f"Voz: {fez}.", file=sys.stderr, flush=True)
+    f = f"[1:a]{chiado + ',' if chiado else ''}volume={ganho:.2f}dB,alimiter=limit=0.8:level=0,{st},asplit[v][k];[2:a]{st}[s];"
     if musica:
         lufs_mus, _ = medir_lufs(Path(musica))
         entradas += ["-stream_loop", "-1", "-i", musica]
@@ -554,6 +577,8 @@ def _alvo(p: Projeto | None, args) -> Path:
 
 def _tres_cores(args) -> tuple[str, str, str] | None:
     tres = (args.destaque, args.segunda, args.fundo)
+    if any(tres) and args.visual:
+        return tres  # troca só as cores pedidas do visual
     if any(tres) and not all(tres):
         raise ErroBora("Pra escolher as cores, passe as três: --destaque, --segunda e --fundo.")
     return tres if all(tres) else None
@@ -571,11 +596,11 @@ def _cmd_nova(args):
             rosto = ()
         if len(rosto) != 2 or not all(0 <= v <= 1 for v in rosto):
             raise ErroBora("O --rosto é o centro do rosto na tela, de 0 a 1: largura,altura. Por exemplo: --rosto 0.48,0.38.")
-        r = nova(p, args.nome, args.de, args.ate, rosto, fonte)
+        r = nova(p, args.nome, args.de, args.ate, rosto, fonte, args.visual)
     elif args.voz:
         r = nova_so_voz(args.nome, Path(args.voz), args.canal, args.formato, _tres_cores(args),
                         Path(args.palavras) if args.palavras else None, args.permitir_download,
-                        None if args.legenda is None else args.legenda == "sim", int(args.fps), fonte)
+                        None if args.legenda is None else args.legenda == "sim", int(args.fps), fonte, args.visual)
     else:
         raise ErroBora("Diga de onde vem a cena: --projeto \"<nome>\" (vídeo com a pessoa) ou --voz \"<áudio>\" (só a voz).")
     return r if args.json else r["texto"]
@@ -686,6 +711,7 @@ def registrar(sub) -> None:
     a.add_argument("--formato", choices=("9:16", "16:9"), default="9:16", help="em pé ou deitado (vídeo só de voz)")
     for k in ("destaque", "segunda", "fundo"):
         a.add_argument(f"--{k}", help=f"cor ({k}) no formato #RRGGBB, no vídeo só de voz")
+    a.add_argument("--visual", help="número ou nome do visual (visual mostrar); sem ele, o do canal")
     a.add_argument("--fonte", help="nome ou número da fonte (fontes mostrar); sem ela, a do canal ou Poppins")
     a.add_argument("--legenda", choices=("sim", "nao"), help="legenda no vídeo só de voz (já vem ligada)")
     a.add_argument("--fps", choices=("30", "60"), default="60", help="quadros por segundo do vídeo só de voz (30 gera na metade do tempo)")

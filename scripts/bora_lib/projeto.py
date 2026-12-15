@@ -3,11 +3,12 @@ from __future__ import annotations
 
 import dataclasses
 import json
+import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
 from . import midia
-from .caminhos import ErroBora, escrever_texto, pasta_projeto, slug
+from .caminhos import ErroBora, escrever_texto, pasta_projeto, rodar, slug
 
 SUBPASTAS = ("trabalho", "entrega", "musica", "revisao")
 VERSAO = 1  # do formato do projeto.json e do edl.json; a leitura aceita campo a mais ou a menos
@@ -88,6 +89,19 @@ def video_final(p: Projeto) -> Path:
     return mp4
 
 
+def _com_imagem(arq: Path, destino: Path) -> Path:
+    """Áudio sem imagem (modo só voz) ganha um vídeo preto por baixo, pra passar pelo mesmo corte de erros.
+    O áudio vai copiado igual: o arquivo da pessoa não muda."""
+    videos, audios = midia._fluxos(arq)
+    if videos or not audios:
+        return arq
+    destino.parent.mkdir(parents=True, exist_ok=True)
+    print("É só áudio: preparando pra cortar os erros...", file=sys.stderr, flush=True)
+    rodar(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "color=black:s=320x180:r=30", "-i", arq, "-map", "0:v", "-map", "1:a:0", "-shortest",
+           "-c:v", "libx264", "-preset", "ultrafast", "-tune", "stillimage", "-pix_fmt", "yuv420p", "-c:a", "pcm_s16le", destino.with_suffix(".mov")])
+    return destino.with_suffix(".mov")
+
+
 def criar(nome: str, canal: str, arquivos: list[Path], audio_externo: Path | None = None, faixa: int | None = None) -> Projeto:
     if not arquivos:
         raise ErroBora("Escolha pelo menos um arquivo de vídeo.")
@@ -97,7 +111,9 @@ def criar(nome: str, canal: str, arquivos: list[Path], audio_externo: Path | Non
     if audio_externo is not None and not Path(audio_externo).exists():
         raise ErroBora(f"Não encontrei o arquivo de áudio: {audio_externo}")
     fontes = []
+    pasta.mkdir(parents=True, exist_ok=True)
     for i, arq in enumerate(arquivos, 1):
+        arq = _com_imagem(Path(arq), pasta / "trabalho" / f"so-audio-f{i}.mp4")
         info = midia.sondar(Path(arq))
         faixa_usada = 0
         if info.faixas_audio == 0 and audio_externo is None:
