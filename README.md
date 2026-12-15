@@ -118,14 +118,16 @@ O bora foi feito e testado no Claude Code. Como ele usa o formato aberto de skil
 Antigravity, do Google, também conseguem ler. **Ainda em teste nesses dois.** Precisa ser o programa instalado no computador:
 no site do ChatGPT não funciona, porque ele não mexe nos seus arquivos.
 
-1. Crie a pasta `C:\bora` e abra ela no programa.
+1. Crie uma pasta pros seus vídeos (por exemplo `C:\bora`, ou num disco com mais espaço) e abra ela no programa. Tudo o
+   que o bora criar fica nessa pasta.
 2. Cole esta frase e envie:
 
    ```
-   Baixe https://github.com/boraprapratica/editor-do-bora-pra-pratica na pasta C:\bora\.agents\skills\bora e leia o SKILL.md. É uma skill de edição de vídeo.
+   Baixe https://github.com/boraprapratica/editor-do-bora-pra-pratica na pasta .agents\skills\bora, dentro desta pasta que está aberta aqui, e leia o SKILL.md. É uma skill de edição de vídeo.
    ```
 
-3. Abra uma conversa nova na mesma pasta e escreva `$bora` (Codex) ou "use a skill bora" (Antigravity).
+3. **Feche o programa e abra de novo**, pra ele ler a skill nova.
+4. Abra uma conversa nova na mesma pasta e escreva `$bora` (Codex) ou "use a skill bora" (Antigravity).
 
 ## Primeiros passos
 
@@ -137,7 +139,8 @@ Na primeira vez, o `/bora`:
    pronto, pro seu canal não ficar com a mesma cara dos outros;
 3. pergunta onde está o seu vídeo e começa.
 
-Tudo o que o bora cria fica em `C:\bora`. O seu vídeo original nunca é alterado.
+Tudo o que o bora cria fica na pasta bora: `C:\bora` no Claude, ou a pasta que você abriu no Codex e no Antigravity. Pra usar
+outro disco no Claude, é só pedir ("usa a pasta F:\bora"). O seu vídeo original nunca é alterado.
 
 Entre uma etapa e outra, o Claude pode sugerir `/clear` (limpar a conversa). Nada se perde: é só digitar
 `/bora` de novo e ele continua de onde parou.

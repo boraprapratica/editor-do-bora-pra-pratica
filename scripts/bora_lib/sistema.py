@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 
 from bora_lib import hyperframes
-from bora_lib.caminhos import ErroBora, bora_home, rodar
+from bora_lib.caminhos import ErroBora, arquivo_da_casa, bora_home, dentro_de_projeto, escolher_casa, rodar
 from bora_lib.midia import versao_maior
 
 FILTROS_NECESSARIOS: tuple[str, ...] = (
@@ -210,7 +210,8 @@ def conferir() -> dict:
 
     disco = _disco_livre_gb(bora_home())
     if disco < DISCO_MINIMO_GB:
-        avisos.append(f"Você tem só {disco:g} GB livres no disco. Libere pelo menos 20 GB pra editar vídeo sem sufoco.")
+        avisos.append(f"Você tem só {disco:g} GB livres no disco da pasta bora ({bora_home()}). Libere pelo menos 20 GB, ou use "
+                      "uma pasta num disco com mais espaço (comando casa --pasta).")
 
     return {
         "python": python,
@@ -223,6 +224,7 @@ def conferir() -> dict:
         "nucleos": os.cpu_count() or 0,
         "gpus": _ler_gpus(),
         "disco_livre_gb": disco,
+        "pasta_bora": str(bora_home()),
         "avisos": avisos,
     }
 
@@ -239,7 +241,7 @@ def resumo(r: dict) -> str:
         f"  Winget:  {marca(r['winget']['ok'])}",
         f"  Memória: {('%g GB' % r['ram_gb']) if r['ram_gb'] is not None else 'não consegui ler'}, {r['nucleos']} núcleos",
         f"  Placa de vídeo: {', '.join(r['gpus']) if r['gpus'] else 'não achei'}",
-        f"  Disco livre: {r['disco_livre_gb']:g} GB",
+        f"  Pasta bora: {r.get('pasta_bora', '')} ({r['disco_livre_gb']:g} GB livres nesse disco)",
     ]
     ef = r["efeitos"]
     if ef["ok"]:
@@ -323,7 +325,35 @@ def _cmd_atualizar(args):
     return {"mensagem": atualizar()} if args.json else atualizar()
 
 
+def casa(pasta: str | None = None) -> dict:
+    """Mostra a pasta bora (onde ficam o ambiente, os modelos e os projetos) ou troca por outra."""
+    aviso = ""
+    if pasta:
+        if os.environ.get("BORA_HOME") or dentro_de_projeto():
+            raise ErroBora(f"Aqui a pasta bora já é {bora_home()}, porque " + ("a variável BORA_HOME está ligada." if os.environ.get("BORA_HOME")
+                           else "a skill está instalada dentro dessa pasta.") + " Pra usar outra pasta, instale a skill dentro dela.")
+        escolher_casa(pasta)
+        aviso = "Pasta bora trocada. O que já estava na pasta antiga fica lá: o ambiente e o modelo são baixados de novo na nova."
+    h = bora_home()
+    origem = ("variável BORA_HOME" if os.environ.get("BORA_HOME") else "a pasta aberta no programa" if dentro_de_projeto()
+              else "escolhida por você" if arquivo_da_casa().exists() else "padrão")
+    return {"pasta": str(h), "origem": origem, "python_do_venv": str(h / "venv" / "Scripts" / "python.exe"),
+            "venv_pronto": (h / "venv" / "Scripts" / "python.exe").exists(), "disco_livre_gb": _disco_livre_gb(h), "aviso": aviso}
+
+
+def _cmd_casa(args):
+    r = casa(args.pasta)
+    if args.json:
+        return r
+    linhas = [f"Pasta bora: {r['pasta']} ({r['origem']}), {r['disco_livre_gb']:g} GB livres no disco.",
+              f"Python do ambiente: {r['python_do_venv']}" + ("" if r["venv_pronto"] else " (ainda não criado: rode preparar-ambiente)")]
+    return "\n".join(([r["aviso"]] if r["aviso"] else []) + linhas)
+
+
 def registrar(sub) -> None:
+    p = sub.add_parser("casa", help="mostra a pasta bora (ou troca, com --pasta)")
+    p.add_argument("--pasta", help="nova pasta bora, com o caminho completo (ex.: F:\\bora)")
+    p.set_defaults(funcao=_cmd_casa)
     p = sub.add_parser("conferir", help="confere o computador (não instala nada)")
     p.set_defaults(funcao=_cmd_conferir)
     p = sub.add_parser("instalar", help="instala um programa que falta, com o winget")

@@ -17,9 +17,49 @@ class ErroBora(Exception):
     """Problema que a pessoa consegue resolver. A mensagem é em português e vai pra tela."""
 
 
+SKILL = Path(__file__).resolve().parents[2]
+
+
+def arquivo_da_casa() -> Path:
+    """Onde fica guardada a pasta bora que a pessoa escolheu (comando casa)."""
+    return Path.home() / ".bora" / "casa.txt"
+
+
 def bora_home() -> Path:
+    """A pasta bora: BORA_HOME; senão a pasta aberta no programa, quando a skill foi instalada dentro dela
+    (<pasta>/.agents/skills/bora, no Codex e no Antigravity); senão a escolhida com o comando casa; senão C:\\bora."""
     env = os.environ.get("BORA_HOME")
-    return Path(env) if env else Path(r"C:\bora")
+    if env:
+        return Path(env)
+    if dentro_de_projeto():
+        return SKILL.parent.parent.parent
+    arq = arquivo_da_casa()
+    if arq.exists():
+        escolhida = arq.read_text(encoding="utf-8").strip()
+        if escolhida:
+            return Path(escolhida)
+    return Path(r"C:\bora")
+
+
+def dentro_de_projeto() -> bool:
+    """A skill foi instalada dentro da pasta aberta no programa (<pasta>/.agents/skills/bora)."""
+    return SKILL.parent.name.lower() == "skills" and SKILL.parent.parent.name.lower() in (".agents", ".agent")
+
+
+def escolher_casa(pasta: str) -> Path:
+    """Guarda a pasta bora escolhida pela pessoa (ex.: num disco com mais espaço)."""
+    alvo = Path(pasta).expanduser()
+    if not alvo.is_absolute():
+        raise ErroBora(f"Use o caminho completo da pasta, como F:\\bora (veio: {pasta}).")
+    if alvo.exists() and not alvo.is_dir():
+        raise ErroBora(f"{alvo} é um arquivo, não uma pasta.")
+    if not alvo.anchor or not Path(alvo.anchor).exists():
+        raise ErroBora(f"Não achei o disco {alvo.anchor or pasta}. Confira se ele está ligado.")
+    alvo.mkdir(parents=True, exist_ok=True)
+    arq = arquivo_da_casa()
+    arq.parent.mkdir(parents=True, exist_ok=True)
+    arq.write_text(str(alvo) + "\n", encoding="utf-8")
+    return alvo
 
 
 def slug(texto: str) -> str:

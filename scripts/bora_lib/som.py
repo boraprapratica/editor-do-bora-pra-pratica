@@ -159,8 +159,47 @@ def _preparar_musica(musica: Path, dur: float, saida: Path) -> Path:
     return saida
 
 
-def mixar(voz: Path, musica: Path | None, saida: Path, *, musica_db: float, fim_ultima_palavra: float) -> Path:
-    """Voz + música (se tiver). A música fica 'musica_db' dB abaixo da voz e abaixa mais ainda quando a voz fala."""
+RAMPA_TRECHO = 0.6  # segundos pra música chegar no volume do trecho e voltar
+
+
+def expressao_trechos(trechos: list[dict]) -> str:
+    """Expressão do filtro volume (por quadro) que muda a música só nos trechos, com rampa suave na entrada e na saída.
+    Trecho que começa no 0 já começa no volume pedido."""
+    partes = []
+    for tr in trechos:
+        de, ate, g = float(tr["de"]), float(tr["ate"]), float(tr["volume"]) / 100
+        r = min(RAMPA_TRECHO, (ate - de) / 2)
+        janela = f"({ate:.3f}-t)/{r:.3f}" if de <= 0 else f"min((t-{de:.3f})/{r:.3f},({ate:.3f}-t)/{r:.3f})"
+        partes.append(f"(1+({g:.4f}-1)*clip({janela},0,1))")
+    return "*".join(partes) or "1"
+
+
+def trechos_da_musica(p: Projeto) -> list[dict]:
+    arq = p.caminho("trabalho/musica-volume.json")
+    return json.loads(arq.read_text(encoding="utf-8")) if arq.exists() else []
+
+
+def volume_no_trecho(p: Projeto, de: float | None = None, ate: float | None = None, volume: float | None = None,
+                     limpar: bool = False) -> list[dict]:
+    """Guarda um trecho em que a música fica mais baixa ou mais alta (volume em % do normal: 88 = 12% mais baixa)."""
+    arq = p.caminho("trabalho/musica-volume.json")
+    trechos = [] if limpar else trechos_da_musica(p)
+    if volume is not None:
+        if de is None or ate is None or not 0 <= de < ate:
+            raise ErroBora("Diga o trecho com começo e fim em segundos, o fim depois do começo (ex.: --de 0 --ate 15).")
+        if not 0 <= volume <= 300:
+            raise ErroBora("O volume vai de 0 (música muda no trecho) a 300 (três vezes mais alta). 100 é o normal.")
+        trechos = [t for t in trechos if t["ate"] <= de or t["de"] >= ate] + [{"de": de, "ate": ate, "volume": volume}]
+        trechos.sort(key=lambda t: t["de"])
+    arq.parent.mkdir(parents=True, exist_ok=True)
+    escrever_texto(arq, json.dumps(trechos, ensure_ascii=False) + "\n")
+    return trechos
+
+
+def mixar(voz: Path, musica: Path | None, saida: Path, *, musica_db: float, fim_ultima_palavra: float,
+          trechos: list[dict] | None = None) -> Path:
+    """Voz + música (se tiver). A música fica 'musica_db' dB abaixo da voz e abaixa mais ainda quando a voz fala.
+    'trechos' muda o volume da música só em partes do vídeo, com volta suave."""
     voz, saida = Path(voz), Path(saida)
     saida.parent.mkdir(parents=True, exist_ok=True)
     n = _amostras(voz)
@@ -184,7 +223,9 @@ def mixar(voz: Path, musica: Path | None, saida: Path, *, musica_db: float, fim_
         filtro = (
             f"[0:a]aresample={SR},aformat=sample_fmts=fltp:channel_layouts=stereo,asplit=2[v][k0];"
             f"[k0]volume={ganho_chave:.3f}dB[k];"
-            f"[1:a]volume={ganho:.3f}dB,afade=t=out:st={inicio:.3f}:d={fade_dur:.3f}[m];"
+            f"[1:a]volume={ganho:.3f}dB,"
+            + (f"volume=eval=frame:volume='{expressao_trechos(trechos)}'," if trechos else "")
+            + f"afade=t=out:st={inicio:.3f}:d={fade_dur:.3f}[m];"
             f"[m][k]sidechaincompress=threshold=0.03:ratio=4:attack=20:release=350[duck];"
             f"[v][duck]amix=inputs=2:normalize=0:duration=longest,apad=whole_len={n},atrim=end_sample={n}[out]"
         )
@@ -331,7 +372,7 @@ def processar(p: Projeto) -> dict:
         print("Limpando a voz...", file=sys.stderr, flush=True)
         limpar_voz(voz, limpa)
         print("Misturando a música..." if musica else "Preparando a voz...", file=sys.stderr, flush=True)
-        mixar(limpa, musica, misto, musica_db=est.musica_db, fim_ultima_palavra=fim)
+        mixar(limpa, musica, misto, musica_db=est.musica_db, fim_ultima_palavra=fim, trechos=trechos_da_musica(p))
         _por_sons_das_cenas(p, limpa, misto, n)
         print("Ajustando o volume final...", file=sys.stderr, flush=True)
         teto = PICO_DBTP  # pico pedido ao WAV; desce se o AAC do vídeo final passar do limite

@@ -263,3 +263,35 @@ def test_gravacao_limpa_ou_com_musica_alta_nao_muda(tmp_path):
     assert som.filtro_de_chiado(tmp_path / "limpa.wav")[0] == ""
     f, fez = som.filtro_de_chiado(tmp_path / "alta.wav")
     assert f == "" and "barulho alto" in fez
+
+
+def test_musica_mais_baixa_so_no_trecho(tmp_path):
+    """A pessoa pede a música 50% mais baixa nos primeiros 4 s: abaixa ali e volta suave, sem mexer no resto."""
+    voz = _wav(tmp_path / "voz.wav", "sine=f=1000:sample_rate=48000,volume=0", 10)
+    musica = _wav(tmp_path / "música.wav", "sine=f=200:sample_rate=48000,volume=2.4", 10)
+    normal = _ler(som.mixar(voz, musica, tmp_path / "a.wav", musica_db=-14, fim_ultima_palavra=9.9))
+    baixo = _ler(som.mixar(voz, musica, tmp_path / "b.wav", musica_db=-14, fim_ultima_palavra=9.9,
+                           trechos=[{"de": 0, "ate": 4, "volume": 50}]))
+    assert -7.5 < _nivel_db(baixo, 0.5, 3.0, 200) - _nivel_db(normal, 0.5, 3.0, 200) < -4.5  # metade = -6 dB
+    assert abs(_nivel_db(baixo, 5.5, 8.0, 200) - _nivel_db(normal, 5.5, 8.0, 200)) < 0.5  # depois, igual
+    assert len(baixo) == len(normal)
+
+
+def test_volume_no_trecho_guarda_e_troca(bora_home_tmp):
+    p = _projeto(bora_home_tmp)
+    som.volume_no_trecho(p, 0, 15, 88)
+    som.volume_no_trecho(p, 30, 40, 120)
+    ts = som.volume_no_trecho(p, 10, 20, 50)  # pisa no primeiro: fica o novo
+    assert ts == [{"de": 10, "ate": 20, "volume": 50}, {"de": 30, "ate": 40, "volume": 120}]
+    with pytest.raises(ErroBora):
+        som.volume_no_trecho(p, 5, 2, 80)
+    assert som.volume_no_trecho(p, limpar=True) == []
+
+
+def test_pipeline_usa_os_trechos(bora_home_tmp):
+    p = _projeto(bora_home_tmp)
+    _wav(p.caminho("musica/faixa.wav"), "sine=f=300:sample_rate=48000,volume=0.3", 2)
+    som.volume_no_trecho(p, 0, 2, 88)
+    r = som.processar(p)
+    assert r["musica"].endswith("faixa.wav")
+    assert _amostras(p.caminho("trabalho/mix.wav")) == _amostras(p.caminho("trabalho/voz.wav"))

@@ -53,6 +53,21 @@ Conte o resultado (`lufs`, `pico_dbtp`, se teve música). Se vier algo em `aviso
   neste vídeo, tudo bem. Se quer, ela coloca o arquivo e você roda `som` de novo.
 - Se a música ficou alta ou baixa demais no vídeo final, anote no caderno de aprendizados do canal.
 
+## Música mais baixa ou mais alta só num trecho
+
+Quando a pessoa pede algo como "abaixa a música 12% nos primeiros 15 segundos" ou "aumenta a música no fim", use o
+comando pronto. Não use outra ferramenta de áudio:
+
+```
+musica volume --projeto "<nome>" --de 0 --ate 15 --volume 88
+```
+
+- `--volume` é a porcentagem do volume normal: 88 = 12% mais baixa, 50 = metade, 0 = muda no trecho, 120 = 20% mais alta.
+- A música desce e volta devagar (0,6 s), e a voz não muda.
+- Os tempos são do vídeo já cortado. Vários trechos valem juntos. Um trecho novo por cima de outro troca o antigo.
+- `musica volume --projeto "<nome>"` mostra os trechos, e `--limpar` tira todos.
+- Depois, rode o `som` de novo pra valer no vídeo.
+
 ## Depois
 
 Siga pra `etapas/07-revisar-entregar.md`.

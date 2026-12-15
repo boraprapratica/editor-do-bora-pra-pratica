@@ -88,15 +88,36 @@ body{{font:16px Segoe UI,Arial;background:#111;color:#eee;margin:0;padding:24px 
 .f{{background:#222;color:#eee;border:1px solid #444;border-radius:16px;padding:6px 12px;margin:3px;cursor:pointer}}.f.on{{background:#E5121D;border-color:#E5121D}}
 table{{border-collapse:collapse;width:100%;margin-top:12px}}td{{padding:7px 10px;border-bottom:1px solid #2a2a2a}}td.n{{font:700 22px Segoe UI;color:#ff4b55;width:60px}}
 td button{{width:38px;height:38px;border-radius:50%;border:0;background:#E5121D;color:#fff;font-size:16px;cursor:pointer}}small{{color:#999}}
-#s{{padding:8px 12px;border-radius:8px;border:1px solid #444;background:#1b1b1b;color:#eee;width:260px}}</style>
+#s{{padding:8px 12px;border-radius:8px;border:1px solid #444;background:#1b1b1b;color:#eee;width:260px}}
+body{{padding-bottom:120px}}#bar{{position:fixed;left:0;right:0;bottom:0;background:#18181B;border-top:1px solid #2a2a2e;padding:12px 32px;display:none}}
+#bar.on{{display:block}}#rot{{font-weight:700;margin-bottom:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
+#bar .l{{display:flex;align-items:center;gap:10px}}#bar button{{background:#2a2a2e;color:#fff;border:0;border-radius:18px;height:36px;min-width:48px;padding:0 10px;cursor:pointer;font-size:15px}}
+#bar #pp{{background:#E5121D;width:44px;height:44px;border-radius:50%;font-size:18px}}#t{{flex:1;accent-color:#E5121D;height:6px;cursor:pointer}}
+.tp{{color:#bbb;font:14px Consolas,monospace;min-width:44px;text-align:center}}</style>
 <h1>{len(ms)} músicas grátis pra vídeo monetizado</h1>
 <p>Aperte o play pra ouvir e me diga o número. As "sem crédito" não pedem nada; as outras pedem o crédito na descrição, que eu escrevo pra você.</p>
 <input id=s placeholder="procurar pelo nome" oninput="filtra()"> <button class=f onclick="semCredito=!semCredito;this.classList.toggle('on');filtra()">só sem crédito</button><br>{botoes}
-<table>{linhas}</table><audio id=a></audio><script>
-var clima=null,semCredito=false,a=document.getElementById('a'),atual=null;
+<table>{linhas}</table><audio id=a></audio>
+<div id=bar><div id=rot></div><div class=l><button onclick="vizinha(-1)" title="música anterior">⏮</button><button onclick="pula(-10)" title="voltar 10 segundos">-10s</button>
+<button id=pp onclick="if(atual)toca(atual)" title="tocar ou pausar (barra de espaço)">▶</button><button onclick="pula(10)" title="avançar 10 segundos">+10s</button>
+<button onclick="vizinha(1)" title="próxima música">⏭</button><span class=tp id=cur>0:00</span><input id=t type=range min=0 max=1000 value=0 title="clique pra ir pra esse ponto">
+<span class=tp id=tot>0:00</span></div></div><script>
+var clima=null,semCredito=false,a=document.getElementById('a'),atual=null,arrasta=false,t=document.getElementById('t'),pp=document.getElementById('pp');
 function filtra(c){{if(c!==undefined){{clima=clima===c?null:c;document.querySelectorAll('.f').forEach(function(b){{if(b.textContent===c)b.classList.toggle('on',clima===c);else if(b.textContent!=='só sem crédito')b.classList.remove('on')}})}}
 var q=document.getElementById('s').value.toLowerCase();document.querySelectorAll('tr').forEach(function(r){{r.style.display=(!clima||r.dataset.c.split(' ').indexOf(clima)>=0)&&(!semCredito||r.dataset.l==='cc0')&&(!q||r.textContent.toLowerCase().indexOf(q)>=0)?'':'none'}})}}
-function toca(b,u){{if(atual===b){{a.pause();b.textContent='▶';atual=null;return}}if(atual)atual.textContent='▶';a.src=u;a.play();b.textContent='■';atual=b}}
+function fmt(x){{x=Math.max(0,Math.floor(x||0));return Math.floor(x/60)+':'+('0'+x%60).slice(-2)}}
+function toca(b,u){{if(atual===b){{if(a.paused)a.play();else a.pause();return}}if(atual)atual.textContent='▶';atual=b;a.src=u;a.play();
+var r=b.closest('tr');document.getElementById('rot').textContent=r.querySelector('.n').textContent+' · '+r.querySelector('b').textContent;document.getElementById('bar').classList.add('on')}}
+a.onplay=function(){{if(atual)atual.textContent='❚❚';pp.textContent='❚❚'}};a.onpause=function(){{if(atual)atual.textContent='▶';pp.textContent='▶'}};
+a.onloadedmetadata=function(){{document.getElementById('tot').textContent=fmt(a.duration)}};
+a.ontimeupdate=function(){{if(!arrasta)t.value=a.duration?a.currentTime/a.duration*1000:0;if(!arrasta)document.getElementById('cur').textContent=fmt(a.currentTime)}};
+t.oninput=function(){{arrasta=true;document.getElementById('cur').textContent=fmt(t.value/1000*(a.duration||0))}};
+t.onchange=function(){{arrasta=false;if(a.duration)a.currentTime=t.value/1000*a.duration}};
+function pula(s){{if(a.duration)a.currentTime=Math.min(a.duration-.1,Math.max(0,a.currentTime+s))}}
+function vizinha(d){{var bs=[].slice.call(document.querySelectorAll('tr')).filter(function(r){{return r.style.display!=='none'}}).map(function(r){{return r.querySelector('td button')}});
+var b=bs[bs.indexOf(atual)+d];if(b)b.click()}}
+document.addEventListener('keydown',function(e){{if(e.target.tagName==='INPUT'&&e.target.type==='text'||!atual)return;
+if(e.code==='Space'){{e.preventDefault();toca(atual)}}else if(e.key==='ArrowRight'){{e.preventDefault();pula(10)}}else if(e.key==='ArrowLeft'){{e.preventDefault();pula(-10)}}}});
 </script>""")
     return arq
 
@@ -172,6 +193,19 @@ def _cmd_efeitos_listar(args):
     return "\n".join(f"{k} (1 a {len(v)}): {v[0]['titulo']}" for k, v in efeitos().items())
 
 
+def _cmd_volume(args):
+    from . import som
+    from .projeto import carregar
+    p = carregar(pasta_projeto(args.projeto))
+    ts = som.volume_no_trecho(p, args.de, args.ate, args.volume, limpar=args.limpar)
+    if args.json:
+        return {"trechos": ts}
+    if not ts:
+        return "A música fica no mesmo volume no vídeo todo. Rode o som de novo pra valer."
+    return ("Trechos da música:\n" + "\n".join(f"  {t['de']:g} s a {t['ate']:g} s: {t['volume']:g}% do volume" for t in ts)
+            + "\nRode o som de novo (comando som) pra valer no vídeo. A voz não muda.")
+
+
 def registrar(sub) -> None:
     s = sub.add_parser("musica", help="músicas grátis pra vídeo monetizado: ouvir, escolher e baixar").add_subparsers(dest="acao", metavar="<ação>", required=True)
     a = s.add_parser("ouvir", help="página com play em todas, pra pessoa escolher o número")
@@ -188,6 +222,13 @@ def registrar(sub) -> None:
     a.add_argument("--projeto")
     a.add_argument("--pasta")
     a.set_defaults(funcao=_cmd_baixar)
+    a = s.add_parser("volume", help="música mais baixa ou mais alta só num trecho do vídeo, com volta suave (vale no próximo som)")
+    a.add_argument("--projeto", required=True)
+    a.add_argument("--de", type=float, help="começo do trecho no vídeo cortado (s)")
+    a.add_argument("--ate", type=float, help="fim do trecho no vídeo cortado (s)")
+    a.add_argument("--volume", type=float, help="em %% do normal: 88 = 12%% mais baixa, 50 = metade, 0 = muda, 120 = 20%% mais alta")
+    a.add_argument("--limpar", action="store_true", help="tira todos os trechos (a música volta igual no vídeo todo)")
+    a.set_defaults(funcao=_cmd_volume)
     s = sub.add_parser("efeitos", help="efeitos sonoros grátis (risada, porta, dinheiro...)").add_subparsers(dest="acao", metavar="<ação>", required=True)
     s.add_parser("baixar", help="baixa todos, uma vez só (cerca de 15 MB)").set_defaults(funcao=_cmd_efeitos_baixar)
     s.add_parser("listar", help="os efeitos que existem").set_defaults(funcao=_cmd_efeitos_listar)

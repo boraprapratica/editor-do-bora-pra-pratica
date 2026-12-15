@@ -32,9 +32,46 @@ def test_bora_home_env(bora_home_tmp):
     assert pasta_canal("Bora Pra Prática") == bora_home_tmp / "canais" / "bora-pra-pratica"
 
 
-def test_bora_home_padrao(monkeypatch):
+def test_bora_home_padrao(monkeypatch, tmp_path):
     monkeypatch.delenv("BORA_HOME", raising=False)
+    monkeypatch.setenv("USERPROFILE", str(tmp_path))
+    monkeypatch.setenv("HOME", str(tmp_path))
     assert bora_home() == Path(r"C:\bora")
+
+
+def test_bora_home_na_pasta_aberta(monkeypatch, tmp_path):
+    """Codex e Antigravity: a skill dentro de <pasta>/.agents/skills/bora faz da pasta aberta a pasta bora."""
+    from bora_lib import caminhos
+    monkeypatch.delenv("BORA_HOME", raising=False)
+    monkeypatch.setenv("USERPROFILE", str(tmp_path / "eu"))
+    monkeypatch.setenv("HOME", str(tmp_path / "eu"))
+    projeto = tmp_path / "Teste CODEX" / "Bora pra prática"
+    monkeypatch.setattr(caminhos, "SKILL", projeto / ".agents" / "skills" / "bora")
+    assert caminhos.dentro_de_projeto()
+    assert bora_home() == projeto
+
+
+def test_casa_escolhida(monkeypatch, tmp_path):
+    from bora_lib import caminhos, sistema
+    monkeypatch.delenv("BORA_HOME", raising=False)
+    monkeypatch.setenv("USERPROFILE", str(tmp_path / "eu"))
+    monkeypatch.setenv("HOME", str(tmp_path / "eu"))
+    monkeypatch.setattr(caminhos, "SKILL", tmp_path / "eu" / ".claude" / "skills" / "bora")
+    nova = tmp_path / "disco F" / "bora"
+    r = sistema.casa(str(nova))
+    assert r["pasta"] == str(nova) and r["origem"] == "escolhida por você" and nova.is_dir()
+    assert bora_home() == nova
+    assert r["python_do_venv"].endswith(r"venv\Scripts\python.exe") and not r["venv_pronto"]
+    with pytest.raises(ErroBora):
+        sistema.casa("pasta-sem-caminho")
+
+
+def test_casa_nao_troca_dentro_do_projeto(monkeypatch, tmp_path):
+    from bora_lib import caminhos, sistema
+    monkeypatch.delenv("BORA_HOME", raising=False)
+    monkeypatch.setattr(caminhos, "SKILL", tmp_path / "p" / ".agents" / "skills" / "bora")
+    with pytest.raises(ErroBora, match="instalada dentro"):
+        sistema.casa(str(tmp_path / "outra"))
 
 
 def test_rodar_ok_e_erro():

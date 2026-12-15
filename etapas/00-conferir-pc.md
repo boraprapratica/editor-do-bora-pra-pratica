@@ -56,7 +56,7 @@ winget install -e --id Python.Python.3.12 --accept-source-agreements --accept-pa
   - Bash: `"$LOCALAPPDATA/Programs/Python/Python312/python.exe" --version`
 
   Se não estiver lá, procure nas outras pastas padrão do passo 2. Se não achar em nenhuma, peça pra ela fechar
-  o app do Claude por completo, abrir de novo na pasta `C:\bora` e digitar `/bora`.
+  o app do Claude por completo, abrir de novo na mesma pasta e digitar `/bora`.
 
 ## 4. Ler o resultado do conferir
 
@@ -68,7 +68,7 @@ Mostre um resumo curto, sem jargão. O que importa nesta versão:
 | `ffmpeg.ok` falso | Instalar o ffmpeg (o programa que mexe no vídeo, cerca de 200 MB) com `instalar ffmpeg` |
 | `ffmpeg.filtros_faltando` com itens | Instalar a versão completa do ffmpeg com `instalar ffmpeg` |
 | `avisos` sobre memória | Só avisar: funciona, mas devagar |
-| `avisos` sobre disco | Pedir pra liberar espaço; vídeo ocupa muito |
+| `avisos` sobre disco | Mostrar a `pasta_bora` e o espaço livre. Pedir pra liberar espaço ou oferecer outra pasta num disco com mais espaço (veja "Pasta bora" no SKILL.md) |
 | `node.ok` ou `git.ok` falso | Ignorar por enquanto: o modo 1 não usa |
 
 O `conferir` não instala nada e não usa a internet. Pode rodar quantas vezes quiser.
@@ -89,7 +89,7 @@ levar alguns minutos sem mostrar nada.
 
 Explique e peça autorização:
 
-> "Agora vou criar o ambiente da skill: uma pasta em C:\bora\venv com o Python e as bibliotecas que eu uso pra
+> "Agora vou criar o ambiente da skill: uma pasta venv dentro da pasta bora, com o Python e as bibliotecas que eu uso pra
 > transcrever e cortar. Baixa cerca de 200 MB e leva alguns minutos. Posso?"
 
 Com o "pode", rode em segundo plano com o Python do campo `python.caminho` do `conferir` (versão 3.12 ou mais
@@ -106,7 +106,7 @@ Termina com "Ambiente pronto: <caminho do python do venv>". A partir daqui, use 
 Se você instalou o Python ou o ffmpeg agora, peça uma vez só:
 
 > "Pronto. Pra eu enxergar os programas novos, feche o app do Claude por completo, abra de novo na pasta
-> C:\bora e digite /bora. Nada se perde."
+> mesma pasta e digite /bora. Nada se perde."
 
 Na volta, o venv já existe: rode o `conferir` com o Python do venv (passo 1). Tem que vir tudo certo. Se ainda
 faltar o ffmpeg, aí sim mostre a mensagem pra ela.
