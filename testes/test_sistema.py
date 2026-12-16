@@ -99,6 +99,14 @@ def test_preparar_ambiente_de_dentro_do_venv_nao_recria(bora_home_tmp, monkeypat
     assert len(chamadas) == 1 and chamadas[0][1:4] == ["-m", "pip", "install"]
 
 
+def test_preparar_ambiente_com_limpeza_ia(bora_home_tmp, monkeypatch):
+    chamadas = []
+    monkeypatch.setattr(sistema, "rodar", lambda cmd, **kw: chamadas.append([str(c) for c in cmd]))
+    monkeypatch.setattr(sistema.sys, "prefix", str(bora_home_tmp / "venv"))
+    sistema.preparar_ambiente(limpeza_ia=True)
+    assert chamadas[-1][1:4] == ["-m", "pip", "install"] and any(c.startswith("demucs==") for c in chamadas[-1])
+
+
 def test_constraints_trava_as_dependencias_testadas():
     import re
     raiz = Path(sistema.__file__).resolve().parent.parent.parent

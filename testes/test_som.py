@@ -295,3 +295,66 @@ def test_pipeline_usa_os_trechos(bora_home_tmp):
     r = som.processar(p)
     assert r["musica"].endswith("faixa.wav")
     assert _amostras(p.caminho("trabalho/mix.wav")) == _amostras(p.caminho("trabalho/voz.wav"))
+
+
+def test_fundo_alto_com_ia_usa_a_voz_separada(tmp_path, monkeypatch):
+    """Com a limpeza com IA, a voz sai da separação (no tamanho exato da entrada) e o redutor de chiado não entra."""
+    entrada = tmp_path / "v.wav"
+    _fala_falsa(entrada, .01)
+    chamadas = []
+
+    def separar(e, s):
+        chamadas.append(e)
+        _wav(Path(s), "sine=f=300:sample_rate=44100,volume=0.3", 5.9)  # a IA devolve a 44,1 kHz, quase do mesmo tamanho
+        return Path(s)
+
+    monkeypatch.setattr(som, "tem_limpeza_ia", lambda: True)
+    monkeypatch.setattr(som, "separar_voz", separar)
+    saida = som.limpar_voz(entrada, tmp_path / "limpa.wav")
+    assert chamadas == [entrada]
+    assert _amostras(saida) == _amostras(entrada)
+    assert not list(tmp_path.glob("*so-voz*"))
+
+
+def test_ia_que_falha_volta_pra_limpeza_comum(tmp_path, monkeypatch, capsys):
+    entrada = tmp_path / "v.wav"
+    _fala_falsa(entrada, .01)
+
+    def separar(e, s):
+        raise ErroBora("A limpeza com IA não rodou: sem memória.")
+
+    monkeypatch.setattr(som, "tem_limpeza_ia", lambda: True)
+    monkeypatch.setattr(som, "separar_voz", separar)
+    saida = som.limpar_voz(entrada, tmp_path / "limpa.wav")
+    assert _amostras(saida) == _amostras(entrada)
+    err = capsys.readouterr().err
+    assert "limpeza comum" in err and "tirei o chiado" in err
+
+
+def test_gravacao_limpa_nao_chama_a_ia(tmp_path, monkeypatch):
+    entrada = tmp_path / "v.wav"
+    _fala_falsa(entrada, .0002)
+    monkeypatch.setattr(som, "tem_limpeza_ia", lambda: True)
+    monkeypatch.setattr(som, "separar_voz", lambda e, s: pytest.fail("não devia separar"))
+    som.limpar_voz(entrada, tmp_path / "limpa.wav")
+
+
+def test_sem_ia_sugere_instalar(tmp_path, capsys):
+    entrada = tmp_path / "v.wav"
+    _fala_falsa(entrada, .01)
+    som.limpar_voz(entrada, tmp_path / "limpa.wav")
+    assert "--limpeza-ia" in capsys.readouterr().err
+
+
+@pytest.mark.limpeza_ia
+def test_separar_voz_de_verdade(tmp_path):
+    """Roda o Demucs de verdade (só se estiver instalado): o chiado entre as falas cai muito."""
+    import importlib.util
+    if importlib.util.find_spec("demucs") is None:
+        pytest.skip("limpeza com IA não instalada")
+    entrada = tmp_path / "v ç.wav"
+    _fala_falsa(entrada, .01)
+    saida = som.limpar_voz(entrada, tmp_path / "limpa.wav")
+    y = _ler(saida)
+    assert _amostras(saida) == _amostras(entrada)
+    assert np.std(y[int(0.55 * 48000):int(0.95 * 48000)]) < .004  # o fundo entre as falas (era .01)

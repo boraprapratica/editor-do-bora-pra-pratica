@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import ctypes
+import importlib.util
 import os
 import re
 import shutil
@@ -219,6 +220,7 @@ def conferir() -> dict:
         "node": _ler_node(),
         "efeitos": hyperframes.localizar(),
         "git": {"ok": _programa_existe("git")},
+        "limpeza_ia": {"ok": importlib.util.find_spec("demucs") is not None},
         "winget": {"ok": _programa_existe("winget")},
         "ram_gb": ram,
         "nucleos": os.cpu_count() or 0,
@@ -280,7 +282,10 @@ def _mesma_pasta(a: Path, b: Path) -> bool:
         return False
 
 
-def preparar_ambiente() -> Path:
+LIMPEZA_IA = ["demucs==4.1.0"]  # puxa o torch (perto de 1 GB instalado); o modelo (80 MB) baixa no primeiro uso
+
+
+def preparar_ambiente(limpeza_ia: bool = False) -> Path:
     """Cria o ambiente do Python da skill em <pasta bora>/venv e instala as bibliotecas, nas versões testadas
     (constraints.txt trava também as dependências das dependências). Rodando já com o Python desse venv, não recria
     o venv (o Windows não deixa copiar o python.exe em uso: "Unable to copy"), só atualiza as bibliotecas."""
@@ -291,6 +296,8 @@ def preparar_ambiente() -> Path:
     py = venv / "Scripts" / "python.exe"
     skill = _pasta_da_skill()
     rodar([py, "-m", "pip", "install", "-r", str(skill / "requirements.txt"), "-c", str(skill / "constraints.txt")])
+    if limpeza_ia:
+        rodar([py, "-m", "pip", "install", *LIMPEZA_IA])
     return py
 
 
@@ -317,7 +324,7 @@ def _cmd_instalar(args):
 
 
 def _cmd_preparar(args):
-    py = preparar_ambiente()
+    py = preparar_ambiente(limpeza_ia=args.limpeza_ia)
     return {"python": str(py)} if args.json else f"Ambiente pronto: {py}"
 
 
@@ -360,6 +367,8 @@ def registrar(sub) -> None:
     p.add_argument("item", choices=ITENS_INSTALAVEIS)
     p.set_defaults(funcao=_cmd_instalar)
     p = sub.add_parser("preparar-ambiente", help="cria o ambiente do Python da skill")
+    p.add_argument("--limpeza-ia", action="store_true",
+                   help="instala também a limpeza de voz com IA (Demucs, perto de 1 GB)")
     p.set_defaults(funcao=_cmd_preparar)
     p = sub.add_parser("atualizar", help="atualiza a skill")
     p.set_defaults(funcao=_cmd_atualizar)

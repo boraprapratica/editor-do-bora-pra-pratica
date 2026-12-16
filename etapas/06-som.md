@@ -31,7 +31,25 @@ do crédito num arquivo `creditos.txt` dentro da mesma pasta `musica\`. Ele vai 
 
 Sugira uma música calma e sem voz pra conversa e tutorial. A música não pode brigar com a fala.
 
-## 2. Mixar
+## 2. Limpeza da voz com IA (uma vez só)
+
+Gravação com o microfone da câmera ou do celular longe pega o fundo da sala: um ronco grave na mesma faixa da voz. O
+redutor comum não tira isso sem estragar a fala. A limpeza com IA (Demucs) separa a voz do fundo e fica bem melhor.
+
+Se o `conferir` mostrou `limpeza_ia` desligada, pergunte uma vez: "Quer a limpeza de voz com IA? Baixa perto de 1 GB uma
+vez só, e o som passa a levar mais ou menos o tempo do vídeo pra ficar pronto." Se ela topar:
+
+```
+"<python do venv>" "<pasta da skill>/scripts/bora.py" preparar-ambiente --limpeza-ia
+```
+
+Depois disso o `som` usa a IA sozinho quando a gravação tem fundo (se já está limpa, não mexe). Se ela não quiser, tudo
+segue com a limpeza comum.
+
+Se ela gravou o áudio à parte (gravador do celular perto da boca), esse áudio é sempre melhor que o da câmera: use ele
+no `novo` (veja a etapa 02).
+
+## 3. Mixar
 
 ```
 "<python do venv>" "<pasta da skill>/scripts/bora.py" --json som --projeto "<nome>"
@@ -39,11 +57,12 @@ Sugira uma música calma e sem voz pra conversa e tutorial. A música não pode 
 
 Leva de alguns segundos a poucos minutos. Ele:
 
-- limpa a voz: mede o chiado da gravação e tira só o que precisa (se já está limpa, não mexe), tira o ronco grave e deixa o volume da fala mais por igual);
+- limpa a voz: mede o fundo da gravação e tira só o que precisa (se já está limpa, não mexe; com a limpeza com IA
+  instalada, separa a voz do fundo), tira o ronco grave e deixa o volume da fala mais por igual;
 - põe a música abaixo da voz e abaixa mais quando ela fala. Música curta é repetida; a música só termina
   depois da última palavra;
-- avisa quando tem música ou barulho alto junto da voz. Isso ele não tira, porque estragaria a fala: conte pra ela e sugira
-  gravar de novo num lugar quieto, com o celular a um palmo da boca;
+- avisa quando tem música ou barulho alto junto da voz. Sem a limpeza com IA ele não tira, porque estragaria a fala:
+  conte pra ela e sugira a limpeza com IA, ou gravar de novo num lugar quieto, com o celular a um palmo da boca;
 - deixa o volume em -14 LUFS, sem passar do pico de -1,5 dB.
 
 Conte o resultado (`lufs`, `pico_dbtp`, se teve música). Se vier algo em `avisos`, explique: normalmente é

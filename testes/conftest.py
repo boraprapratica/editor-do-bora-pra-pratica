@@ -7,6 +7,14 @@ RAIZ = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(RAIZ / "scripts"))
 
 
+@pytest.fixture(autouse=True)
+def sem_limpeza_ia(monkeypatch, request):
+    """A limpeza de voz com IA (Demucs) leva o tempo do áudio: os testes só usam quando pedem (marca 'limpeza_ia')."""
+    if request.node.get_closest_marker("limpeza_ia") is None:
+        from bora_lib import som
+        monkeypatch.setattr(som, "tem_limpeza_ia", lambda: False)
+
+
 @pytest.fixture
 def bora_home_tmp(tmp_path, monkeypatch):
     """BORA_HOME temporário, com espaço e acento de propósito."""

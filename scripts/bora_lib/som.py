@@ -116,12 +116,58 @@ def filtro_de_chiado(wav: Path) -> tuple[str, str]:
             f"tirei o chiado do fundo ({tira:.0f} dB)")
 
 
+VOZ_FINAL = "highpass=f=80,acompressor=threshold=-18dB:ratio=2.5:attack=10:release=200"
+
+
+def tem_limpeza_ia() -> bool:
+    """A limpeza de voz com IA (Demucs) está instalada neste Python? Ela é opcional: preparar-ambiente --limpeza-ia."""
+    import importlib.util
+    return importlib.util.find_spec("demucs") is not None
+
+
+def separar_voz(entrada: Path, saida: Path) -> Path:
+    """Só a voz, sem o fundo (ronco, sala, ventilador, música), com o Demucs. O fundo grave da câmera fica na mesma
+    faixa da voz, e o redutor de chiado não consegue tirar sem estragar a fala; a IA consegue (teste de 16/12: 9 de 10
+    versões, a escolhida foi a da IA). Leva perto do tempo do áudio, sem placa de vídeo."""
+    entrada, saida = Path(entrada), Path(saida)
+    pasta = saida.with_name(saida.stem + "-separando")
+    try:
+        r = subprocess.run([sys.executable, "-m", "demucs", "--two-stems", "vocals", "-n", "htdemucs", "-o", str(pasta),
+                            "--filename", "{stem}.{ext}", str(entrada)], capture_output=True, text=True,
+                           encoding="utf-8", errors="replace")
+        voz = pasta / "htdemucs" / "vocals.wav"
+        if r.returncode or not voz.exists():
+            raise ErroBora("A limpeza com IA não rodou: " + ((r.stderr or "").strip().splitlines() or ["sem detalhe"])[-1])
+        voz.replace(saida)
+    finally:
+        import shutil
+        shutil.rmtree(pasta, ignore_errors=True)
+    return saida
+
+
 def limpar_voz(entrada: Path, saida: Path) -> Path:
     saida = Path(saida)
     saida.parent.mkdir(parents=True, exist_ok=True)
     chiado, fez = filtro_de_chiado(entrada)
+    if chiado or "barulho alto" in fez:
+        if tem_limpeza_ia():
+            n = _amostras(entrada) if Path(entrada).suffix.lower() == ".wav" else None
+            so_voz = saida.with_name(saida.stem + "-so-voz.wav")
+            try:
+                print(f"Voz: limpando o fundo com IA (leva perto de {_duracao(entrada) / 60:.0f} min)...", file=sys.stderr, flush=True)
+                separar_voz(entrada, so_voz)
+                tamanho = f",apad=whole_len={n},atrim=end_sample={n}" if n else ""  # o mesmo tamanho da voz cortada
+                _ffmpeg("-i", so_voz, "-af", f"aresample={SR},{VOZ_FINAL}{tamanho}", "-ar", SR, "-ac", 2, "-c:a", "pcm_s16le", saida)
+                print("Voz: tirei o fundo com IA.", file=sys.stderr, flush=True)
+                return saida
+            except ErroBora as e:
+                print(f"Voz: {e} Vou usar a limpeza comum.", file=sys.stderr, flush=True)
+            finally:
+                so_voz.unlink(missing_ok=True)
+        elif chiado:
+            fez += " (a limpeza com IA tira bem mais: preparar-ambiente --limpeza-ia)"
     print(f"Voz: {fez}.", file=sys.stderr, flush=True)
-    _ffmpeg("-i", entrada, "-af", (chiado + "," if chiado else "") + "highpass=f=80,acompressor=threshold=-18dB:ratio=2.5:attack=10:release=200",
+    _ffmpeg("-i", entrada, "-af", (chiado + "," if chiado else "") + VOZ_FINAL,
             "-ar", SR, "-ac", 2, "-c:a", "pcm_s16le", saida)
     return saida
 
