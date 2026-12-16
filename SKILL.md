@@ -174,14 +174,19 @@ Depois do `cortar`, leia `cortes_reduzidos` no resultado (com `--json`). Se a li
 esses cortes saíram menores do que ela aprovou, porque encostam numa palavra que fica. Peça pra ela ouvir esses
 trechos na prévia.
 
-### Revisão automática
+### Checagem do vídeo final (só se a pessoa pedir)
+
+**Não rode o `revisar` sozinho.** Revisar, refazer, revisar de novo gasta muito do limite do plano dela e vira
+versão 2, versão 3 sem ela ter pedido. Quando o `finalizar` acaba:
+
+1. Entregue o vídeo na hora e conte o que você já sabe que pode ter ficado ruim.
+2. Pergunte: "Quer que eu faça uma checagem também, enquanto você assiste?"
+3. Só com o sim, rode o `revisar` **uma vez** e passe uma lista curta, com o segundo de cada coisa. Não monte o
+   vídeo de novo por conta própria: ela diz o que quer mudar (regra 9).
 
 O `revisar` termina com código 0 mesmo quando acha problema (ele é um relatório). Rode com `--json` e leia o
-campo `"ok"`:
-
-- `"ok": true`: conte que a revisão não achou problema e peça pra ela assistir o vídeo mesmo assim.
-- `"ok": false`: explique cada item de `"problemas"` em palavras simples, com o tempo, e o que dá pra fazer
-  (detalhes em `etapas/07-revisar-entregar.md`). Os `"avisos"` são coisas pra conferir, não erros.
+campo `"ok"` e os `"problemas"` (detalhes em `etapas/07-revisar-entregar.md`). Os `"avisos"` são coisas pra
+conferir, não erros.
 
 O relatório completo fica em `revisao/relatorio.md`.
 

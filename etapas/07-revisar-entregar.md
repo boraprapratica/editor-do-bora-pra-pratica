@@ -18,25 +18,30 @@ Avise antes: é a etapa mais demorada. Num PC simples, a montagem leva de 1 a 4 
 - Erro dizendo que falta a legenda, o zoom ou o som, ou que um deles é de antes do último `cortar`: rode o
   comando que a mensagem diz (`legendar`, `zoom` ou `som`) e depois o `finalizar` de novo.
 
-## 2. Revisão automática
+## 2. Entregar e, se ela pedir, checar
+
+Assim que o `finalizar` acaba, mande o vídeo (o caminho vem em `arquivo`) e conte o que você já sabe que pode ter
+ficado ruim. **Não rode o `revisar` sozinho**: revisar, refazer e revisar de novo gasta muito do limite do plano
+dela. Pergunte: "Quer que eu faça uma checagem também, enquanto você assiste?" Só com o sim:
 
 ```
 "<python do venv>" "<pasta da skill>/scripts/bora.py" --json revisar --projeto "<nome>"
 ```
 
-Rode em segundo plano. Ela procura quadro preto, imagem parada, flash nas emendas, volume fora do padrão, som
+Rode uma vez, em segundo plano. Ela procura quadro preto, imagem parada, flash nas emendas, volume fora do padrão, som
 e imagem com tamanhos diferentes, queda de áudio no meio da fala e palavra comida nas emendas (ela ouve de novo cada emenda, por isso demora mais quando o
 vídeo tem muitos cortes). Se ela estiver com pressa, `--sem-juncoes` pula a escuta das emendas.
 
 O comando termina com código 0 mesmo quando acha problema. Leia o campo `"ok"`:
 
-- **`"ok": true`:** "A revisão automática não achou problema." Peça pra ela assistir o vídeo inteiro mesmo assim.
-- **`"ok": false`:** explique cada item de `"problemas"` com o tempo e o que dá pra fazer. Refazer qualquer coisa só
-  com o ok dela (regra 9 do SKILL.md):
+- **`"ok": true`:** "A checagem não achou problema."
+- **`"ok": false`:** passe uma lista curta, com o segundo de cada item e o que dá pra fazer. Não refaça nada por
+  conta própria: só com o ok dela (regra 9 do SKILL.md). Depois de refazer, não rode a checagem de novo; ela
+  assiste e diz.
 
 | Problema | O que fazer |
 |---|---|
-| palavra comida perto de um tempo | Veja a fala em volta com `texto --saida-final --de … --ate …`, ache o corte dessa emenda (veja abaixo), sugira manter ("c07 mantém") e refaça: `aprovar`, `cortar`, `legendar`, `zoom`, `som`, `finalizar`, `revisar` |
+| palavra comida perto de um tempo | Veja a fala em volta com `texto --saida-final --de … --ate …`, ache o corte dessa emenda (veja abaixo), sugira manter ("c07 mantém") e refaça: `aprovar`, `cortar`, `legendar`, `zoom`, `som`, `finalizar` |
 | trecho preto | Ver se o bruto tem preto ali; se não tem, rodar `finalizar` de novo |
 | volume fora do padrão, ou pico alto | Rodar `som` e `finalizar` de novo |
 | som e imagem com tamanhos diferentes | Rodar `finalizar` de novo; se repetir, mostrar a mensagem e sugerir `/bora atualizar` |

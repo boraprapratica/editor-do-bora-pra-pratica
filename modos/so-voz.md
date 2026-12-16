@@ -18,8 +18,11 @@ celular). Um áudio de até 15 minutos vira um vídeo animado, em pé (9:16) ou 
 2. **Dá pra entender sozinho?** Leia a fala antes de desenhar. Quem vê um vídeo curto não viu o resto da conversa. Se
    faltar a causa, o começo da história ou o que fazer no fim, diga o que falta e sugira a frase pra ela gravar. Nunca
    invente o que ela não falou.
-3. **Cores e formato.** Use `--canal "<canal>"` se ela já tem estilo, ou `--visual <número>` com o que ela escolher. Pergunte se é em pé ou
-   deitado. Mostre as imagens dos estilos e das fontes e deixe ela escolher pelo número (`etapas/01b-escolher-estilo.md`).
+3. **Cores e formato.** Use `--canal "<canal>"` se ela já tem estilo, ou `--visual <número>` com o que ela escolher. Pergunte se é em pé (Shorts),
+   deitado (vídeo longo) **ou os dois**. Nos dois, é a mesma voz e a mesma história em duas cenas: `--nome "<nome> deitado"
+   --formato 16:9` e `--nome "<nome> em pe" --formato 9:16`. Faça o deitado primeiro e mande; depois o em pé, com as
+   mesmas ideias redesenhadas pra tela em pé (não é cortar o deitado: as peças vão uma embaixo da outra, maiores).
+   Corte o áudio uma vez só e use o mesmo `voz.wav` nas duas. Mostre as imagens dos estilos e das fontes e deixe ela escolher pelo número (`etapas/01b-escolher-estilo.md`).
 4. **História.** Siga a `etapas/05b-cenas.md`. Conte a história inteira em 3 a 6 ideias, uma por vez na tela, e mostre
    pra ela em poucas linhas antes de desenhar. Um personagem que aparece do começo ao fim ajuda a prender.
 5. **Gerar.** `cena nova` com `--voz`, escrever o `cena.js`, `cena montar` e olhar a folha de quadros.
@@ -27,4 +30,4 @@ celular). Um áudio de até 15 minutos vira um vídeo animado, em pé (9:16) ou 
 7. **Música.** Pergunte se ela quer e mostre a biblioteca (`musica ouvir`, veja a `etapas/06-som.md`). Efeitos como risada,
    porta e aplauso estão na `etapas/05b-cenas.md`. Se a música pedir crédito, lembre de pôr na descrição.
 8. **Entregar.** Escreva os títulos e a descrição como na `etapas/07-revisar-entregar.md` (parte 4b), com `descricao --cena
-   "<nome>"`. O `cena.mp4` é o vídeo pronto. Fica em `<pasta bora>\so-voz\<nome>\`.
+   "<nome>"`. O `cena.mp4` é o vídeo pronto (nos dois formatos, um em cada pasta). Fica em `<pasta bora>\so-voz\<nome>\`.

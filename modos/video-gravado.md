@@ -24,10 +24,10 @@ outra conversa. Abra o arquivo de cada etapa só quando chegar nela.
 | 10 | Prévia do 1º minuto | `previa` | `etapas/05-motion.md` | ela assiste e aprova |
 | 11 | Som | `som` | `etapas/06-som.md` | a música é ela que escolhe |
 | 12 | Vídeo final | `finalizar` | `etapas/07-revisar-entregar.md` | |
-| 13 | Revisão automática | `revisar` | `etapas/07-revisar-entregar.md` | |
+| 13 | Entregar e, se ela pedir, checar | `revisar` (só com o sim dela) | `etapas/07-revisar-entregar.md` | ela assiste |
 | 14 | Thumb | `thumb` | `etapas/07-revisar-entregar.md` | ela escolhe o quadro |
 
-Antes de cada passo demorado (4, 10, 12 e 13), diga quanto tempo deve levar e rode em segundo plano.
+Antes de cada passo demorado (4, 10, 12 e a checagem do 13, se ela pedir), diga quanto tempo deve levar e rode em segundo plano.
 
 ## Onde parou
 
@@ -45,9 +45,8 @@ O `status` lista as etapas feitas do projeto. O próximo passo é o primeiro que
 | `previa` | 10, `previa` |
 | `som` | 11, `som` |
 | `final` | 12, `finalizar` |
-| nada (tudo feito) e não existe `revisao\relatorio.md` | 13, `revisar` |
-| nada, com relatório, e não existe `entrega\thumb.jpg` | 14, `thumb` |
-| nada, com relatório e thumb | o vídeo está pronto: mostre a entrega (etapa 07) |
+| nada (tudo feito) e não existe `entrega\thumb.jpg` | 13, entregar e perguntar se ela quer a checagem; depois 14, `thumb` |
+| nada, com thumb | o vídeo está pronto: mostre a entrega (etapa 07) |
 
 - `em andamento` em `previa` ou `final` com nenhum comando rodando quer dizer que a montagem foi interrompida:
   rode de novo.
@@ -67,7 +66,7 @@ O `status` lista as etapas feitas do projeto. O próximo passo é o primeiro que
 | a música (arquivo, ou ter ou não ter) | `som` e `finalizar` |
 | uma cena (aprovada, refeita ou tirada) | `legendar`, `zoom`, `som` e `finalizar` |
 
-Depois de um `finalizar` novo, rode `revisar` de novo. A `previa` e o `finalizar` param com uma mensagem se
+Depois de um `finalizar` novo, não rode o `revisar` sozinho: mande o vídeo e ela assiste. A `previa` e o `finalizar` param com uma mensagem se
 faltar a legenda, o zoom ou o som, ou se um deles for de antes do último `cortar`: rode o comando que a mensagem
 diz. O `revisar` e o `thumb` recusam um vídeo final de antes do último `cortar`.
 

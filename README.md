@@ -36,7 +36,7 @@ Em todos, você aprova cada passo. Os cortes, por exemplo, você ouve um por um 
 - **Voz mais limpa**, sem o chiado do fundo, e o volume no padrão do YouTube.
 - **Título, descrição e capítulos** prontos pra colar.
 - **Fotos de banco grátis** (Pexels) pras histórias, com uma conta grátis sua.
-- Uma **revisão automática** do vídeo final e quadros pra escolher a thumb.
+- Uma **checagem** do vídeo final, se você pedir, e quadros pra escolher a thumb.
 
 A sua fala é transcrita no seu PC: o áudio não vai pra internet.
 
