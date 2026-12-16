@@ -1,6 +1,6 @@
 # Etapa 05b: cenas animadas
 
-**Escolheu um estilo do 13 ao 25?** Leia também a parte dele em `etapas/05c-estilos-de-animacao.md`: cada um tem peças próprias.
+**Escolheu um estilo do 13 ao 26?** Leia também a parte dele em `etapas/05c-estilos-de-animacao.md`: cada um tem peças próprias.
 
 É o que faz o vídeo parecer editado de verdade. Tem dois jeitos:
 

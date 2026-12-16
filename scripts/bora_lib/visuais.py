@@ -191,7 +191,7 @@ def _cmd_mostrar(args):
             return {"imagem": str(imagem), "animacao": str(anim)}
         if args.abrir and hasattr(os, "startfile"):
             os.startfile(imagem); os.startfile(anim)
-        return (f"Mostruário com os visuais de cor (1 a 12): {imagem}\nE os estilos de animação (13 a 25): {anim}"
+        return (f"Mostruário com os visuais de cor (1 a 12): {imagem}\nE os estilos de animação (13 a 26): {anim}"
                 + (f"\nE os do pack extra: {bora_home() / 'visuais' / 'mostruario-extra.jpg'}" if (bora_home() / "visuais" / "mostruario-extra.jpg").exists() else ""))
     extra = bora_home() / "visuais" / "mostruario-extra.jpg"
     if extra.exists() and not args.json:

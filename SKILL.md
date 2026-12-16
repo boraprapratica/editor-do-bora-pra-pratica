@@ -155,7 +155,7 @@ O roteiro completo está em `modos/video-gravado.md`. Abra cada etapa só quando
 | Legenda | `etapas/04-legenda.md` | `legendar` |
 | Zoom e prévia | `etapas/05-motion.md` | `zoom`, `previa` |
 | Cenas animadas (o que mais melhora o vídeo) | `etapas/05b-cenas.md` | `cena nova`, `cena montar`, `cena aprovar` |
-| Estilos de animação 13 a 25 (só quando a pessoa escolheu um deles) | `etapas/05c-estilos-de-animacao.md` | os mesmos da 05b |
+| Estilos de animação 13 a 26 (só quando a pessoa escolheu um deles) | `etapas/05c-estilos-de-animacao.md` | os mesmos da 05b |
 | Som | `etapas/06-som.md` | `som` |
 | Vídeo final, revisão e thumb | `etapas/07-revisar-entregar.md` | `finalizar`, `revisar`, `thumb` |
 

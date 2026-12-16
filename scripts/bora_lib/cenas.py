@@ -420,6 +420,8 @@ def compor(pasta: Path, c: dict, nome: str = "comp") -> Path:
     shutil.copyfile(fontes.PASTA / fontes.da_cena(c)[1]["titulo"], comp / "assets" / "titulo.ttf")
     if c["video"]:
         shutil.copyfile(pasta / "eu.mp4", comp / "assets" / "eu.mp4")
+    if c.get("recorte") and (pasta / "recorte").exists():
+        shutil.copytree(pasta / "recorte", comp / "assets" / "recorte", ignore=shutil.ignore_patterns("*.txt"))
     if c.get("imagens"):
         (comp / "assets" / "imagens").mkdir()
         for nome in c["imagens"]:
@@ -430,7 +432,8 @@ def compor(pasta: Path, c: dict, nome: str = "comp") -> Path:
     dados = json.dumps({k: c[k] for k in ("w", "h", "dur", "video", "rosto", "palavras", "imagens", "parte", "de_partes", "eu0") if k in c}, ensure_ascii=False).replace("<", "\\u003c")
     e0 = c.get("eu0") or {"x": 0, "y": 0, "w": w, "h": h}  # onde a pessoa começa (no Short com o vídeo deitado, no meio)
     eu = (f'<div id="eu" style="width:{e0["w"]}px;height:{e0["h"]}px;border-radius:{e0.get("r", 0)}px;border-width:{e0.get("b", 0)}px;transform:translate({e0["x"]}px,{e0["y"]}px)"><video id="v" src="assets/eu.mp4" muted playsinline data-start="0" '
-          f'data-duration="{dur}" data-track-index="0"></video></div>') if c["video"] else ""
+          f'data-duration="{dur}" data-track-index="0"></video></div>'
+          '<div id="recorte" class="g" style="opacity:0;transform-origin:50% 60%"></div>') if c["video"] else ""
     html = f"""<!doctype html><html lang="pt-BR"><head><meta charset="UTF-8"><link rel="icon" href="data:,"><style>
 {fontes.css_titulo(c)}
 :root{{{variaveis}}}
@@ -511,13 +514,14 @@ def _gerar_imagem(pasta: Path, c: dict) -> None:
         lista.unlink(missing_ok=True)
         return
     comp = compor(pasta, c)
-    gerador.gerar(comp, pasta / "imagem.mp4", c["w"], c["h"], Fraction(*c["fps"]), c["q_fim"] - c["q_ini"], com_pessoa=c["video"])
+    gerador.gerar(comp, pasta / "imagem.mp4", c["w"], c["h"], Fraction(*c["fps"]), c["q_fim"] - c["q_ini"], com_pessoa=c["video"],
+                  recorte=bool(c.get("recorte")))
     (pasta / "imagem.webm").unlink(missing_ok=True)
     shutil.rmtree(comp, ignore_errors=True)
 
 
 def montar(pasta: Path, musica: Path | None = None, *, legenda: bool | None = None, fortes: list[str] | None = None,
-           reusar: bool = False) -> dict:
+           reusar: bool = False, permitir_download: bool = False) -> dict:
     """reusar=True aproveita a imagem já gerada: muda só legenda, música e som, em segundos."""
     from .som import medir_lufs
     c = _ler(pasta)
@@ -534,6 +538,11 @@ def montar(pasta: Path, musica: Path | None = None, *, legenda: bool | None = No
         raise ErroBora(f"Não achei a música: {musica}")
     if reusar and not imagem_da_cena(pasta).exists():
         raise ErroBora("A cena ainda não foi gerada. Rode o cena montar sem o --reusar.")
+    c["recorte"] = bool(r.get("recorte")) and bool(c.get("video"))
+    if c["recorte"]:
+        from . import recorte
+        recorte.preparar(pasta, permitir_download)
+    _gravar(pasta, c)
     if not reusar:
         _gerar_imagem(pasta, c)
     n = round(c["dur"] * sons.SR)
@@ -687,7 +696,8 @@ def _cmd_montar(args):
         raise ErroBora("Dentro da cena com a pessoa não tem legenda. O --legenda e o --fortes são só pra vídeo de voz.")
     r = montar(_alvo(p, args), Path(args.musica) if args.musica else None,
                legenda=None if args.legenda is None else args.legenda == "sim",
-               fortes=args.fortes.split(",") if args.fortes else None, reusar=args.reusar)
+               fortes=args.fortes.split(",") if args.fortes else None, reusar=args.reusar,
+               permitir_download=getattr(args, "permitir_download", False))
     return r if args.json else r["texto"]
 
 
@@ -793,6 +803,7 @@ def registrar(sub) -> None:
     a.add_argument("--musica", help="música de fundo (só pra vídeo de voz)")
     a.add_argument("--legenda", choices=("sim", "nao"), help="liga ou desliga a legenda (só pra vídeo de voz)")
     a.add_argument("--fortes", help="palavras da legenda que saem na cor do canal, separadas por vírgula")
+    a.add_argument("--permitir-download", action="store_true", help="pode baixar o modelo do recorte da pessoa (176 MB, uma vez)")
     a.add_argument("--reusar", action="store_true", help="aproveita a imagem já gerada e refaz só legenda, música e som")
     novo("legenda", "escreve o rascunho da legenda e confere tempo, tamanho e quebra", _cmd_legenda)
     a = novo("quadro", "tira um quadro com régua, pra achar o --rosto", _cmd_quadro)

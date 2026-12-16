@@ -1,6 +1,6 @@
-# Etapa 05c: estilos de animação (13 a 25)
+# Etapa 05c: estilos de animação (13 a 26)
 
-Os visuais de 1 a 12 só mudam a cor e o fundo, e a cena usa as peças comuns (`etapas/05b-cenas.md`). Do 13 ao 25, cada
+Os visuais de 1 a 12 só mudam a cor e o fundo, e a cena usa as peças comuns (`etapas/05b-cenas.md`). Do 13 ao 26, cada
 estilo é um **jeito diferente de animar**, com peças próprias e sem os bonequinhos. Escolha pelo número no `cena nova`
 (`--visual 13`), igual aos outros. As regras da 05b continuam valendo: só o que foi dito, efeito sonoro com critério,
 headline no Short e a faixa de baixo livre pra legenda.
@@ -101,10 +101,10 @@ Gente desenhada, sem rosto, com cor chapada.
 - `B.capitulo("CAPÍTULO 1", "O COMEÇO", t)`: título de capítulo no meio da tela.
 - `B.lugar("Rio de Janeiro, 1950", t, ate)` (da 05b): a etiqueta de lugar e data.
 
-## 23, 24 e 25: pra quem aparece com o rosto
+## 23 a 26: pra quem aparece com o rosto
 
 Nesses três, a pessoa **fica em tela cheia** e as peças entram por cima. Não precisa de `B.encolhe`. Use na cena de um
-vídeo gravado (`cena nova --projeto`, veja a 05b), com `--visual 23`, `24` ou `25`.
+vídeo gravado (`cena nova --projeto`, veja a 05b), com `--visual 23`, `24`, `25` ou `26`.
 
 - **23 Notícia (jeito Vox e Johnny Harris):** `B.tarjaVox("NOME", "o que ela faz", t, ate)` é uma tarja pequena, que
   se monta em etapas (primeiro a barra, depois o texto). `B.print("título com as palavras dela", "pedaço marcado", t,
@@ -119,3 +119,11 @@ vídeo gravado (`cena nova --projeto`, veja a 05b), com `--visual 23`, `24` ou `
   enfeite sem motivo fica forçado.
 - **25 Limpo:** `B.lado("ETIQUETA", "frase curta", t, ate, { x })` põe o cartão branco ao lado do rosto. A pessoa vai
   pro outro lado sozinha. Com `{ volta: true }` no último cartão, ela volta pro meio no `ate`.
+- **26 Recortado na cena:** `B.recortado(t0, t1)` faz o fundo do vídeo sumir de `t0` a `t1`: a pessoa fica na frente de
+  tudo o que está no palco, com um contorno branco (`{ contorno: false }` tira). Desenhe um fundo de tela cheia (por
+  exemplo, uma `B.caixa` com degradê) e as peças **dos lados** dela, nunca atrás do rosto. **Fundo verde:** se ela
+  gravou na frente de um pano verde, a skill percebe sozinha e recorta pela cor. Fica perfeito e não baixa nada. Vale
+  sugerir: um pano verde liso, bem esticado e com luz por igual. Sem fundo verde, na primeira vez, o recorte
+  precisa de um modelo de 176 MB: peça a autorização e rode `cena montar ... --permitir-download`. Ele leva perto de
+  1 minuto por 10 segundos de vídeo, e só refaz quando o vídeo muda. Parede escura perto do cabelo pode deixar uma
+  sombra: com fundo claro ou liso atrás da pessoa, o recorte fica melhor.

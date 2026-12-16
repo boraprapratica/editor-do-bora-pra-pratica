@@ -47,7 +47,7 @@ def _marca(comp: Path, extra: str) -> str:
     return h.hexdigest()
 
 
-def gerar(comp: Path, saida: Path, w: int, h: int, fps: Fraction, quadros: int, *, com_pessoa: bool = False) -> Path:
+def gerar(comp: Path, saida: Path, w: int, h: int, fps: Fraction, quadros: int, *, com_pessoa: bool = False, recorte: bool = False) -> Path:
     """comp: pasta com o index.html da cena. Os pedaços ficam em <saida>.pedacos até o fim, pra continuar se parar."""
     comp, saida, fps = Path(comp), Path(saida), Fraction(fps)
     f = ferramentas()
@@ -73,7 +73,8 @@ def gerar(comp: Path, saida: Path, w: int, h: int, fps: Fraction, quadros: int, 
                 shutil.copyfile(comp / "assets" / "eu" / f"{tem:06d}.jpg", comp / "assets" / "eu" / f"{n:06d}.jpg")
     cfg = pasta / "config.json"
     cfg.write_text(json.dumps({**f, "comp": str(comp), "saida": str(pasta), "w": w, "h": h, "fps": [fps.numerator, fps.denominator],
-                               "quadros": quadros, "pedaco": PEDACO, "abas": abas(), "eu": com_pessoa}), encoding="utf-8")
+                               "quadros": quadros, "pedaco": PEDACO, "abas": abas(), "eu": com_pessoa, "recorte": recorte,
+                               "ultimoRecorte": len(list((comp / "assets" / "recorte").glob("*.png"))) if recorte else 0}), encoding="utf-8")
     raiz = Path(__file__).resolve().parent.parent.parent / "cenas"
     r = subprocess.Popen(["node", str(raiz / "gerar.cjs"), str(cfg)], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                          stderr=subprocess.PIPE, text=True, encoding="utf-8", errors="replace")

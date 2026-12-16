@@ -609,6 +609,15 @@ function criarBora(C, gsap, tl, doc) {
     if (ate) tl.to(p, { y: 140, opacity: 0, duration: 0.3, ease: "power2.in" }, ate - 0.05); return p;
   };
 
+  // 26 recortado na cena: de t0 a t1 o fundo do vídeo some e a pessoa fica na frente da animação (o que estiver no palco).
+  // o.contorno (padrão: sim) põe um contorno branco nela. Precisa do modelo do recorte (cena montar --permitir-download).
+  B.recortado = function (t0, t1, o) {
+    if (!eu) throw new Error("o recorte é só de cena com a pessoa"); o = o || {}; B.sobre = true; B.usaRecorte = true;
+    var r = doc.getElementById("recorte"); if (o.contorno !== false && r && r.style) r.style.filter = "drop-shadow(5px 0 0 #fff) drop-shadow(-5px 0 0 #fff) drop-shadow(0 5px 0 #fff) drop-shadow(0 -5px 0 #fff) drop-shadow(0 20px 40px rgba(0,0,0,.45))";
+    tl.set(eu, { opacity: 0 }, t0); tl.set(r, { opacity: 1 }, t0); tl.fromTo(r, { scale: 1.06 }, { scale: 1, duration: 0.35, ease: "power3.out", immediateRender: false }, t0); B.som("pop", t0, 0.7);
+    if (t1) { tl.set(eu, { opacity: 1 }, t1); tl.set(r, { opacity: 0 }, t1); }
+    return r;
+  };
   // 25 limpo: cartão branco ao lado do rosto, com etiqueta, frase e risco na cor do canal
   B.lado = function (etiqueta, frase, t, ate, o) {
     o = o || {}; var w = o.w || 620, tam = o.tam || 64, x = o.x || (C.rosto[0] > 0.5 ? W * 0.27 : W * 0.73), y = o.y || H * 0.45, linhas = Math.ceil((frase.length * tam * 0.55) / (w - 90)), h = 110 + linhas * tam * 1.18 + 50;

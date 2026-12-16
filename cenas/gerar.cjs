@@ -23,6 +23,7 @@ async function abre(porta) {
       // a pessoa entra quadro a quadro, em imagem: o vídeo do navegador não para no quadro exato
       const v = document.getElementById("v"), i = new Image(); i.id = "quadro";
       i.style.cssText = "position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:" + (v.style.objectPosition || "50% 50%"); v.after(i); v.remove();
+      const r = document.getElementById("recorte"); if (r) { const q = new Image(); q.id = "quadroR"; q.style.cssText = "position:absolute;inset:0;width:100%;height:100%;object-fit:cover"; r.appendChild(q); }
     }, !!K.eu);
     return { b, c: await p.createCDPSession() };
   } catch (e) { await b.close().catch(() => 0); throw e; }
@@ -35,7 +36,8 @@ async function pedaco(aba, n) {
   let erro = ""; ff.stderr.on("data", (d) => (erro += d)); ff.stdin.on("error", () => 0); const fim = new Promise((r) => ff.on("close", r));
   try {
     for (let i = a; i < z; i++) {
-      const t = (i * K.fps[1]) / K.fps[0], img = K.eu ? `const i=document.getElementById("quadro");i.src="assets/eu/${String(i + 1).padStart(6, "0")}.jpg";await i.decode();` : "";
+      const t = (i * K.fps[1]) / K.fps[0], img = (K.eu ? `const i=document.getElementById("quadro");i.src="assets/eu/${String(i + 1).padStart(6, "0")}.jpg";await i.decode();` : "") +
+        (K.recorte ? `const q=document.getElementById("quadroR");q.src="assets/recorte/${String(Math.min(i + 1, K.ultimoRecorte || 1e9)).padStart(6, "0")}.png";await q.decode().catch(()=>0);` : "");
       const r = await prazo((async () => {
         const e = await aba.c.send("Runtime.evaluate", { expression: `(async()=>{window.__timelines.cena.seek(${t});${img}return 0})()`, awaitPromise: true });
         if (e.exceptionDetails) throw new Error("o desenho deu erro no quadro " + i);

@@ -319,3 +319,34 @@ def test_pecas_novas_existem_e_usam_as_cores_do_visual():
         assert f"B.{p} = function" in js
     trecho = js[js.index("B.ranking = function"):js.index("// ---------- fotos")]
     assert "var(--texto)" in trecho and "#fff\"" not in trecho
+
+
+@precisa_node
+def test_ensaio_ve_o_recorte(tmp_path):
+    r = _ensaio(tmp_path, 'B.recortado(1); B.surge(B.moeda(1, 1), 1);', video=True)
+    assert r["recorte"] is True and r["sobre"] is True
+
+
+def test_recorte_sem_modelo_pede_autorizacao(bora_home_tmp):
+    from bora_lib import recorte
+    with pytest.raises(ErroBora, match="permitir-download"):
+        recorte.baixar_modelo(False)
+
+
+def test_recorte_com_fundo_verde_vai_pela_cor(tmp_path, bora_home_tmp):
+    """Fundo verde: recorta pela cor, sem o modelo (que nem existe aqui) e sem baixar nada."""
+    from bora_lib import recorte
+    import numpy as np
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "color=c=0x00B140:s=320x180:d=1:r=10", "-vf",
+                    "drawbox=x=120:y=50:w=80:h=100:color=0xC03020:t=fill", "-c:v", "libx264", "-pix_fmt", "yuv420p", str(tmp_path / "eu.mp4")], check=True)
+    assert recorte.fundo_verde(tmp_path / "eu.mp4")
+    pasta = recorte.preparar(tmp_path)
+    png = sorted(pasta.glob("*.png"))[0]
+    a = np.frombuffer(subprocess.run(["ffmpeg", "-v", "error", "-i", str(png), "-f", "rawvideo", "-pix_fmt", "rgba", "-"], capture_output=True).stdout, np.uint8).reshape(180, 320, 4)
+    assert a[10, 10, 3] < 30 and a[100, 160, 3] > 220  # o canto sumiu, a pessoa ficou
+
+
+def test_video_sem_fundo_verde_nao_e_verde(tmp_path):
+    from bora_lib import recorte
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "color=c=0x606060:s=320x180:d=1:r=10", "-c:v", "libx264", "-pix_fmt", "yuv420p", str(tmp_path / "eu.mp4")], check=True)
+    assert recorte.fundo_verde(tmp_path / "eu.mp4") is None
