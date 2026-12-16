@@ -555,7 +555,20 @@ def montar(pasta: Path, musica: Path | None = None, *, legenda: bool | None = No
     _gravar(pasta, c)
     fo = folha(pasta, c)
     return {"video": str(pasta / "cena.mp4"), "folha": str(fo), "sons": len(r["sons"]),
-            "texto": f"Cena pronta: {pasta / 'cena.mp4'}\nConfira os quadros em {fo} antes de mostrar.{aviso_parado(r)}"}
+            "texto": f"Cena pronta: {pasta / 'cena.mp4'}\nConfira os quadros em {fo} antes de mostrar.{aviso_parado(r)}{aviso_sem_som(r, c)}"}
+
+
+SEGUNDOS_POR_SOM = 6.0  # cena muda cansa: pelo menos um som a cada 6 s (teste do Codex, 16/12: 1 som em 39 s)
+
+
+def aviso_sem_som(r: dict, c: dict) -> str:
+    """Aviso quando a cena tem pouco efeito sonoro pro tamanho dela (a pessoa reclamou de vídeo sem som de efeito)."""
+    n, dur = len(r["sons"]), float(c["dur"])
+    if dur < SEGUNDOS_POR_SOM or n >= dur / SEGUNDOS_POR_SOM:
+        return ""
+    return (f"\nA cena tem só {n} efeito(s) sonoro(s) em {dur:.0f} s: ficou quase muda. Ponha pelo menos um a cada "
+            f"{SEGUNDOS_POR_SOM:.0f} s, onde algo entra, bate ou cai (B.surge, B.bate, B.impacto, B.voa ou B.som; veja a "
+            "etapa 05b) e rode o cena montar de novo antes de mostrar.")
 
 
 # ---------------- comandos ----------------

@@ -30,6 +30,18 @@ def test_ensaio_anota_sons_no_tempo_da_palavra(tmp_path):
 
 
 @precisa_node
+def test_pulo_treme_e_faisca_tem_som(tmp_path):
+    r = _ensaio(tmp_path, 'var m = B.moeda(100, 100); B.pulo(m, 1); B.treme(m, 3); B.faisca(500, 500, 5); B.pulo(m, 6, 40, { som: false });')
+    assert [(s["tipo"], round(s["t"], 2)) for s in r["sons"]] == [("tique", 1.32), ("impacto", 3.0), ("pop", 5.0)]
+
+
+def test_aviso_de_cena_quase_muda():
+    assert "quase muda" in cenas.aviso_sem_som({"sons": [{"tipo": "pop", "t": 1}]}, {"dur": 39.1})
+    assert cenas.aviso_sem_som({"sons": [{"tipo": "pop", "t": i} for i in range(7)]}, {"dur": 39.1}) == ""
+    assert cenas.aviso_sem_som({"sons": []}, {"dur": 4}) == ""
+
+
+@precisa_node
 @pytest.mark.parametrize("corpo, trecho", [
     ('B.surge(B.moeda(1, 1), B.em("inexistente"));', "não existe na fala"),
     ('\nB.naoExiste(1);', "linha 3"),

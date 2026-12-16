@@ -95,7 +95,9 @@ Escreva pra você mesmo, em 3 a 6 linhas: "quando ela fala X, acontece Y". Regra
    ditas, alternando a cor.
 6. **Só o que foi dito.** Não invente número, resultado, views nem nome. Gráfico vai sem números.
 7. **Nada de rosto, nome ou @ de outra pessoa, nem logotipo de marca.** Use personagens e ícones.
-8. **Sem som na troca de cena.** Som é de coisa batendo, surgindo ou caindo, e as peças já trazem o delas.
+8. **Efeito sonoro em tudo que entra, bate ou cai**, pelo menos um a cada 6 segundos. `B.surge`, `B.bate`, `B.impacto`,
+   `B.voa`, `B.pulo`, `B.treme` e `B.faisca` já trazem o som delas; `B.aparece` e `B.desloca` não, então ponha um `B.som`
+   junto. Cena quase muda fica sem graça: o `cena montar` avisa. **Sem som na troca de cena.**
 
 ## 4. Escreva o `cena.js`
 
@@ -216,7 +218,7 @@ Peça dentro de peça: `{ em: cartao }` usa posições contadas do canto de cima
 
 | Movimento | Como chamar |
 |---|---|
-| Aparecer com um pulinho e som | `B.surge(peca, t)` (`{ som: false }` tira o som) |
+| Aparecer com um pulinho e som | `B.surge(peca, t)` (`{ som: false }` tira o som; vale pro `B.pulo`, `B.treme` e `B.faisca` também) |
 | Entrar de fora da tela | `B.entra(peca, t, "baixo")` (esquerda, direita, cima, baixo) |
 | Sair da tela | `B.sai(peca, t, "cima")` |
 | Bater na tela com impacto | `B.bate(peca, t)` (cadeado, selo, carimbo) |
