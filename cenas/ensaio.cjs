@@ -38,7 +38,7 @@ try {
     if (!short && a <= fimCena && a - ate > 2) parados.push([+ate.toFixed(2), +a.toFixed(2)]);
     ate = Math.max(ate, b);
   }
-  console.log(JSON.stringify({ ok: true, parados, impactos: (B.impactos || []).length, titulo: !!B.temTitulo, sons: B.sons, voltou: B.voltou || null, ultimo, usa_eu: usaEu }));
+  console.log(JSON.stringify({ ok: true, parados, impactos: (B.impactos || []).length, titulo: !!B.temTitulo, sobre: !!B.sobre, sons: B.sons, voltou: B.voltou || null, ultimo, usa_eu: usaEu }));
 } catch (e) {
   const m = String(e.stack || "").match(/cena\.js:(\d+)/);
   console.log(JSON.stringify({ ok: false, erro: String(e.message || e), linha: m ? Number(m[1]) : null }));

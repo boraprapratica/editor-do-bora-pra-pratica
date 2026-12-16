@@ -1,0 +1,1 @@
+#root::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:95;box-shadow:inset 0 0 220px rgba(0,0,0,.55);background-image:radial-gradient(rgba(255,255,255,.04) 1px,transparent 1.2px),radial-gradient(rgba(0,0,0,.06) 1px,transparent 1.2px);background-size:7px 7px,11px 11px;background-position:0 0,3px 5px}

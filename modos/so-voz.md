@@ -24,7 +24,7 @@ celular). Um áudio de até 15 minutos vira um vídeo animado, em pé (9:16) ou 
    mesmas ideias redesenhadas pra tela em pé (não é cortar o deitado: headline fixa no alto, as peças uma embaixo da outra,
    maiores, uma ideia por tela).
    Corte o áudio uma vez só e use o mesmo `voz.wav` nas duas. Mostre as imagens dos estilos e das fontes e deixe ela escolher pelo número (`etapas/01b-escolher-estilo.md`).
-4. **História.** Siga a `etapas/05b-cenas.md`. Conte a história inteira em 3 a 6 ideias, uma por vez na tela, e mostre
+4. **História.** Siga a `etapas/05b-cenas.md` (e a `etapas/05c-estilos-de-animacao.md`, se o estilo é do 13 ao 25). Conte a história inteira em 3 a 6 ideias, uma por vez na tela, e mostre
    pra ela em poucas linhas antes de desenhar. Um personagem que aparece do começo ao fim ajuda a prender.
 5. **Gerar.** `cena nova` com `--voz`, escrever o `cena.js`, `cena montar` e olhar a folha de quadros. No Short, a headline
    (`B.titulo`) vai sempre. Leia os avisos do `cena montar` (cena muda, sons repetidos, headline, checagem do som) e acerte

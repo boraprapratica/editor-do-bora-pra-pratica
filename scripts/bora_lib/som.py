@@ -85,6 +85,23 @@ ABRE_MUDO_ABAIXO_DB = 10.0  # o começo do vídeo (0,3 s) tanto abaixo do volume
 BURACO_DB, BURACO_S = -45.0, 0.7  # silêncio mais longo que isso no meio do vídeo
 
 
+def inicio_da_fala(wav: Path) -> float:
+    """Onde o som da fala começa de verdade (s), pelo volume: o reconhecimento de fala às vezes marca a primeira palavra
+    antes do som (no teste de 16/12, 0,02 s com o som só em 0,4 s)."""
+    r = subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-t", "20", "-i", str(wav), "-ac", "1", "-ar", "8000", "-f", "f32le", "-"],
+                       capture_output=True)
+    if r.returncode:
+        return 0.0
+    import numpy as np
+    a = np.frombuffer(r.stdout, np.float32)
+    passo = 160  # 20 ms
+    if len(a) < passo * 5:
+        return 0.0
+    db = 20 * np.log10(np.sqrt((a[:len(a) // passo * passo].reshape(-1, passo) ** 2).mean(1)) + 1e-9)
+    acima = np.nonzero(db >= np.percentile(db, 90) - 24)[0]
+    return round(float(acima[0]) * passo / 8000, 3) if len(acima) else 0.0
+
+
 def checagem_rapida(video: Path) -> list[str]:
     """Confere o som do vídeo pronto numa conta só, sem a IA olhar nada (não gasta o limite do plano): se abre mudo,
     se tem buraco de silêncio no meio e se o volume está no padrão. Devolve os avisos, vazio se está tudo certo."""

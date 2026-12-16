@@ -1,0 +1,3 @@
+:root{--papel:radial-gradient(ellipse at 50% 35%,#24324F 0%,#141C2E 55%,#0A0F1A 100%);--pontos:radial-gradient(rgba(255,255,255,.05) 2px,transparent 2.5px);--aperto:-.02em;--curva:1;
+--sombra-texto:0 8px 30px rgba(0,0,0,.55)}
+.luz{opacity:.45}

@@ -1,0 +1,4 @@
+:root{--texto:#1B1B1D;--claro:#FFFFFF;--claro2:#F1F1EE;--sobre-claro:#1B1B1D;--linha:rgba(27,27,29,.2);--borda:#1B1B1D;--sombra-texto:none;--faixa:#1B1B1D;--sobre-faixa:#fff;
+--papel:linear-gradient(180deg,#FFFFFF 0%,#F7F7F4 100%);--pontos:none;--curva:1;--sombra:none;--sombra-leve:none;--aperto:0;
+--cartao:transparent;--borda-cartao:4px solid #1B1B1D;--raio-cartao:18px;--sombra-cartao:none}
+.luz{opacity:0}

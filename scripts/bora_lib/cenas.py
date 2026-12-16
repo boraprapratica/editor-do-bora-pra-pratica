@@ -284,13 +284,14 @@ def nova_so_voz(nome: str, voz: Path, canal: str | None, formato: str, cores: tu
         from .transcricao import transcrever_fonte
         rodar(["ffmpeg", "-v", "error", "-y", "-i", pasta / "voz.wav", "-ar", "16000", "-ac", "1", pasta / "fala.wav"])
         ws = transcrever_fonte(pasta / "fala.wav", pasta / "palavras.json", permitir_download=permitir_download)
-    corte = round(ws[0]["ini"] - CABECA_VOZ, 3) if ws else 0.0
+    comeco = max(ws[0]["ini"], min(som.inicio_da_fala(pasta / "voz.wav"), ws[0]["fim"] - 0.1)) if ws else 0.0
+    corte = round(comeco - CABECA_VOZ, 3) if ws else 0.0
     if corte > 0.02:  # o vídeo não pode abrir mudo: a primeira palavra vem logo (16/12)
         inteira = pasta / "voz-inteira.wav"
         trocar(pasta / "voz.wav", inteira)
         rodar(["ffmpeg", "-v", "error", "-y", "-ss", f"{corte:.3f}", "-i", inteira, "-ar", sons.SR, pasta / "voz.wav"])
         inteira.unlink(missing_ok=True)
-        ws = [dict(w, ini=round(w["ini"] - corte, 3), fim=round(w["fim"] - corte, 3)) for w in ws]
+        ws = [dict(w, ini=round(max(0.0, w["ini"] - corte), 3), fim=round(max(0.05, w["fim"] - corte), 3)) for w in ws]
         dur = _dur(pasta / "voz.wav")
     w, h = (1080, 1920) if formato == "9:16" else (1920, 1080)
     q = int(dur * fps)
@@ -381,7 +382,7 @@ def ensaiar(pasta: Path, c: dict) -> dict:
             raise ErroBora(f"Não existe o som '{s['tipo']}'. Os que existem: {', '.join(sons.TIPOS)} e os da biblioteca: {', '.join(biblioteca.efeitos())}.")
     if d["ultimo"] == 0 and not c.get("short"):  # Short só com título e a pessoa é válido
         raise ErroBora(f"O desenho está vazio. Escreva a cena em {pasta / 'cena.js'}.")
-    if c["video"] and not c.get("short"):
+    if c["video"] and not c.get("short") and not (d.get("sobre") and not d["usa_eu"]):  # peças por cima da pessoa em tela cheia: ela não precisa encolher
         if not d["usa_eu"] or d["voltou"] is None:
             raise ErroBora("Numa cena com a pessoa, ela precisa encolher (B.encolhe) e voltar pra tela cheia no fim (B.cresce).")
         if d["voltou"] > c["dur"] + .01:
@@ -537,11 +538,12 @@ def montar(pasta: Path, musica: Path | None = None, *, legenda: bool | None = No
         _gerar_imagem(pasta, c)
     n = round(c["dur"] * sons.SR)
     sons.faixa(r["sons"], n, pasta / "sons.wav")
-    lufs_voz, _ = medir_lufs(pasta / "voz.wav")
+    voz = voz_da_cena(pasta)
+    lufs_voz, _ = medir_lufs(voz)
     ganho = max(-20.0, min(24.0, sons.REFERENCIA_LUFS - lufs_voz))
-    entradas = ["-i", imagem_da_cena(pasta), "-i", pasta / "voz.wav", "-i", pasta / "sons.wav"]
+    entradas = ["-i", imagem_da_cena(pasta), "-i", voz, "-i", pasta / "sons.wav"]
     st = "aformat=channel_layouts=stereo"
-    chiado, fez = som.filtro_de_chiado(pasta / "voz.wav")
+    chiado, fez = ("", "limpei o fundo com IA") if voz.name == "voz-ia.wav" else som.filtro_de_chiado(voz)
     print(f"Voz: {fez}.", file=sys.stderr, flush=True)
     f = f"[1:a]{chiado + ',' if chiado else ''}volume={ganho:.2f}dB,alimiter=limit=0.8:level=0,{st},asplit[v][k];[2:a]{st}[s];"
     if musica:
@@ -568,6 +570,31 @@ def montar(pasta: Path, musica: Path | None = None, *, legenda: bool | None = No
     fo = folha(pasta, c)
     return {"video": str(pasta / "cena.mp4"), "folha": str(fo), "sons": len(r["sons"]),
             "texto": f"Cena pronta: {pasta / 'cena.mp4'}\nConfira os quadros em {fo} antes de mostrar.{aviso_parado(r)}{aviso_sem_som(r, c)}{aviso_sem_titulo(r, c)}{som.texto_checagem(pasta / 'cena.mp4')}"}
+
+
+def voz_da_cena(pasta: Path) -> Path:
+    """A voz que entra na cena. Com a limpeza com IA instalada e fundo na gravação, a voz separada do fundo (guardada
+    em voz-ia.wav e refeita só quando a voz muda): a pessoa não aceita o som só com o redutor comum (16/12)."""
+    voz, limpa = pasta / "voz.wav", pasta / "voz-ia.wav"
+    if limpa.exists() and limpa.stat().st_mtime >= voz.stat().st_mtime:
+        return limpa
+    if not som.tem_limpeza_ia():
+        return voz
+    chiado, fez = som.filtro_de_chiado(voz)
+    if not chiado and "barulho alto" not in fez:
+        return voz
+    try:
+        print("Voz: limpando o fundo com IA...", file=sys.stderr, flush=True)
+        som.separar_voz(voz, limpa)
+        n = round(_dur(voz) * sons.SR)
+        tmp = limpa.with_name("voz-ia.parcial.wav")
+        rodar(["ffmpeg", "-v", "error", "-y", "-i", limpa, "-af", f"aresample={sons.SR},apad=whole_len={n},atrim=end_sample={n}", "-ac", "1", tmp])
+        trocar(tmp, limpa)
+        return limpa
+    except ErroBora as e:
+        print(f"Voz: {e} Vou usar a limpeza comum.", file=sys.stderr, flush=True)
+        limpa.unlink(missing_ok=True)
+        return voz
 
 
 SEGUNDOS_POR_SOM = 6.0  # cena muda cansa: pelo menos um som a cada 6 s (teste do Codex, 16/12: 1 som em 39 s)

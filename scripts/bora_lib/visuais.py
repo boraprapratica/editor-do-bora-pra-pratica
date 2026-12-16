@@ -185,7 +185,14 @@ def _cmd_instalar(args):
 # ---------------- comandos ----------------
 
 def _cmd_mostrar(args):
-    imagem = PASTA / "mostruario.jpg"
+    imagem, anim = PASTA / "mostruario.jpg", PASTA / "mostruario-animacao.jpg"
+    if anim.exists():
+        if args.json:
+            return {"imagem": str(imagem), "animacao": str(anim)}
+        if args.abrir and hasattr(os, "startfile"):
+            os.startfile(imagem); os.startfile(anim)
+        return (f"Mostruário com os visuais de cor (1 a 12): {imagem}\nE os estilos de animação (13 a 25): {anim}"
+                + (f"\nE os do pack extra: {bora_home() / 'visuais' / 'mostruario-extra.jpg'}" if (bora_home() / "visuais" / "mostruario-extra.jpg").exists() else ""))
     extra = bora_home() / "visuais" / "mostruario-extra.jpg"
     if extra.exists() and not args.json:
         if args.abrir and hasattr(os, "startfile"):

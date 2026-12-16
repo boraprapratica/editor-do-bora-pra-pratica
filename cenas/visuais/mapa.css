@@ -1,0 +1,4 @@
+:root{--terra:#24507E;--papel:radial-gradient(ellipse at 50% 40%,#123050 0%,#0B1F36 55%,#06121F 100%);--pontos:radial-gradient(rgba(140,190,255,.08) 2px,transparent 2.5px);--linha:rgba(140,190,255,.35);--faixa:#06121F;--sobre-faixa:#fff;--curva:.6;--aperto:-.01em;
+--cartao:rgba(6,18,31,.8);--borda-cartao:2px solid rgba(140,190,255,.35);--raio-cartao:16px}
+.luz{opacity:.25}
+#pts{background-size:34px 34px}

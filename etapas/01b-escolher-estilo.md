@@ -5,7 +5,10 @@ imagens, na mesma mensagem, e ela responde com números.
 
 ## 1. Mostre as duas imagens
 
-- `visual mostrar`: os 12 estilos prontos (papel, giz, neon, quadrinhos, jornal...).
+- `visual mostrar`: duas imagens. A primeira tem os 12 visuais de cor (papel, giz, neon, quadrinhos, jornal...). A
+  segunda tem os estilos de animação do 13 ao 25, que mudam o jeito de animar: tipografia, telas, infográfico, colagem,
+  quadro branco, mapa, minimalista, terminal, pessoas em flat, documentário com fotos e três pra quem aparece com o
+  rosto. Mande as duas.
 - `fontes mostrar`: as 177 fontes.
 
 Pegue os caminhos e mande as imagens **no chat**, se o seu programa tem uma ferramenta de enviar arquivo. Se não tem, rode
@@ -21,7 +24,7 @@ Dê a sua sugestão, pensando no assunto do vídeo (`visual listar` e `fontes li
 - Fonte com * é de enfeite: fica nos títulos, e a legenda sai em Poppins sozinha. Conte isso se ela escolher uma.
 
 Ela tem um **pack de estilos extras** (um `.zip`)? Instale com `visual instalar --arquivo "<zip>"`. Os estilos dele ganham
-números depois dos 12, e o `visual mostrar` passa a mostrar também a imagem deles.
+números de 40 em diante (do 13 ao 39 são os estilos de animação da skill), e o `visual mostrar` passa a mostrar também a imagem deles.
 
 ## 2. Use o que ela escolheu
 

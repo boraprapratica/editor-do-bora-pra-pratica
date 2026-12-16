@@ -272,6 +272,397 @@ function criarBora(C, gsap, tl, doc) {
     B.som("impacto", t, o.vol == null ? 0.6 : o.vol); (B.impactos = B.impactos || []).push(t); return e;
   };
 
+  // ---------- tela de celular e PC (estilo 14) ----------
+  // janela de programa ou navegador: o.url (barra de endereço), o.titulo (barra de cima), o.claro. Devolve a janela; ponha as
+  // peças dentro com { em: j.pagina } (posições dentro da página: 0 a j.pw, 0 a j.ph)
+  B.janela = function (x, y, w, h, o) {
+    o = o || {}; var claro = o.claro !== false, barra = Math.max(34, h * 0.075), j = B.caixa(x, y, w, h, junta(o, { estilo: "border-radius:" + barra * 0.4 + "px;overflow:hidden;background:" + (claro ? "#F5F6F8" : "#16181D") + ";box-shadow:0 40px 90px rgba(0,0,0,.5);border:1px solid rgba(255,255,255,.12)" }));
+    var topo = B.caixa(w / 2, barra / 2, w, barra, { em: j, estilo: "background:" + (claro ? "#E3E6EB" : "#23262E") });
+    ["#FF5F57", "#FEBC2E", "#28C840"].forEach(function (c, i) { B.caixa(barra * (0.55 + i * 0.5), barra / 2, barra * 0.3, barra * 0.3, { em: topo, estilo: "border-radius:50%;background:" + c }); });
+    if (o.url || o.titulo) B.caixa(w / 2, barra / 2, w * 0.5, barra * 0.62, { em: topo, texto: o.url || o.titulo, tam: barra * 0.36, estilo: "border-radius:" + barra + "px;background:" + (claro ? "#fff" : "#2E323B") + ";color:" + (claro ? "#555" : "#bbb") + ";font-weight:600;white-space:nowrap" });
+    j.pagina = B.caixa(w / 2, barra + (h - barra) / 2, w, h - barra, { em: j, estilo: "overflow:hidden;color:" + (claro ? "#14161A" : "#EEE") }); j.pw = w; j.ph = h - barra; return j;
+  };
+  // celular em pé com uma tela qualquer dentro: { em: c.tela } (0 a c.tw, 0 a c.th). o.app = "gravador" já desenha o gravador de voz
+  B.celular = function (x, y, w, o) {
+    o = o || {}; var h = w * 2.05, c = B.caixa(x, y, w, h, junta(o, { estilo: "border-radius:" + w * 0.14 + "px;background:#0A0A0C;border:" + w * 0.035 + "px solid #2A2A30;box-shadow:0 40px 90px rgba(0,0,0,.55);overflow:hidden" }));
+    c.tw = w * 0.93; c.th = h * 0.95; c.tela = B.caixa(w / 2 - w * 0.035, h / 2 - w * 0.035, c.tw, c.th, { em: c, estilo: "overflow:hidden;border-radius:" + w * 0.11 + "px;background:" + (o.fundo || "#111215") });
+    B.caixa(c.tw / 2, w * 0.06, w * 0.3, w * 0.07, { em: c.tela, estilo: "border-radius:99px;background:#000" });
+    if (o.app === "gravador") {
+      B.caixa(c.tw / 2, c.th * 0.16, c.tw, w * 0.1, { em: c.tela, texto: o.titulo || "Gravador", tam: w * 0.075, estilo: "color:#fff" });
+      c.tempo = B.caixa(c.tw / 2, c.th * 0.3, c.tw, w * 0.16, { em: c.tela, texto: "00:00", tam: w * 0.13, estilo: "color:#fff;font-variant-numeric:tabular-nums" });
+      c.onda = B.caixa(c.tw / 2, c.th * 0.52, c.tw * 0.86, c.th * 0.2, { em: c.tela, estilo: "display:flex;align-items:center;justify-content:space-between" });
+      for (var i = 0; i < 26; i++) { var b = doc.createElement("i"); b.style.cssText = "display:block;width:" + c.tw * 0.017 + "px;border-radius:9px;background:" + V + ";height:" + (12 + ((i * 37) % 70)) + "%"; c.onda.appendChild(b); gsap.set(b, { scaleY: 0.08 }); }
+      c.botao = B.caixa(c.tw / 2, c.th * 0.82, w * 0.26, w * 0.26, { em: c.tela, estilo: "border-radius:50%;border:" + w * 0.02 + "px solid #fff;background:" + V });
+    }
+    return c;
+  };
+  // o gravador do B.celular começa a gravar em t: a onda mexe e o relógio anda até 'ate'
+  B.grava = function (c, t, ate) {
+    [].forEach.call(c.onda.children, function (b, i) { tl.to(b, { scaleY: 1, duration: 0.18, ease: "power2.out" }, t + i * 0.03); tl.to(b, { scaleY: 0.35, duration: 0.25, yoyo: true, repeat: Math.max(1, Math.round(((ate || t + 2) - t) / 0.5)), ease: "sine.inOut" }, t + 0.2 + i * 0.03); });
+    tl.fromTo(c.botao, { scale: 1 }, { scale: 0.8, duration: 0.15, ease: "power2.out", immediateRender: false }, t); B.som("pop", t, 0.7);
+    var n = Math.min(9, Math.max(1, Math.round((ate || t + 2) - t))), k, rel;
+    gsap.set(c.tempo, { opacity: 1 });
+    for (k = 1; k <= n; k++) { rel = B.caixa(c.tempo.cx, c.tempo.cy, c.tempo.cw, c.tempo.ch, { em: c.tela, texto: "00:0" + k, tam: parseFloat(c.tempo.style.fontSize), estilo: "color:#fff;opacity:0" });
+      tl.set(rel, { opacity: 1 }, t + k); tl.set(k === 1 ? c.tempo : c["t" + (k - 1)], { opacity: 0 }, t + k); c["t" + k] = rel; }
+  };
+  // seta do mouse: B.cursor(x, y) aparece parada; B.clica(cur, x, y, t) vai até o ponto e clica (com som e onda)
+  B.cursor = function (x, y, o) {
+    var e = B.svg(x + 26, y + 36, 72, 88, "0 0 26 32", '<path d="M2 2 L2 26 L8 20 L12 30 L16 28 L12 19 L20 19 Z" fill="#fff" stroke="#111" stroke-width="2" stroke-linejoin="round"/>', junta(o, { em: doc.getElementById("frente") }));
+    e.px = x; e.py = y; return e;
+  };
+  B.clica = function (cur, x, y, t, o) {
+    var d = (o && o.dur) || 0.5; tl.to(cur, { x: x - cur.px, y: y - cur.py, duration: d, ease: "power2.inOut" }, t - d);
+    tl.to(cur, { scale: 0.82, duration: 0.07, yoyo: true, repeat: 1 }, t); B.som("tique", t, 0.9);
+    var r = B.caixa(x, y, 90, 90, { em: doc.getElementById("frente"), estilo: "border-radius:50%;border:5px solid " + V });
+    gsap.set(r, { opacity: 0 }); tl.fromTo(r, { opacity: 0.9, scale: 0.2 }, { opacity: 0, scale: 1.3, duration: 0.45, ease: "power2.out", immediateRender: false }, t);
+    cur.px = x; cur.py = y;
+  };
+  // texto que vai sendo digitado dentro de uma peça (letra por letra) de t até t + d
+  B.digita = function (e, texto, t, d) {
+    var n = texto.length; d = d || Math.min(1.6, n * 0.05); var s = e.firstChild && e.firstChild.nodeType === 1 ? e.firstChild : e;
+    if (s.style) { s.style.display = "inline-block"; s.style.whiteSpace = "nowrap"; }
+    gsap.set(e, { opacity: 0 }); tl.set(e, { opacity: 1 }, t);
+    tl.fromTo(s, { clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0% 0 0)", duration: d, ease: "steps(" + Math.max(1, n) + ")", immediateRender: false }, t);
+    var nt = Math.max(1, Math.min(n, Math.floor(d / 0.3) + 1)); for (var k = 0; k < nt; k++) B.som("tique", t + (d * k) / nt, 0.3);
+  };
+
+  // ---------- infográfico (estilo 15): fundo claro, etapas numeradas, setas e gráficos sem números inventados ----------
+  // título no alto à esquerda, com um risco que se desenha embaixo
+  B.cabecalho = function (texto, t, o) {
+    o = o || {}; var tam = o.tam || Math.min(70, W * 0.034), e = B.caixa(W * 0.06 + W * 0.44, o.y || H * 0.11, W * 0.88, tam * 1.3, { texto: texto, tam: tam, estilo: "justify-content:flex-start;text-align:left;white-space:nowrap;color:var(--texto);letter-spacing:var(--aperto)" });
+    var r = B.caixa(W * 0.06 + W * 0.06, (o.y || H * 0.11) + tam * 0.85, W * 0.12, tam * 0.16, { estilo: "border-radius:9px;background:" + V + ";transform-origin:0 50%" });
+    B.aparece(e, t); gsap.set(r, { scaleX: 0 }); tl.to(r, { scaleX: 1, duration: 0.4, ease: "power3.out" }, t + 0.1); return e;
+  };
+  // etapa do infográfico: círculo com ícone, número e rótulo embaixo. B.surge(etapa, t) faz entrar
+  B.etapa = function (x, y, w, icone, rotulo, numero, o) {
+    o = o || {}; var g = B.grupoEm(x, y), tam = o.tam || Math.min(44, w * 0.2);
+    var forte = o.cor === "destaque";
+    B.caixa(x, y, w, w, { em: g, estilo: "border-radius:50%;background:" + (forte ? "var(--texto)" : V) + ";box-shadow:var(--sombra);border:" + Math.max(6, w * 0.035) + "px solid var(--claro)" });
+    B.icone(icone, x, y, w * 0.52, { em: g, cor: "claro" });
+    if (numero != null) B.caixa(x - w * 0.36, y - w * 0.36, w * 0.3, w * 0.3, { em: g, texto: String(numero), tam: w * 0.15, estilo: "border-radius:50%;background:var(--claro);color:var(--texto);box-shadow:var(--sombra-leve)" });
+    if (rotulo) B.caixa(x, y + w * 0.5 + tam * 1.1, w * 1.9, tam * 2.6, { em: g, texto: rotulo, tam: tam, estilo: "white-space:pre-line;line-height:1.15;color:var(--texto)" });
+    return g;
+  };
+  // seta reta que se desenha de uma etapa até a outra (pontas fora dos círculos)
+  B.seta = function (x1, y1, x2, y2, t, o) {
+    o = o || {}; var ang = Math.atan2(y2 - y1, x2 - x1), c = cor(o.cor || "destaque")[0], gr = o.grossura || 8, cab = gr * 3.2;
+    var e = B.svg(W / 2, H / 2, W, H, "0 0 " + W + " " + H, '<path pathLength="1" stroke-dasharray="1" stroke-dashoffset="1" stroke-linecap="round" stroke-width="' + gr + '" style="stroke:' + c + '" d="M' + x1 + " " + y1 + "L" + x2 + " " + y2 + '"/>' +
+      '<path class="cab" style="fill:' + c + '" d="M' + x2 + " " + y2 + "L" + (x2 - cab * Math.cos(ang - 0.5)) + " " + (y2 - cab * Math.sin(ang - 0.5)) + "L" + (x2 - cab * Math.cos(ang + 0.5)) + " " + (y2 - cab * Math.sin(ang + 0.5)) + 'Z"/>', o);
+    var d = o.dur || 0.45; gsap.set(e, { opacity: 0 }); tl.set(e, { opacity: 1 }, t); tl.to(e.querySelector("path"), { strokeDashoffset: 0, duration: d, ease: "power2.inOut" }, t);
+    var cb = e.querySelector(".cab"); gsap.set(cb, { opacity: 0 }); tl.set(cb, { opacity: 1 }, t + d); if (o.som !== false) B.som("tique", t + d, 0.6); return e;
+  };
+
+  // ---------- colagem com fotos (estilo 16): fotos de verdade com moldura, fita e letras recortadas ----------
+  // foto com moldura branca e fita adesiva, torta. B.cai(foto, t) faz ela cair na mesa
+  B.polaroid = function (arquivo, x, y, w, o) {
+    o = o || {}; var m = C.imagens[arquivo]; if (!m) throw new Error("não achei a imagem '" + arquivo + "' na pasta imagens. Tem: " + (Object.keys(C.imagens).join(", ") || "nenhuma"));
+    var b = w * 0.05, ih = o.quadrada ? w - 2 * b : (w - 2 * b) * 0.75, h = ih + b * (o.legenda ? 4.2 : 3), e = B.caixa(x, y, w, h, junta(o, { estilo: "background:#FBFAF6;box-shadow:0 18px 40px rgba(0,0,0,.35)" }));
+    var f = B.caixa(w / 2, b + ih / 2, w - 2 * b, ih, { em: e, estilo: "background:url('assets/imagens/" + encodeURIComponent(arquivo) + "') " + (o.foco ? o.foco[0] * 100 + "% " + o.foco[1] * 100 + "%" : "50% 40%") + "/cover;filter:saturate(1.05) contrast(1.05)" });
+    if (o.legenda) B.caixa(w / 2, b * 2 + ih + b * 0.9, w - 2 * b, b * 1.9, { em: e, texto: o.legenda, tam: b * 1.25, estilo: "color:#222;white-space:nowrap" });
+    var fita = B.caixa(w * (o.fitaX || 0.5), -b * 0.3, w * 0.34, b * 1.5, { em: e, estilo: "background:rgba(255,236,160,.78);box-shadow:0 2px 6px rgba(0,0,0,.15);transform:rotate(" + (o.giroFita || -4) + "deg)" });
+    gsap.set(e, { rotation: o.giro == null ? -5 : o.giro }); e.giro = o.giro == null ? -5 : o.giro; return e;
+  };
+  B.cai = function (e, t, o) {
+    gsap.set(e, { opacity: 0 }); tl.set(e, { opacity: 1 }, t);
+    tl.fromTo(e, { scale: 1.6, rotation: (e.giro || 0) + 14, y: -60 }, { scale: 1, rotation: e.giro || 0, y: 0, duration: 0.32, ease: "power3.out", immediateRender: false }, t);
+    if (!o || o.som !== false) B.som("pop", t + 0.25, 0.8);
+  };
+  // palavra de bilhete recortado: cada letra num pedaço de papel diferente, que entram uma atrás da outra a partir de t
+  B.recorte = function (texto, x, y, tam, t, o) {
+    o = o || {}; var g = B.grupoEm(x, y), papeis = [["#111", "#fff"], [V, "#fff"], ["#FBFAF6", "#111"], ["#F2D14B", "#111"], ["#2E5BFF", "#fff"]], letras = String(texto).split(""), larg = tam * 0.78, total = 0;
+    letras.forEach(function (l) { total += l === " " ? larg * 0.5 : larg; });
+    var cx = x - total / 2, i = 0;
+    letras.forEach(function (l, k) {
+      if (l === " ") { cx += larg * 0.5; return; }
+      var p = papeis[(k * 3 + (o.semente || 0)) % papeis.length], giro = ((k * 47) % 15) - 7, e = B.caixa(cx + larg / 2, y + ((k * 29) % 9) - 4, larg * 0.92, tam * 1.15, { em: g, texto: l, tam: tam * (0.82 + ((k * 13) % 5) * 0.04), estilo: "background:" + p[0] + ";color:" + p[1] + ";box-shadow:0 6px 14px rgba(0,0,0,.3);transform:rotate(" + giro + "deg)" });
+      cx += larg; gsap.set(e, { opacity: 0 }); tl.set(e, { opacity: 1 }, t + i * 0.05); tl.fromTo(e, { scale: 1.8 }, { scale: 1, duration: 0.14, ease: "power3.out", immediateRender: false }, t + i * 0.05); i++;
+    });
+    if (o.som !== false) B.som("tique", t, 0.9); return g;
+  };
+
+  // ---------- quadro branco (estilo 17): traço que se desenha com a caneta e letra de mão ----------
+  var caneta = null;
+  function aCaneta() {
+    if (caneta) return caneta;
+    caneta = B.svg(0, 0, 150, 150, "0 0 60 60", '<path d="M6 54 L40 12 L50 20 L16 60 Z" fill="#2B2B2E"/><path d="M40 12 L46 4 L56 12 L50 20 Z" fill="' + "#E5121D" + '"/><path d="M6 54 L2 60 L10 57 Z" fill="#111"/>', { em: doc.getElementById("frente") });
+    caneta.style.transformOrigin = "0 100%"; gsap.set(caneta, { opacity: 0 }); return caneta;
+  }
+  function canetaVai(x, y, t, d) { var c = aCaneta(); tl.set(c, { opacity: 1 }, t); tl.to(c, { x: x, y: y - 150, duration: d, ease: "none" }, t); }
+  // desenho a mão: 'tracos' é o miolo de um SVG (paths com d=...) no espaço vb; tudo vira traço preto que se desenha de t a t + d
+  B.desenha = function (tracos, x, y, w, h, vb, t, d, o) {
+    o = o || {}; d = d || 0.9; var cor0 = o.cor === "destaque" ? V : "var(--texto)";
+    var e = B.svg(x, y, w, h, vb, tracos.replace(/<path /g, '<path pathLength="1" stroke-dasharray="1" stroke-dashoffset="1" fill="none" stroke-linecap="round" stroke-linejoin="round" '), o);
+    var ps = e.querySelectorAll ? e.querySelectorAll("path") : [], n = ps.length || 1;
+    [].forEach.call(ps, function (p, i) { p.style.stroke = cor0; p.setAttribute("stroke-width", o.grossura || 4); tl.to(p, { strokeDashoffset: 0, duration: d / n, ease: "power1.inOut" }, t + (d * i) / n); });
+    gsap.set(e, { opacity: 0 }); tl.set(e, { opacity: 1 }, t);
+    canetaVai(x - w * 0.35, y - h * 0.2, t, d * 0.3); canetaVai(x + w * 0.35, y + h * 0.25, t + d * 0.3, d * 0.7);
+    if (o.som !== false) B.som(o.cor === "destaque" ? "impacto" : "pop", t, 0.45); return e;
+  };
+  // texto escrito à mão, da esquerda pra direita, com a caneta indo junto
+  B.escreve = function (texto, x, y, tam, t, d, o) {
+    o = o || {}; d = d || Math.min(1.2, 0.08 * texto.length + 0.2);
+    var e = B.caixa(x, y, o.w || W * 0.9, tam * 1.4, { texto: texto, tam: tam, estilo: "white-space:nowrap;color:" + (o.cor === "destaque" ? V : "var(--texto)") });
+    var s = e.firstChild; if (s && s.style) s.style.display = "inline-block";
+    gsap.set(e, { opacity: 0 }); tl.set(e, { opacity: 1 }, t);
+    tl.fromTo(s, { clipPath: "inset(-20% 100% -20% -8%)" }, { clipPath: "inset(-20% -8% -20% -8%)", duration: d, ease: "none", immediateRender: false }, t);
+    var meia = Math.min(texto.length * tam * 0.26, (o.w || W * 0.9) / 2); canetaVai(x - meia, y + tam * 0.3, Math.max(0, t - 0.12), 0.12); canetaVai(x + meia, y + tam * 0.3, t, d);
+    if (o.som !== false) B.som("tique", t, 0.4); return e;
+  };
+  B.solta = function (t) { if (caneta) tl.to(caneta, { opacity: 0, y: "+=80", duration: 0.25 }, t); }; // a caneta sai de cena
+
+  // ---------- mapa e linha do tempo (estilo 18): mapa do mundo simplificado, pinos e rotas ----------
+  // mapa do mundo (contornos simples, sem fronteiras). Posições dentro dele: m.ponto(lon, lat) devolve [x, y] na tela
+  B.mapa = function (x, y, w, o) {
+    o = o || {}; var h = w * 0.5, c = "var(--terra)";
+    var terras = ["M42 78 L83 83 L111 56 L236 50 L292 61 L333 83 L347 111 L319 128 L292 153 L278 181 L272 172 L250 169 L231 178 L231 200 L256 208 L269 225 L283 228 L264 219 L244 211 L208 194 L189 172 L172 158 L153 133 L153 117 L125 92 L83 83 L42 78 Z", "M278 225 L300 217 L333 222 L361 247 L403 267 L392 292 L386 311 L367 325 L347 347 L325 361 L311 389 L306 403 L292 389 L294 361 L303 333 L306 300 L289 289 L275 264 L278 247 Z", "M472 150 L475 131 L494 128 L486 117 L500 111 L514 103 L522 92 L514 78 L533 67 L556 56 L583 56 L611 67 L617 89 L611 119 L583 125 L578 136 L567 144 L542 144 L528 128 L508 131 L486 150 Z", "M453 192 L456 172 L472 167 L486 150 L528 147 L556 158 L589 164 L597 172 L619 217 L642 219 L628 250 L611 292 L597 319 L578 342 L556 347 L542 328 L533 292 L536 264 L525 239 L478 239 L458 222 Z", "M611 119 L617 89 L611 67 L667 56 L722 47 L778 36 L889 47 L1000 61 L986 78 L944 83 L931 106 L894 117 L889 139 L861 153 L839 167 L833 189 L800 200 L794 222 L778 214 L772 228 L756 194 L722 222 L711 228 L700 194 L683 181 L658 181 L639 167 L633 172 L653 189 L644 208 L622 214 L606 189 L597 161 L600 147 L578 136 L583 125 Z", "M817 311 L839 297 L861 283 L881 283 L894 281 L906 303 L925 322 L919 344 L906 358 L883 347 L864 336 L828 347 L819 336 Z", "M361 83 L383 83 L444 56 L444 33 L403 19 L333 25 L306 36 L347 56 Z"];
+    var m = B.svg(x, y, w, h, "0 0 1000 500", terras.map(function (d) { return '<path d="' + d + '" style="fill:' + c + ';stroke:var(--linha)" stroke-width="3" stroke-linejoin="round"/>'; }).join(""), o);
+    m.ponto = function (lon, lat) { return [x - w / 2 + ((lon + 180) / 360) * w, y - h / 2 + ((90 - lat) / 180) * h]; };
+    return m;
+  };
+  // pino que cai no lugar, com o nome do lugar ao lado
+  B.pino = function (x, y, t, o) {
+    o = o || {}; var g = B.grupoEm(x, y), tam = o.tam || 70;
+    B.svg(x, y - tam * 0.5, tam * 0.8, tam, "0 0 40 50", '<path d="M20 48 C20 48 4 28 4 18 A16 16 0 0 1 36 18 C36 28 20 48 20 48 Z" style="fill:' + (o.cor === "segunda" ? S : V) + '" stroke="#fff" stroke-width="3"/><circle cx="20" cy="18" r="6" fill="#fff"/>', { em: g });
+    if (o.nome) B.caixa(x + tam * 0.6 + o.nome.length * tam * 0.17, y - tam * 0.55, o.nome.length * tam * 0.36 + tam * 0.5, tam * 0.62, { em: g, texto: o.nome, tam: tam * 0.36, estilo: "border-radius:" + tam * 0.12 + "px;background:var(--faixa);color:var(--sobre-faixa);white-space:nowrap" });
+    gsap.set(g, { opacity: 0 }); tl.set(g, { opacity: 1 }, t); tl.fromTo(g, { y: -120 }, { y: 0, duration: 0.35, ease: "bounce.out", immediateRender: false }, t);
+    B.som("pop", t + 0.3, 0.8); return g;
+  };
+  // rota em arco, tracejada, que se desenha de um ponto ao outro com uma bolinha andando na frente
+  B.rota = function (x1, y1, x2, y2, t, d, o) {
+    o = o || {}; d = d || 0.8; var mx = (x1 + x2) / 2, my = Math.min(y1, y2) - Math.abs(x2 - x1) * 0.25;
+    var e = B.svg(W / 2, H / 2, W, H, "0 0 " + W + " " + H, '<path pathLength="1" stroke-dasharray="1" stroke-dashoffset="1" fill="none" stroke-linecap="round" stroke-width="7" style="stroke:' + V + '" d="M' + x1 + " " + y1 + " Q" + mx + " " + my + " " + x2 + " " + y2 + '"/>');
+    tl.to(e.querySelector("path"), { strokeDashoffset: 0, duration: d, ease: "power1.inOut" }, t);
+    var b = B.caixa(x1, y1, 26, 26, { estilo: "border-radius:50%;background:#fff;box-shadow:0 0 18px " + V });
+    gsap.set(b, { opacity: 0 }); tl.set(b, { opacity: 1 }, t);
+    var k, n = 12; for (k = 1; k <= n; k++) { var u = k / n, px = (1 - u) * (1 - u) * x1 + 2 * (1 - u) * u * mx + u * u * x2, py = (1 - u) * (1 - u) * y1 + 2 * (1 - u) * u * my + u * u * y2; tl.to(b, { x: px - x1, y: py - y1, duration: d / n, ease: "none" }, t + (d * (k - 1)) / n); }
+    tl.to(b, { opacity: 0, duration: 0.15 }, t + d); if (o.som !== false) B.som("tique", t, 0.6); return e;
+  };
+
+  // ---------- minimalista (estilo 19): muito espaço, um objeto por vez, texto fino e espaçado, movimento lento ----------
+  // objeto liso com luz e sombra macia: o.tipo "esfera" (padrão), "moeda" (dourada) ou "pilula"; o.cor "destaque" ou "segunda"
+  B.objeto = function (x, y, w, o) {
+    o = o || {}; var tipo = o.tipo || "esfera", c = o.cor === "segunda" ? S : V, h = tipo === "pilula" ? w * 0.42 : w;
+    var fundo = tipo === "moeda" ? "radial-gradient(circle at 34% 28%,#FFF2C2,#E9B949 52%,#A87612)" : "radial-gradient(circle at 34% 28%,rgba(255,255,255,.85),transparent 38%)," + c;
+    var e = B.caixa(x, y, w, h, junta(o, { estilo: "border-radius:" + h / 2 + "px;background:" + fundo + ";box-shadow:inset -" + w * 0.06 + "px -" + w * 0.08 + "px " + w * 0.14 + "px rgba(0,0,0,.28),0 " + w * 0.22 + "px " + w * 0.28 + "px -" + w * 0.12 + "px rgba(0,0,0,.35)" }));
+    return e;
+  };
+  // texto fino e espaçado que entra fechando o espaço entre as letras; o.ate faz sumir devagar
+  B.fino = function (texto, x, y, tam, t, o) {
+    o = o || {}; var e = B.caixa(x, y, o.w || W * 0.9, tam * 1.6, { texto: texto, tam: tam, estilo: "white-space:nowrap;font-weight:" + (o.peso || 500) + ";color:" + (o.cor === "destaque" ? V : o.cor === "cinza" ? "var(--cinza2)" : "var(--texto)") + ";letter-spacing:.18em" });
+    gsap.set(e, { opacity: 0 }); tl.fromTo(e, { opacity: 0, letterSpacing: "0.5em", y: 14 }, { opacity: 1, letterSpacing: "0.18em", y: 0, duration: 0.8, ease: "power3.out", immediateRender: false }, t);
+    if (o.ate) tl.to(e, { opacity: 0, duration: 0.35, ease: "power2.in" }, o.ate - 0.35);
+    return e;
+  };
+
+  // ---------- hacker / terminal (estilo 20): tela preta, letra de máquina, linhas digitadas e glitch ----------
+  // janela de terminal; B.comando(term, "texto", t) põe a próxima linha, digitada. o.cor da linha: "destaque", "segunda" ou "apagado"
+  B.terminal = function (x, y, w, h, o) {
+    o = o || {}; var tam = o.tam || Math.min(46, h / 11), j = B.caixa(x, y, w, h, junta(o, { estilo: "border-radius:16px;background:rgba(4,8,6,.92);border:2px solid rgba(54,226,122,.35);box-shadow:0 0 60px rgba(54,226,122,.15),0 40px 90px rgba(0,0,0,.6);overflow:hidden" }));
+    B.caixa(w / 2, tam * 0.9, w, tam * 1.8, { em: j, texto: o.titulo || "terminal", tam: tam * 0.6, estilo: "background:rgba(54,226,122,.12);color:rgba(54,226,122,.8);letter-spacing:.2em" });
+    j.tam = tam; j.linha = 0; j.topo = tam * 2.6; return j;
+  };
+  B.comando = function (term, texto, t, o) {
+    o = o || {}; var tam = term.tam * (o.grande || 1), y = term.topo + term.linha * term.tam * 1.45 + tam * 0.6; term.linha += o.grande ? o.grande * 1.1 : 1;
+    var c = o.cor === "destaque" ? V : o.cor === "segunda" ? S : o.cor === "apagado" ? "rgba(54,226,122,.45)" : "#36E27A";
+    var e = B.caixa(term.cw / 2, y, term.cw - tam * 1.6, tam * 1.3, { em: term, texto: texto, tam: tam, estilo: "justify-content:flex-start;text-align:left;white-space:pre;color:" + c + ";text-shadow:0 0 14px " + c });
+    if (o.na) { B.aparece(e, t); if (o.som !== false) B.som("tique", t, 0.6); } else B.digita(e, texto, t, o.dur);
+    return e;
+  };
+  // tremida de tela quebrada: a peça pula pros lados e a cor separa em vermelho e azul por um instante
+  B.glitch = function (e, t, o) {
+    var d = (o && o.dur) || 0.35, k;
+    for (k = 0; k < 5; k++) tl.set(e, { x: ((k * 37) % 5 - 2) * 9, skewX: ((k * 53) % 7 - 3) * 2, filter: "drop-shadow(" + (k % 2 ? 6 : -6) + "px 0 #FF2A4F) drop-shadow(" + (k % 2 ? -6 : 6) + "px 0 #22C6FF)" }, t + (d * k) / 5);
+    tl.set(e, { x: 0, skewX: 0, filter: "none" }, t + d); if (!o || o.som !== false) B.som("impacto", t, 0.4);
+  };
+
+  // ---------- pessoas em flat (estilo 21): gente desenhada, sem rosto, cores chapadas ----------
+  // o.pose: "pe" (padrão), "celular" (segurando o celular perto da boca) ou "aponta" (braço esticado pro lado do o.lado);
+  // o.pele, o.cabelo, o.roupa, o.calca: cores; o.cabeloTipo: "curto" ou "longo"
+  B.gente = function (x, y, w, o) {
+    o = o || {}; var pele = o.pele || "#C68863", cab = o.cabelo || "#2A1E1A", roupa = o.roupa || V, calca = o.calca || "#22324A", pose = o.pose || "pe", lado = o.lado === "esquerda" ? -1 : 1;
+    var d = '<rect x="88" y="300" width="34" height="150" rx="14" fill="' + calca + '"/><rect x="128" y="300" width="34" height="150" rx="14" fill="' + calca + '"/>' +
+      '<rect x="78" y="440" width="50" height="22" rx="11" fill="#1A1A1A"/><rect x="124" y="440" width="50" height="22" rx="11" fill="#1A1A1A"/>' +
+      '<rect x="112" y="118" width="26" height="30" rx="8" fill="' + pele + '"/>' +
+      '<path d="M70 170 Q72 138 125 138 Q178 138 180 170 L176 315 L74 315 Z" fill="' + roupa + '"/>';
+    if (pose === "celular") d += '<path d="M76 160 Q52 210 64 290" stroke="' + roupa + '" stroke-width="30" fill="none" stroke-linecap="round"/><circle cx="64" cy="294" r="14" fill="' + pele + '"/>' +
+      '<path d="M174 160 Q214 170 168 110" stroke="' + roupa + '" stroke-width="30" fill="none" stroke-linecap="round"/><circle cx="160" cy="104" r="14" fill="' + pele + '"/><rect x="148" y="62" width="28" height="50" rx="7" fill="#15151A"/>';
+    else if (pose === "aponta") d += '<path d="M' + (lado > 0 ? 76 : 174) + ' 160 Q' + (lado > 0 ? 52 : 198) + ' 210 ' + (lado > 0 ? 64 : 186) + ' 290" stroke="' + roupa + '" stroke-width="30" fill="none" stroke-linecap="round"/><circle cx="' + (lado > 0 ? 64 : 186) + '" cy="294" r="14" fill="' + pele + '"/>' +
+      '<path d="M' + (lado > 0 ? 174 : 76) + ' 160 L' + (lado > 0 ? 250 : 0) + ' 130" stroke="' + roupa + '" stroke-width="30" fill="none" stroke-linecap="round"/><circle cx="' + (lado > 0 ? 256 : -6) + '" cy="128" r="15" fill="' + pele + '"/>';
+    else d += '<path d="M76 160 Q52 210 64 290" stroke="' + roupa + '" stroke-width="30" fill="none" stroke-linecap="round"/><circle cx="64" cy="294" r="14" fill="' + pele + '"/><path d="M174 160 Q198 210 186 290" stroke="' + roupa + '" stroke-width="30" fill="none" stroke-linecap="round"/><circle cx="186" cy="294" r="14" fill="' + pele + '"/>';
+    d += '<ellipse cx="125" cy="84" rx="40" ry="46" fill="' + pele + '"/>' + (o.cabeloTipo === "longo" ? '<path d="M82 92 Q78 30 125 30 Q172 30 168 92 L172 150 Q150 130 150 80 Q125 60 100 80 Q100 130 78 150 Z" fill="' + cab + '"/>' : '<path d="M84 80 Q84 34 125 34 Q166 34 166 80 Q150 58 125 60 Q100 58 84 80 Z" fill="' + cab + '"/>');
+    var e = B.svg(x, y, w, w * 1.85, "-10 20 270 450", d, o); e.style.transformOrigin = "50% 100%"; return e;
+  };
+
+  // ---------- documentário com fotos (estilo 22): foto em tela cheia andando devagar (B.foto), lugar e data (B.lugar) ----------
+  // título de capítulo no meio da tela, com fios finos dos lados; some sozinho depois de o.dur segundos
+  B.capitulo = function (cima, texto, t, o) {
+    o = o || {}; var d = o.dur || 2, g = B.grupoEm(W / 2, H / 2), tam = o.tam || Math.min(110, (W * 1.3) / Math.max(8, texto.length));
+    var v = B.caixa(W / 2, H / 2, W, H, { em: g, estilo: "background:rgba(0,0,0,.55)" });
+    var a = B.caixa(W / 2, H / 2 - tam * 0.9, W, tam * 0.5, { em: g, texto: cima, tam: tam * 0.3, estilo: "letter-spacing:.4em;color:var(--segunda);white-space:nowrap" });
+    var b = B.caixa(W / 2, H / 2 + tam * 0.1, W, tam * 1.3, { em: g, texto: texto, tam: tam, estilo: "white-space:nowrap;color:#fff" });
+    [-1, 1].forEach(function (lado) { var f = B.caixa(W / 2 + lado * (texto.length * tam * 0.3 + 160), H / 2 + tam * 0.1, 200, 2, { em: g, estilo: "background:rgba(255,255,255,.7)" }); gsap.set(f, { scaleX: 0 }); tl.to(f, { scaleX: 1, duration: 0.6, ease: "power2.out" }, t + 0.2); });
+    gsap.set(g, { opacity: 0 }); tl.to(g, { opacity: 1, duration: 0.4 }, t); tl.fromTo(b, { letterSpacing: "0.2em" }, { letterSpacing: "0.02em", duration: d, ease: "power1.out", immediateRender: false }, t);
+    tl.to(g, { opacity: 0, duration: 0.4 }, t + d); B.som("impacto", t, 0.35); return g;
+  };
+
+  // ---------- estilos pra quem aparece com o rosto (23 notícia, 24 viral, 25 limpo): a pessoa fica na tela, o resto entra em volta ----------
+  function frente() { B.sobre = true; return doc.getElementById("frente"); } // a pessoa fica em tela cheia e as peças entram por cima
+  // 23 notícia: tarja com nome embaixo à esquerda (some em 'ate')
+  B.tarja = function (nome, cargo, t, ate, o) {
+    o = o || {}; var tam = o.tam || 44, w = Math.max(nome.length, (cargo || "").length * 0.7) * tam * 0.62 + 120, x = 90 + w / 2, y = o.y || H * 0.74, g = B.grupoEm(x, y, { em: frente() });
+    var a = B.caixa(x, y, w, tam * 1.5, { em: g, texto: nome, tam: tam, estilo: "justify-content:flex-start;padding-left:34px;background:#fff;color:#111;white-space:nowrap;border-left:14px solid " + V });
+    var b = cargo ? B.caixa(x - w * 0.1, y + tam * 1.25, w * 0.8, tam * 1.05, { em: g, texto: cargo, tam: tam * 0.62, estilo: "justify-content:flex-start;padding-left:34px;background:" + V + ";color:#fff;white-space:nowrap" }) : null;
+    gsap.set(g, { opacity: 0 }); tl.set(g, { opacity: 1 }, t); tl.fromTo(a, { clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0% 0 0)", duration: 0.4, ease: "power3.out", immediateRender: false }, t);
+    if (b) tl.fromTo(b, { clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0% 0 0)", duration: 0.35, ease: "power3.out", immediateRender: false }, t + 0.15);
+    if (ate) tl.to(g, { opacity: 0, duration: 0.25 }, ate); B.som("tique", t, 0.8); return g;
+  };
+  // manchete: faixa "URGENTE" + texto, que fica na parte de baixo; o.selo troca o "URGENTE"
+  B.manchete = function (texto, t, ate, o) {
+    o = o || {}; var tam = o.tam || 46, y = o.y || H * 0.82, w2 = texto.length * tam * 0.62 + 80, w1 = (o.selo || "URGENTE").length * tam * 0.7 + 60, g = B.grupoEm(W / 2, y, { em: frente() });
+    var a = B.caixa(70 + w1 / 2, y, w1, tam * 1.7, { em: g, texto: o.selo || "URGENTE", tam: tam, estilo: "background:" + V + ";color:#fff;white-space:nowrap" });
+    var b = B.caixa(70 + w1 + w2 / 2, y, w2, tam * 1.7, { em: g, texto: texto, tam: tam, estilo: "background:#fff;color:#111;white-space:nowrap" });
+    gsap.set(g, { opacity: 0 }); tl.set(g, { opacity: 1 }, t); tl.fromTo(a, { x: -w1 - 200 }, { x: 0, duration: 0.35, ease: "power3.out", immediateRender: false }, t);
+    tl.fromTo(b, { clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0% 0 0)", duration: 0.45, ease: "power3.out", immediateRender: false }, t + 0.2);
+    if (ate) tl.to(g, { opacity: 0, duration: 0.25 }, ate); B.som("impacto", t, 0.5); return g;
+  };
+  // faixa que corre no rodapé o tempo todo, com os assuntos (palavras soltas, separadas por •)
+  B.rodape = function (itens, o) {
+    o = o || {}; var tam = o.tam || 30, txt = (itens.join("   •   ") + "   •   "), f = B.caixa(W / 2, H - tam * 0.8, W, tam * 1.6, { em: frente(), estilo: "background:#111;overflow:hidden" });
+    var s = B.caixa(W, tam * 0.8, txt.length * tam * 1.25, tam * 1.6, { em: f, texto: txt + txt, tam: tam, estilo: "white-space:nowrap;color:#eee;justify-content:flex-start;font-weight:600" });
+    tl.fromTo(s, { x: 0 }, { x: -txt.length * tam * 0.55, duration: B.dur, ease: "none", immediateRender: false }, 0); return f;
+  };
+  // 24 viral: zoom no rosto (volta em 'ate'), círculo vermelho que se desenha, seta grossa e emoji que pula
+  B.zoomRosto = function (t, esc, ate) {
+    if (!eu) throw new Error("o zoom no rosto é só de cena com a pessoa"); B.sobre = true; gsap.set(eu, { transformOrigin: C.rosto[0] * 100 + "% " + C.rosto[1] * 100 + "%" });
+    tl.to(eu, { scale: esc || 1.35, duration: 0.18, ease: "power3.out" }, t); if (ate) tl.to(eu, { scale: 1, duration: 0.25, ease: "power2.inOut" }, ate); B.som("impacto", t, 0.5);
+  };
+  B.circulo = function (x, y, w, t, o) {
+    o = o || {}; var h = o.h || w * 1.1, e = B.svg(x, y, w, h, "0 0 100 110", '<ellipse cx="50" cy="55" rx="44" ry="49" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1" fill="none" stroke-width="7" stroke-linecap="round" style="stroke:' + V + '"/>', junta(o, { em: frente() }));
+    gsap.set(e, { rotation: -12, opacity: 0 }); tl.set(e, { opacity: 1 }, t); tl.to(e.querySelector("ellipse"), { strokeDashoffset: 0, duration: 0.35, ease: "power2.out" }, t); B.som("pop", t, 0.6); if (o.ate) tl.to(e, { opacity: 0, duration: 0.2 }, o.ate); return e;
+  };
+  B.setao = function (x1, y1, x2, y2, t, o) {
+    o = o || {}; var e = B.seta(x1, y1, x2, y2, t, junta(o, { grossura: 22, dur: 0.25, em: frente(), som: false })); if (o.ate) tl.to(e, { opacity: 0, duration: 0.2 }, o.ate); return e;
+  };
+  B.emoji = function (ch, x, y, tam, t, o) {
+    o = o || {}; var e = B.caixa(x, y, tam * 1.3, tam * 1.3, { em: frente(), texto: ch, tam: tam, estilo: "filter:drop-shadow(0 10px 18px rgba(0,0,0,.4))" });
+    B.surge(e, t, { giro: -25, som: o.som }); tl.to(e, { y: -18, duration: 0.3, yoyo: true, repeat: 3, ease: "sine.inOut" }, t + 0.4); if (o.ate) B.some(e, o.ate); return e;
+  };
+  // 24 viral (jeito Hormozi): legenda grande palavra por palavra, cortes secos com zoom alternado, zoom forte nas palavras
+  // importantes e cartão com o que foi dito. B.viral({ fortes: ["437", "48"], troca: { "utilizações": "visualizações" } })
+  // faz a legenda e os cortes da cena inteira; B.mostra põe o cartão. Com ele, a legenda corrida do vídeo fica desligada nesta parte.
+  B.viral = function (o) {
+    o = o || {}; B.sobre = true; var ps = C.palavras.filter(function (w) { return w.p.trim(); }), fortes = (o.fortes || []).map(limpa), troca = o.troca || {}, grupos = [], g = [];
+    ps.forEach(function (w, i) { g.push(w); var prox = ps[i + 1], fim = /[.,!?;:]$/.test(w.p) || !prox || prox.t - w.f > 0.25 || g.length >= (o.max || 3); if (fim) { grupos.push(g); g = []; } });
+    var tam = o.tam || Math.min(118, W * 0.062), y = o.y || H * 0.8, amarelo = o.cor || "#FFD400", zoomBase = 1, k;
+    if (eu) gsap.set(eu, { transformOrigin: C.rosto[0] * 100 + "% " + C.rosto[1] * 100 + "%" });
+    grupos.forEach(function (gr, gi) {
+      var t0 = Math.max(0, gr[0].t), t1 = grupos[gi + 1] ? Math.max(0, grupos[gi + 1][0].t) : B.dur;
+      var linha = B.caixa(W / 2, y, W * 0.94, tam * 1.3, { em: frente(), estilo: "display:flex;justify-content:center;align-items:center;gap:.28em;white-space:nowrap;font-size:" + tam + "px;font-weight:900;text-transform:uppercase;letter-spacing:-.01em" });
+      gsap.set(linha, { opacity: 0 }); tl.set(linha, { opacity: 1 }, t0); tl.set(linha, { opacity: 0 }, t1);
+      tl.fromTo(linha, { scale: 0.78 }, { scale: 1, duration: 0.12, ease: "back.out(3)", immediateRender: false }, t0);
+      var forteNoGrupo = false;
+      gr.forEach(function (w) {
+        var txt = troca[w.p.replace(/[.,!?;:]+$/, "").toLowerCase()] || w.p.replace(/[.,!?;:]+$/, ""), sp = doc.createElement("span"); sp.textContent = txt;
+        sp.style.cssText = "display:inline-block;color:#fff;-webkit-text-stroke:.07em #000;paint-order:stroke fill;text-shadow:0 .08em .12em rgba(0,0,0,.6)"; linha.appendChild(sp);
+        var forte = fortes.indexOf(limpa(w.p)) >= 0; if (forte) forteNoGrupo = true;
+        tl.set(sp, { color: forte ? amarelo : "#fff", scale: 1.12 }, Math.max(t0, w.t)); tl.to(sp, { scale: 1, duration: 0.12 }, Math.max(t0, w.t) + 0.01);
+        if (!forte) tl.set(sp, { color: "#fff" }, Math.max(t0, w.f));
+        if (forte && eu) { tl.to(eu, { scale: 1.35, duration: 0.14, ease: "power3.out" }, w.t); B.som("impacto", w.t, 0.45); }
+      });
+      if (eu) { zoomBase = forteNoGrupo ? 1.35 : (gi % 2 ? 1.14 : 1); if (!forteNoGrupo) tl.set(eu, { scale: zoomBase }, t0); } // corte seco: alterna o enquadramento a cada frase
+    });
+    return grupos.length;
+  };
+  // cartão branco que pula no alto da tela mostrando o que foi dito: o.icone, o.texto (curto), o.lado ("esquerda"/"direita")
+  B.mostra = function (t, ate, o) {
+    o = o || {}; B.sobre = true; var w = o.w || 420, h = o.icone && o.texto ? 330 : 240, x = o.lado === "direita" ? W * 0.8 : W * 0.2, y = o.y || H * 0.3, c = B.caixa(x, y, w, h, { em: frente(), estilo: "border-radius:30px;background:#fff;box-shadow:0 26px 60px rgba(0,0,0,.45)" });
+    if (o.icone) B.icone(o.icone, w / 2, o.texto ? 130 : h / 2, 170, { em: c, cor: o.cor || "destaque" });
+    if (o.texto) B.caixa(w / 2, o.icone ? 270 : h / 2, w - 40, 80, { em: c, texto: o.texto, tam: o.tam || 70, estilo: "color:#111;font-weight:900;white-space:nowrap" });
+    gsap.set(c, { opacity: 0 }); tl.set(c, { opacity: 1 }, t); tl.fromTo(c, { scale: 0.3, rotation: o.lado === "direita" ? 10 : -10 }, { scale: 1, rotation: o.lado === "direita" ? 3 : -3, duration: 0.35, ease: "back.out(2.2)", immediateRender: false }, t);
+    if (ate) tl.to(c, { scale: 0, opacity: 0, duration: 0.2, ease: "back.in(2)" }, ate); B.som("pop", t, 0.8); return c;
+  };
+  // 23 notícia (jeito Vox / Johnny Harris): tarja pequena que se monta em etapas e print de notícia com marca-texto
+  B.tarjaVox = function (nome, cargo, t, ate, o) {
+    o = o || {}; var tam = o.tam || 56, x0 = 110, y = o.y || H * 0.7, w = Math.max(nome.length * tam * 0.62, (cargo || "").length * tam * 0.4) + 40, g = B.grupoEm(x0, y, { em: frente() });
+    var barra = B.caixa(x0 + 4, y, 8, tam * 2.3, { em: g, estilo: "background:" + V + ";transform-origin:50% 100%" });
+    var a = B.caixa(x0 + 24 + w / 2, y - tam * 0.5, w, tam * 1.2, { em: g, texto: nome, tam: tam, estilo: "justify-content:flex-start;color:#fff;white-space:nowrap;text-shadow:0 3px 14px rgba(0,0,0,.7)" });
+    var b = cargo ? B.caixa(x0 + 24 + w / 2, y + tam * 0.62, w, tam * 0.9, { em: g, texto: cargo, tam: tam * 0.55, estilo: "justify-content:flex-start;color:rgba(255,255,255,.85);white-space:nowrap;font-weight:600;letter-spacing:.06em;text-shadow:0 3px 14px rgba(0,0,0,.7)" }) : null;
+    gsap.set(barra, { scaleY: 0 }); tl.to(barra, { scaleY: 1, duration: 0.25, ease: "power3.out" }, t);
+    [a, b].forEach(function (e, i) { if (!e) return; gsap.set(e, { opacity: 0 }); tl.fromTo(e, { opacity: 0, x: -30 }, { opacity: 1, x: 0, duration: 0.3, ease: "power3.out", immediateRender: false }, t + 0.12 + i * 0.1); });
+    if (ate) tl.to(g, { opacity: 0, duration: 0.25 }, ate); B.som("tique", t, 0.6); return g;
+  };
+  // print de notícia (papel, título serifado e linhas de texto) com marca-texto amarelo passando na frase 'marca' em tMarca
+  B.print = function (titulo, marca, t, tMarca, ate, o) {
+    o = o || {}; B.sobre = true; var w = o.w || 760, h = o.h || 520, x = o.x || (C.rosto[0] > 0.5 ? W * 0.27 : W * 0.73), y = o.y || H * 0.45;
+    var p = B.caixa(x, y, w, h, { em: frente(), estilo: "background:#F7F4EC;box-shadow:0 30px 80px rgba(0,0,0,.55);border-radius:6px;overflow:hidden" });
+    B.caixa(w / 2, 46, w, 92, { em: p, texto: o.fonte || "NOTÍCIA", tam: 26, estilo: "color:#7a7a7a;letter-spacing:.3em;border-bottom:2px solid #ddd8cc" });
+    var tt = o.tamTitulo || 54, linhasT = Math.ceil((titulo.length * tt * 0.52) / (w - 80)), alto = linhasT * tt * 1.22;
+    var tit = B.caixa(w / 2, 110 + alto / 2, w - 80, alto, { em: p, estilo: "color:#111;line-height:1.2;text-align:left;font-family:Georgia,serif;font-weight:700;font-size:" + tt + "px" });
+    var k = marca ? titulo.toLowerCase().indexOf(marca.toLowerCase()) : -1, partes = k < 0 ? [titulo] : [titulo.slice(0, k), titulo.slice(k, k + marca.length), titulo.slice(k + marca.length)];
+    partes.forEach(function (txt, n) { var sp = doc.createElement("span"); sp.textContent = txt; tit.appendChild(sp);
+      if (n === 1) { sp.style.cssText = "background-image:linear-gradient(transparent 12%,rgba(255,212,0,.75) 12%,rgba(255,212,0,.75) 92%,transparent 92%);background-repeat:no-repeat;background-size:0% 100%;-webkit-box-decoration-break:clone;box-decoration-break:clone";
+        tl.to(sp, { backgroundSize: "100% 100%", duration: 0.5, ease: "power2.inOut" }, tMarca); B.som("tique", tMarca, 0.6); } });
+    for (var i = 0; i < 4; i++) B.caixa(w / 2 - (i === 3 ? w * 0.18 : 0), 130 + alto + 36 + i * 34, (w - 80) * (i === 3 ? 0.6 : 1), 12, { em: p, estilo: "border-radius:6px;background:#D9D4C7" });
+    tl.fromTo(p, { scale: 1 }, { scale: 1.04, duration: Math.max(0.5, (ate || B.dur) - t), ease: "none", immediateRender: false }, t + 0.45);
+    gsap.set(p, { opacity: 0 }); tl.set(p, { opacity: 1 }, t); tl.fromTo(p, { y: 120, rotation: 4 }, { y: 0, rotation: -1.5, duration: 0.45, ease: "power3.out", immediateRender: false }, t); B.som("pop", t, 0.7);
+    if (eu && o.empurra !== false) { gsap.set(eu, { transformOrigin: "50% 50%" }); tl.to(eu, { x: (x < W / 2 ? 1 : -1) * W * 0.17, scale: 1.36, duration: 0.6, ease: "expo.inOut" }, t - 0.15); if (ate) tl.to(eu, { x: 0, scale: 1, duration: 0.6, ease: "expo.inOut" }, ate); }
+    if (ate) tl.to(p, { y: 140, opacity: 0, duration: 0.3, ease: "power2.in" }, ate - 0.05); return p;
+  };
+
+  // 25 limpo: cartão branco ao lado do rosto, com etiqueta, frase e risco na cor do canal
+  B.lado = function (etiqueta, frase, t, ate, o) {
+    o = o || {}; var w = o.w || 620, tam = o.tam || 64, x = o.x || (C.rosto[0] > 0.5 ? W * 0.27 : W * 0.73), y = o.y || H * 0.45, linhas = Math.ceil((frase.length * tam * 0.55) / (w - 90)), h = 110 + linhas * tam * 1.18 + 50;
+    var c = B.caixa(x, y, w, h, { em: frente(), estilo: "border-radius:34px;background:#fff;box-shadow:0 30px 70px rgba(0,0,0,.3)" });
+    B.caixa(w / 2, 64, w - 90, 40, { em: c, texto: etiqueta, tam: 28, estilo: "justify-content:flex-start;letter-spacing:.14em;color:#8a8a8a;font-weight:700" });
+    B.caixa(w / 2, 100 + (linhas * tam * 1.18) / 2, w - 90, linhas * tam * 1.18, { em: c, texto: frase, tam: tam, estilo: "justify-content:flex-start;text-align:left;line-height:1.12;color:#111" });
+    var r = B.caixa(45 + 60, h - 40, 120, 10, { em: c, estilo: "border-radius:5px;background:" + V + ";transform-origin:0 50%" });
+    gsap.set(c, { opacity: 0 }); tl.set(c, { opacity: 1 }, t); tl.fromTo(c, { y: 40, scale: 0.96 }, { y: 0, scale: 1, duration: 0.45, ease: "power3.out", immediateRender: false }, t);
+    gsap.set(r, { scaleX: 0 }); tl.to(r, { scaleX: 1, duration: 0.4, ease: "power3.out" }, t + 0.25);
+    if (ate) tl.to(c, { opacity: 0, y: -20, duration: 0.3 }, ate); B.som("pop", t, 0.6);
+    if (eu && o.empurra !== false && !B.empurrado) { B.empurrado = true; gsap.set(eu, { transformOrigin: "50% 50%" }); tl.to(eu, { x: (x < W / 2 ? 1 : -1) * W * 0.17, scale: 1.36, duration: 0.6, ease: "expo.inOut" }, t - 0.15); } // a pessoa vai pro outro lado e abre espaço
+    if (eu && ate && o.volta) { B.empurrado = false; tl.to(eu, { x: 0, scale: 1, duration: 0.6, ease: "expo.inOut" }, ate); }
+    return c;
+  };
+
+  // ---------- tipografia animada (estilo 13): só palavras, cada uma entra quando é dita ----------
+  // a primeira vez que a palavra é dita a partir de t0 (assim a mesma palavra repetida pega a vez certa sozinha)
+  B.depois = function (palavra, t0) {
+    var alvo = limpa(palavra), i;
+    for (i = 0; i < C.palavras.length; i++) if (limpa(C.palavras[i].p) === alvo && C.palavras[i].t >= (t0 || 0) - 0.05) return Math.max(0, C.palavras[i].t);
+    throw new Error("a palavra '" + palavra + "' não é dita" + (t0 ? " depois de " + t0.toFixed(2) + " s" : "") + " nesta cena");
+  };
+  // B.tipo(["ESSE VÍDEO", "EU *NÃO EDITEI*"], { ate: 2.6 }): uma tela de texto, linha por linha. *palavra* = cor do canal e
+  // batida com som; ~palavra~ = só o contorno; palavra=fala quando o texto na tela é diferente do dito ("R$30=trinta").
+  // o.tam (altura da letra), o.y (centro), o.desde (procura as palavras a partir daí), o.ate (sai pra cima), o.grande (destaque)
+  B.tipo = function (linhas, o) {
+    o = o || {}; var cx = o.x || W / 2, cy = o.y || H * 0.47, g = B.grupoEm(cx, cy), n = linhas.length, maior = 0, t = o.desde || 0, primeiro = null;
+    linhas.forEach(function (l) { maior = Math.max(maior, l.replace(/[*~]|=\S+/g, "").length); });
+    var tam = o.tam || Math.min(H * (n > 2 ? 0.22 : 0.3), (W * 0.86) / Math.max(4, maior * 0.4)), alto = tam * 1.02;
+    linhas.forEach(function (l, i) {
+      var y = cy + (i - (n - 1) / 2) * alto, linha = B.caixa(cx, y, W * 0.96, alto, { em: g, classe: "tipo-linha", estilo: "display:flex;justify-content:center;align-items:center;gap:.24em;white-space:nowrap;line-height:.92;font-size:" + tam + "px;letter-spacing:var(--aperto);color:var(--texto);text-shadow:var(--sombra-texto)" });
+      l.split(/\s+/).filter(Boolean).forEach(function (pal) {
+        var forte = /^\*.*\*$/.test(pal), oco = /^~.*~$/.test(pal), limpo = pal.replace(/^[*~]|[*~]$/g, ""), partes = limpo.split("="), tela = partes[0], dita = partes[1] || tela;
+        var s = doc.createElement("span"); s.textContent = tela; s.style.display = "inline-block"; s.style.transformOrigin = "50% 60%"; linha.appendChild(s);
+        if (forte) { s.style.color = V; s.style.fontSize = (o.grande || 1.35) + "em"; }
+        if (oco) { s.style.color = "transparent"; s.style.webkitTextStroke = ".035em " + (forte ? V : "var(--texto)"); s.style.textShadow = "none"; }
+        var q = /[a-z0-9]/i.test(limpa(dita)) ? B.depois(dita, t) : t; t = q + 0.01; if (primeiro == null) primeiro = q;
+        gsap.set(s, { opacity: 0 });
+        if (forte) {
+          tl.set(s, { opacity: 1 }, q); tl.fromTo(s, { scale: 1.9 }, { scale: 1, duration: 0.16, ease: "power4.out", immediateRender: false }, q); B.som("impacto", q + 0.05, 0.45);
+          s.style.position = "relative"; var risco = doc.createElement("i"); risco.style.cssText = "position:absolute;left:0;right:0;bottom:-.06em;height:.08em;background:" + V + ";transform-origin:0 50%";
+          s.appendChild(risco); gsap.set(risco, { scaleX: 0 }); tl.to(risco, { scaleX: 1, duration: 0.25, ease: "power3.out" }, q + 0.12);
+          if (!o.semFundo) { var fantasma = B.caixa(cx, cy, W * 2, H * 0.8, { em: g, texto: tela, tam: H * 0.62, estilo: "white-space:nowrap;color:transparent;-webkit-text-stroke:3px rgba(255,255,255,.07);z-index:-1" });
+            gsap.set(fantasma, { opacity: 0 }); tl.set(fantasma, { opacity: 1 }, q); tl.fromTo(fantasma, { x: W * 0.08 }, { x: -W * 0.08, duration: Math.max(0.5, (o.ate || B.dur) - q), ease: "none", immediateRender: false }, q); }
+        }
+        else tl.fromTo(s, { opacity: 0, y: tam * 0.35, scale: 0.86 }, { opacity: 1, y: 0, scale: 1, duration: 0.2, ease: "back.out(2)", immediateRender: false }, q);
+      });
+    });
+    if (g.querySelectorAll) [].forEach.call(g.querySelectorAll(".tipo-linha"), function (l) { var w = l.scrollWidth; if (w > W * 0.94) l.style.fontSize = parseFloat(l.style.fontSize) * (W * 0.94) / w + "px"; }); // linha que não cabe encolhe (só no navegador)
+    var fim = o.ate || B.dur; tl.fromTo(g, { scale: 1 }, { scale: 1.05, duration: Math.max(0.3, fim - primeiro), ease: "none", immediateRender: false }, primeiro);
+    if (o.ate) { tl.to(g, { y: -H * 0.12, opacity: 0, duration: 0.2, ease: "power2.in" }, o.ate - 0.2); }
+    g.fim = t; return g;
+  };
+
   B.titulo = function (cima, baixo, o) { // título fixo no alto do Short: duas faixas, a de cima na cor do canal
     o = o || {}; B.temTitulo = true; var g = doc.getElementById("fixo"), y = o.y || H * 0.115, lim = W * 0.84, t1 = Math.min(92, (lim * 1.42) / Math.max(5, cima.length)), t2 = baixo ? Math.min(118, (lim * 1.42) / Math.max(5, baixo.length)) : 0;
     function faixa(txt, yy, tam, fundo, cor, giro) { var w = Math.min(W - 60, txt.length * tam * 0.665 + tam * 0.8), e = B.caixa(W / 2, yy, w, tam * 1.28, { em: g, texto: txt, tam: tam, estilo: "letter-spacing:var(--aperto);white-space:nowrap;border:var(--traco);border-radius:calc(" + tam * 0.12 + "px*var(--curva));background:" + fundo + ";color:" + cor }); gsap.set(e, { rotation: giro }); return e; }
