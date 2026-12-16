@@ -350,3 +350,28 @@ def test_video_sem_fundo_verde_nao_e_verde(tmp_path):
     from bora_lib import recorte
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "color=c=0x606060:s=320x180:d=1:r=10", "-c:v", "libx264", "-pix_fmt", "yuv420p", str(tmp_path / "eu.mp4")], check=True)
     assert recorte.fundo_verde(tmp_path / "eu.mp4") is None
+
+
+def test_estilos_de_filme_existem_e_nome_errado_sugere():
+    assert len(cenas.estilos_de_filme()) >= 29 and "vaporwave" in cenas.estilos_de_filme()
+    with pytest.raises(ErroBora, match="vaporwave"):
+        cenas.estilo_de_filme("vaporwav")
+
+
+def test_filme_confere_seek_e_tempo_puro(tmp_path):
+    c = {**BASE, "filme": "vaporwave"}
+    with pytest.raises(ErroBora, match="window.film"):
+        cenas.ensaiar(tmp_path, c)
+    (tmp_path / "filme.html").write_text("<script>window.film={seek(t){}};x=Math.random()</script>", encoding="utf-8")
+    with pytest.raises(ErroBora, match="Math.random"):
+        cenas.ensaiar(tmp_path, c)
+    (tmp_path / "filme.html").write_text("<script>window.film={seek(t){}}</script>", encoding="utf-8")
+    (tmp_path / "sons.json").write_text(json.dumps([{"tipo": "pop", "t": 1.0, "vol": 0.5}]), encoding="utf-8")
+    assert cenas.ensaiar(tmp_path, c)["sons"] == [{"tipo": "pop", "t": 1.0, "vol": 0.5}]
+
+
+def test_filme_vira_a_pagina_com_os_dados_da_cena(tmp_path):
+    c = {**BASE, "filme": "vaporwave", "cores": cenas.tema("#E5121D", "#FFFFFF", "#0D0D0E"), "fonte": "Poppins"}
+    (tmp_path / "filme.html").write_text("<!doctype html><html><head></head><body>oi</body></html>", encoding="utf-8")
+    html = (cenas.compor(tmp_path, c) / "index.html").read_text(encoding="utf-8")
+    assert "window.C = " in html and '"dur": 8.0' in html and "assets/titulo.ttf" in html and "oi" in html

@@ -1,0 +1,7 @@
+[
+ {"tipo": "pop", "t": 0.24, "vol": 0.35},
+ {"tipo": "impacto", "t": 1.54, "vol": 0.55},
+ {"tipo": "tique", "t": 2.54, "vol": 0.5},
+ {"tipo": "pop", "t": 3.52, "vol": 0.45},
+ {"tipo": "impacto", "t": 4.66, "vol": 0.45}
+]

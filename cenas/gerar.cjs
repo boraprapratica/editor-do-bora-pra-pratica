@@ -16,6 +16,11 @@ async function abre(porta) {
     p.on("request", (q) => (/\/gsap(\.min)?\.js$/.test(q.url()) ? q.respond({ contentType: "text/javascript", body: gsap }) : /\.mp4$/.test(q.url()) ? q.abort() : q.continue()));
     await p.setViewport({ width: K.w, height: K.h });
     await p.goto(`http://127.0.0.1:${porta}/index.html`);
+    if (K.filme) { // estilo de filme (estilos-filme/): o filme se desenha sozinho em window.film.seek(t)
+      await p.waitForFunction("!!(window.film && window.film.seek)", { timeout: 30000 }).catch(() => { throw new Error(erros[0] || "o filme não abriu (falta o window.film)"); });
+      await prazo(p.evaluate(async () => { await document.fonts.load("100px Titulo").catch(() => 0); await (window.film.ready || 0); await document.fonts.ready; }), 60000, "preparar o filme");
+      return { b, c: await p.createCDPSession() };
+    }
     await p.waitForFunction("!!(window.__timelines && window.__timelines.cena)", { timeout: 30000 }).catch(() => { throw new Error(erros[0] || "a cena não abriu"); });
     await p.evaluate(async (eu) => {
       await document.fonts.ready; await Promise.all([...document.images].map((i) => i.decode().catch(() => 0)));
@@ -39,7 +44,7 @@ async function pedaco(aba, n) {
       const t = (i * K.fps[1]) / K.fps[0], img = (K.eu ? `const i=document.getElementById("quadro");i.src="assets/eu/${String(i + 1).padStart(6, "0")}.jpg";await i.decode();` : "") +
         (K.recorte ? `const q=document.getElementById("quadroR");q.src="assets/recorte/${String(Math.min(i + 1, K.ultimoRecorte || 1e9)).padStart(6, "0")}.png";await q.decode().catch(()=>0);` : "");
       const r = await prazo((async () => {
-        const e = await aba.c.send("Runtime.evaluate", { expression: `(async()=>{window.__timelines.cena.seek(${t});${img}return 0})()`, awaitPromise: true });
+        const e = await aba.c.send("Runtime.evaluate", { expression: K.filme ? `(async()=>{window.film.seek(${t});return 0})()` : `(async()=>{window.__timelines.cena.seek(${t});${img}return 0})()`, awaitPromise: true });
         if (e.exceptionDetails) throw new Error("o desenho deu erro no quadro " + i);
         return aba.c.send("Page.captureScreenshot", { format: "jpeg", quality: 96, optimizeForSpeed: true });
       })(), 30000, "quadro " + i);

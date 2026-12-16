@@ -2,6 +2,7 @@
 desenho (cena.js) com as peças de cenas/bora.js; daqui saem a pasta, a conferência, o render, o som e a montagem."""
 from __future__ import annotations
 
+import difflib
 import hashlib
 import json
 import re
@@ -213,6 +214,45 @@ def fala_com_tempos(palavras: list[dict]) -> str:
     return " ".join(partes)
 
 
+PASTA_FILMES = RAIZ.parent / "estilos-filme"
+
+
+def estilos_de_filme() -> list[str]:
+    return sorted(p.name for p in PASTA_FILMES.iterdir() if (p / "prompt.md").exists()) if PASTA_FILMES.exists() else []
+
+
+def estilo_de_filme(nome: str) -> str:
+    k = slug(nome)
+    if k not in estilos_de_filme():
+        perto = difflib.get_close_matches(k, estilos_de_filme(), 3, .4)
+        raise ErroBora(f"Não achei o estilo de filme '{nome}'." + (f" Você quis dizer: {', '.join(perto)}?" if perto else "")
+                       + f" Os que existem: {', '.join(estilos_de_filme())}.")
+    return k
+
+
+ESQUELETO_FILME = """<!doctype html>
+<html><head><meta charset="utf-8"></head><body>
+<!-- Escreva aqui o filme no estilo escolhido. Leia antes: etapas/05d-estilos-de-filme.md e o prompt.md do estilo. -->
+</body></html>
+"""
+
+
+def ensaio_filme(pasta: Path, c: dict) -> dict:
+    """Confere o filme.html sem abrir o navegador (ele é conferido de verdade quando é gerado) e lê os sons (sons.json)."""
+    html = (pasta / "filme.html").read_text(encoding="utf-8") if (pasta / "filme.html").exists() else ""
+    if "window.film" not in html or "seek" not in html:
+        raise ErroBora(f"O filme ainda não está escrito em {pasta / 'filme.html'}: ele precisa criar o window.film com o seek(t). "
+                       "Veja a etapa 05d.")
+    if re.search(r"Math\.random|Date\.now|performance\.now", html):
+        raise ErroBora("O filme usa Math.random, Date.now ou performance.now: cada quadro tem que depender só do tempo. Use um gerador com semente.")
+    sons_arq = pasta / "sons.json"
+    lista = json.loads(sons_arq.read_text(encoding="utf-8")) if sons_arq.exists() else []
+    for s in lista:
+        if re.sub(r"\d+$", "", s.get("tipo", "")) not in (*sons.TIPOS, *biblioteca.efeitos()) or not 0 <= float(s.get("t", -1)) <= c["dur"]:
+            raise ErroBora(f"Som estranho no sons.json: {s}. Use {{tipo, t, vol}} com os tipos de sempre e o tempo dentro do filme.")
+    return {"sons": lista, "parados": [], "impactos": 0, "titulo": True, "sobre": False, "dur": c["dur"], "ultimo": c["dur"], "filme": True}
+
+
 def _base(pasta: Path, c: dict) -> dict:
     desenho = pasta / "cena.js"
     if desenho.exists() and desenho.read_text(encoding="utf-8") != ESQUELETO:
@@ -220,11 +260,18 @@ def _base(pasta: Path, c: dict) -> dict:
     pasta.mkdir(parents=True, exist_ok=True)
     for velho in ("imagem.webm", "imagem.mp4", "imagem.marca", "cena.mp4", "folha.jpg", "legenda.txt"):
         (pasta / velho).unlink(missing_ok=True)
-    escrever_texto(desenho, ESQUELETO)
+    if c.get("filme"):
+        if not (pasta / "filme.html").exists():
+            escrever_texto(pasta / "filme.html", ESQUELETO_FILME)
+        desenho = pasta / "filme.html"
+    else:
+        escrever_texto(desenho, ESQUELETO)
     _gravar(pasta, c)
     fala = fala_com_tempos(c["palavras"])
     return {"pasta": str(pasta), "desenho": str(desenho), "dur": c["dur"], "w": c["w"], "h": c["h"], "fala": fala,
-            "texto": f"Cena '{c['nome']}' criada: {c['dur']:.2f} s, {c['w']}x{c['h']}.\nDesenhe em: {desenho}\nFala: {fala}"}
+            "texto": f"Cena '{c['nome']}' criada: {c['dur']:.2f} s, {c['w']}x{c['h']}.\nDesenhe em: {desenho}"
+                     + (f"\nEstilo de filme: leia {RAIZ.parent / 'estilos-filme' / c['filme'] / 'prompt.md'} e a etapa 05d." if c.get("filme") else "")
+                     + f"\nFala: {fala}"}
 
 
 def nova(p: Projeto, nome: str, de: float, ate: float, rosto: tuple[float, float] = (.5, .4), fonte: str | None = None, visual: str | None = None) -> dict:
@@ -267,7 +314,8 @@ CABECA_VOZ = 0.08  # silêncio antes da primeira palavra no vídeo só de voz
 
 
 def nova_so_voz(nome: str, voz: Path, canal: str | None, formato: str, cores: tuple[str, str, str] | None = None,
-                palavras: Path | None = None, permitir_download: bool = False, legenda: bool | None = None, fps: int = 60, fonte: str | None = None, visual: str | None = None) -> dict:
+                palavras: Path | None = None, permitir_download: bool = False, legenda: bool | None = None, fps: int = 60, fonte: str | None = None, visual: str | None = None,
+                filme: str | None = None) -> dict:
     """Vídeo só com a voz: o áudio inteiro vira uma animação, em pé (9:16) ou deitada (16:9)."""
     voz = Path(voz)
     if not voz.exists():
@@ -299,6 +347,10 @@ def nova_so_voz(nome: str, voz: Path, canal: str | None, formato: str, cores: tu
                          "w": w, "h": h, "fps": [fps, 1], "video": False, "rosto": [.5, .4], **aparencia(visual, canal, cores, fonte),
                          "palavras": _palavras_da_cena(ws, 0, dur), "aprovada": False,
                          "legenda": True if legenda is None else legenda}
+    if filme:
+        c["filme"] = estilo_de_filme(filme)
+        c["fps"] = [30, 1]  # os estilos de filme são feitos a 30 quadros por segundo
+        c["q_fim"] = int(c["dur"] * 30)
     return _base(pasta, c) if c["dur"] <= PARTE_MAX else _base_em_partes(pasta, c)
 
 
@@ -354,6 +406,8 @@ def _dur(arq: Path) -> float:
 
 def ensaiar(pasta: Path, c: dict) -> dict:
     """Roda o desenho sem navegador: pega palavra que não existe, peça errada e tempo torto, e anota os sons."""
+    if c.get("filme"):
+        return ensaio_filme(pasta, c)
     if c.get("partes"):
         juntos, fps = {"sons": [], "parados": [], "impactos": 0, "titulo": False, "dur": c["dur"]}, c["fps"][0]
         for n, (a, _) in enumerate(c["partes"], 1):
@@ -418,6 +472,13 @@ def compor(pasta: Path, c: dict, nome: str = "comp") -> Path:
     shutil.rmtree(comp, ignore_errors=True)
     (comp / "assets").mkdir(parents=True)
     shutil.copyfile(fontes.PASTA / fontes.da_cena(c)[1]["titulo"], comp / "assets" / "titulo.ttf")
+    if c.get("filme"):  # estilo de filme: a página é o filme.html que a IA escreveu, com os dados da cena em window.C
+        dados = json.dumps({k: c[k] for k in ("w", "h", "dur", "palavras", "cores", "fonte") if k in c}, ensure_ascii=False).replace("<", "\\u003c")
+        html = (pasta / "filme.html").read_text(encoding="utf-8")
+        injeta = f"<script>window.C = {dados};</script><style>@font-face{{font-family:'Titulo';src:url('assets/titulo.ttf')}}html,body{{margin:0;background:#000;overflow:hidden}}canvas{{display:block}}</style>"
+        html = html.replace("<head>", "<head>" + injeta, 1) if "<head>" in html else injeta + html
+        escrever_texto(comp / "index.html", html)
+        return comp
     if c["video"]:
         shutil.copyfile(pasta / "eu.mp4", comp / "assets" / "eu.mp4")
     if c.get("recorte") and (pasta / "recorte").exists():
@@ -515,7 +576,7 @@ def _gerar_imagem(pasta: Path, c: dict) -> None:
         return
     comp = compor(pasta, c)
     gerador.gerar(comp, pasta / "imagem.mp4", c["w"], c["h"], Fraction(*c["fps"]), c["q_fim"] - c["q_ini"], com_pessoa=c["video"],
-                  recorte=bool(c.get("recorte")))
+                  recorte=bool(c.get("recorte")), filme=bool(c.get("filme")))
     (pasta / "imagem.webm").unlink(missing_ok=True)
     shutil.rmtree(comp, ignore_errors=True)
 
@@ -682,7 +743,8 @@ def _cmd_nova(args):
     elif args.voz:
         r = nova_so_voz(args.nome, Path(args.voz), args.canal, args.formato, _tres_cores(args),
                         Path(args.palavras) if args.palavras else None, args.permitir_download,
-                        None if args.legenda is None else args.legenda == "sim", int(args.fps), fonte, args.visual)
+                        None if args.legenda is None else args.legenda == "sim", int(args.fps), fonte, args.visual,
+                        getattr(args, "filme", None))
     else:
         raise ErroBora("Diga de onde vem a cena: --projeto \"<nome>\" (vídeo com a pessoa) ou --voz \"<áudio>\" (só a voz).")
     return r if args.json else r["texto"]
@@ -798,6 +860,7 @@ def registrar(sub) -> None:
     a.add_argument("--fonte", help="nome ou número da fonte (fontes mostrar); sem ela, a do canal ou Poppins")
     a.add_argument("--legenda", choices=("sim", "nao"), help="legenda no vídeo só de voz (já vem ligada)")
     a.add_argument("--fps", choices=("30", "60"), default="60", help="quadros por segundo do vídeo só de voz (30 gera na metade do tempo)")
+    a.add_argument("--filme", help="estilo de filme da pasta estilos-filme (ex.: vaporwave); a cena vira um filme.html (etapa 05d)")
     a.add_argument("--permitir-download", action="store_true", help="pode baixar o modelo de transcrição")
     a = novo("montar", "confere o desenho, gera a cena e a folha de quadros", _cmd_montar)
     a.add_argument("--musica", help="música de fundo (só pra vídeo de voz)")

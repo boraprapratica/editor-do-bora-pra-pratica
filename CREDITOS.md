@@ -56,6 +56,19 @@ adaptado traz no topo a linha "Adaptado de".
 
 As peças e os movimentos de `cenas/` e os sons de `scripts/bora_lib/sons.py` foram feitos para o bora (MIT).
 
+## Estilos de filme
+
+Os 29 estilos da pasta `estilos-filme/` são de **Gabriel Sartori** (https://gsartori.com/skills), licença
+**CC BY 4.0** (https://creativecommons.org/licenses/by/4.0/deed.pt_BR), copiados de https://github.com/gssartori/skills
+sem alteração. Pode usar e adaptar, até em trabalho pago, dando o crédito: o nome dele, o link do estilo e o link da
+licença. As mudanças que a gente fizer ficam anotadas em `estilos-filme/LEIA.md`.
+
+O kit `estilos-filme/_terceiros/claude-animation-base/` é de **John Heibel** (https://github.com/JohnHeibel/ClaudeAnimationBase),
+licença **MIT**, sem alteração. O personagem Clawd é o mascote do Claude, da Anthropic.
+
+Os recortes da pessoa no estilo 26 usam o modelo **U^2-Net** (`u2net_human_seg`, Apache 2.0), distribuído pelo projeto
+rembg (MIT), baixado uma vez com a permissão da pessoa.
+
 ## Fontes
 
 As 177 fontes da pasta `fontes/` vieram do Google Fonts (https://github.com/google/fonts), sem alteração nos arquivos. Cada uma é
