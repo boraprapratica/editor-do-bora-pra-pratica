@@ -375,3 +375,9 @@ def test_filme_vira_a_pagina_com_os_dados_da_cena(tmp_path):
     (tmp_path / "filme.html").write_text("<!doctype html><html><head></head><body>oi</body></html>", encoding="utf-8")
     html = (cenas.compor(tmp_path, c) / "index.html").read_text(encoding="utf-8")
     assert "window.C = " in html and '"dur": 8.0' in html and "assets/titulo.ttf" in html and "oi" in html
+
+
+def test_estilo_de_filme_pelo_numero_e_nome():
+    assert cenas.estilo_de_filme("46") == "vaporwave" and cenas.estilo_de_filme("Gibi da rua") == "gibi-da-rua"
+    nums = sorted(v["numero"] for v in cenas.numeros_de_filme().values())
+    assert nums == list(range(27, 56))

@@ -1,0 +1,147 @@
+{
+ "aero-glass-desktop": {
+  "numero": 27,
+  "nome": "Vidro Windows 7",
+  "pra_que": "janelas de vidro e luz de aurora"
+ },
+ "bitmap-paint-doodle": {
+  "numero": 28,
+  "nome": "Paint antigo",
+  "pra_que": "desenho ao vivo no Paint"
+ },
+ "clockwork-orbits": {
+  "numero": 29,
+  "nome": "Engrenagens de latão",
+  "pra_que": "planetário de relógio antigo"
+ },
+ "crayon-fridge": {
+  "numero": 30,
+  "nome": "Giz de cera",
+  "pra_que": "desenho de criança na geladeira"
+ },
+ "flat-folks": {
+  "numero": 31,
+  "nome": "Gente em flat",
+  "pra_que": "pessoas geométricas, vetor"
+ },
+ "four-color-heroes": {
+  "numero": 32,
+  "nome": "Quadrinho de herói",
+  "pra_que": "retícula e cores de gibi"
+ },
+ "gibi-da-rua": {
+  "numero": 33,
+  "nome": "Gibi da rua",
+  "pra_que": "turminha de bairro brasileiro"
+ },
+ "glow-grove": {
+  "numero": 34,
+  "nome": "Bosque que brilha",
+  "pra_que": "miniatura de massinha ao anoitecer"
+ },
+ "impact-frame": {
+  "numero": 35,
+  "nome": "Mangá de ação",
+  "pra_que": "página que leva o golpe"
+ },
+ "ink-diorama": {
+  "numero": 36,
+  "nome": "Diorama de nanquim",
+  "pra_que": "bonecos de papel num mundo de brinquedo"
+ },
+ "lightbox-test": {
+  "numero": 37,
+  "nome": "Mesa de luz",
+  "pra_que": "rascunho de animador a lápis"
+ },
+ "macpaint-1984": {
+  "numero": 38,
+  "nome": "MacPaint 1984",
+  "pra_que": "preto e branco de 1 bit"
+ },
+ "palma-deco": {
+  "numero": 39,
+  "nome": "Art Déco",
+  "pra_que": "silhuetas e contorno de neon"
+ },
+ "palma-estuario": {
+  "numero": 40,
+  "nome": "Gravura de litoral",
+  "pra_que": "gravura em metal que se revela"
+ },
+ "tankobon-story": {
+  "numero": 41,
+  "nome": "Mangá impresso",
+  "pra_que": "preto e branco com retícula"
+ },
+ "textbook-cutaway": {
+  "numero": 42,
+  "nome": "Livro de ciências",
+  "pra_que": "bloco em corte com legendas"
+ },
+ "topographic-survey": {
+  "numero": 43,
+  "nome": "Mapa topográfico",
+  "pra_que": "curvas de nível e trilha"
+ },
+ "transit-map": {
+  "numero": 44,
+  "nome": "Mapa de metrô",
+  "pra_que": "linhas coloridas e estações"
+ },
+ "ukiyo-e-woodblock": {
+  "numero": 45,
+  "nome": "Ukiyo-e",
+  "pra_que": "gravura japonesa em rolo"
+ },
+ "vaporwave": {
+  "numero": 46,
+  "nome": "Vaporwave",
+  "pra_que": "pôr do sol, neon e fita VHS"
+ },
+ "vector-arcade-1980": {
+  "numero": 47,
+  "nome": "Fliperama vetorial",
+  "pra_que": "traços de luz anos 80"
+ },
+ "vhs-camcorder": {
+  "numero": 48,
+  "nome": "Filmadora VHS",
+  "pra_que": "fita caseira dos anos 90"
+ },
+ "vintage-newsprint": {
+  "numero": 49,
+  "nome": "Jornal antigo",
+  "pra_que": "papel amarelado anos 50"
+ },
+ "voxel-diorama": {
+  "numero": 50,
+  "nome": "Ilha de blocos",
+  "pra_que": "mundo voxel 3D flutuante"
+ },
+ "watercolor-wash-motion": {
+  "numero": 51,
+  "nome": "Aquarela",
+  "pra_que": "tinta transparente no papel"
+ },
+ "whiteboard-explainer-motion": {
+  "numero": 52,
+  "nome": "Quadro branco ao vivo",
+  "pra_que": "marcador que desenha e apaga"
+ },
+ "win95-desktop": {
+  "numero": 53,
+  "nome": "Windows 95",
+  "pra_que": "janelas cinza e pixels"
+ },
+ "wood-type-letterpress": {
+  "numero": 54,
+  "nome": "Tipografia de madeira",
+  "pra_que": "cartaz carimbado preto e vermelho"
+ },
+ "y2k-liquid-chrome": {
+  "numero": 55,
+  "nome": "Cromo Y2K",
+  "pra_que": "mercúrio líquido anos 2000"
+ }
+}

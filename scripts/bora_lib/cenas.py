@@ -221,7 +221,17 @@ def estilos_de_filme() -> list[str]:
     return sorted(p.name for p in PASTA_FILMES.iterdir() if (p / "prompt.md").exists()) if PASTA_FILMES.exists() else []
 
 
+def numeros_de_filme() -> dict[str, dict]:
+    arq = PASTA_FILMES / "numeros.json"
+    return json.loads(arq.read_text(encoding="utf-8")) if arq.exists() else {}
+
+
 def estilo_de_filme(nome: str) -> str:
+    """O nome da pasta do estilo, pelo número do mostruário (27 a 55), pelo nome da pasta ou pelo nome em português."""
+    num = re.fullmatch(r"\s*(\d+)\s*", str(nome))
+    for k, v in numeros_de_filme().items():
+        if (num and v.get("numero") == int(num[1])) or (not num and slug(nome) == slug(v.get("nome", ""))):
+            return k
     k = slug(nome)
     if k not in estilos_de_filme():
         perto = difflib.get_close_matches(k, estilos_de_filme(), 3, .4)

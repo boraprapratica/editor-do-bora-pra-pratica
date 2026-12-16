@@ -1,15 +1,20 @@
 # Etapa 01b: a pessoa escolhe o estilo e a fonte olhando
 
-Faça isto **antes de começar a editar**, em todo vídeo novo, nos quatro modos. É rápido e é a parte divertida. São duas
-imagens, na mesma mensagem, e ela responde com números.
+Faça isto **antes de começar a editar**, em todo vídeo novo, nos quatro modos. É rápido e é a parte divertida: ela vê
+as imagens e responde com números.
 
-## 1. Mostre as duas imagens
+## 1. Pergunte o que ela tem e mostre só os estilos que servem
 
-- `visual mostrar`: duas imagens. A primeira tem os 12 visuais de cor (papel, giz, neon, quadrinhos, jornal...). A
-  segunda tem os estilos de animação do 13 ao 26, que mudam o jeito de animar: tipografia, telas, infográfico, colagem,
-  quadro branco, mapa, minimalista, terminal, pessoas em flat, documentário com fotos e quatro pra quem aparece com o
-  rosto. Mande as duas.
-- `fontes mostrar`: as 177 fontes.
+Primeiro: "O que você tem: um vídeo seu falando, uma gravação de tela ou só um áudio?" (se ela já disse, não pergunte).
+O `visual mostrar` devolve três imagens:
+
+| Imagem | Números | Mande quando ela tem |
+|---|---|---|
+| `imagem` | 1 a 12: visuais de cor (papel, giz, neon, quadrinhos, jornal...) | qualquer coisa |
+| `animacao` | 13 a 22: jeitos de animar só com a voz (tipografia, telas, infográfico, colagem, quadro branco, mapa, minimalista, terminal, pessoas em flat, documentário com fotos); 23 a 26: em volta de quem aparece (notícia, viral, limpo, recortado na cena) | áudio: diga que vale do 13 ao 22. Vídeo com o rosto: do 23 ao 26 |
+| `filmes` | 27 a 55: estilos de filme inteiro de Gabriel Sartori (vaporwave, gibi da rua, mangá, ukiyo-e, VHS, Windows 95...) | só um áudio (modo 2). Leva mais tempo e pede o crédito dele na descrição |
+
+Mande no chat, na mesma mensagem, só as imagens que servem pro caso dela, e junto a `fontes mostrar` (as 177 fontes).
 
 Pegue os caminhos e mande as imagens **no chat**, se o seu programa tem uma ferramenta de enviar arquivo. Se não tem, rode
 com `--abrir`, que abre na tela dela. Não basta dizer o caminho: ela precisa ver.
@@ -24,10 +29,12 @@ Dê a sua sugestão, pensando no assunto do vídeo (`visual listar` e `fontes li
 - Fonte com * é de enfeite: fica nos títulos, e a legenda sai em Poppins sozinha. Conte isso se ela escolher uma.
 
 Ela tem um **pack de estilos extras** (um `.zip`)? Instale com `visual instalar --arquivo "<zip>"`. Os estilos dele ganham
-números de 40 em diante (do 13 ao 39 ficam os estilos de animação da skill), e o `visual mostrar` passa a mostrar também a imagem deles.
+números de 100 em diante (do 13 ao 99 ficam os estilos da skill), e o `visual mostrar` passa a mostrar também a imagem deles.
 
 ## 2. Use o que ela escolheu
 
+- **Estilo de filme (27 a 55):** `cena nova --voz "<áudio>" --filme 46` (o número ou o nome da pasta) e siga a
+  `etapas/05d-estilos-de-filme.md`.
 - **Só voz, história com imagens e Shorts:** `--visual 8` no `cena nova` ou no `short novo`. Outra fonte:
   `--visual 8 --fonte 2`. Outra cor: `--visual 8 --destaque "#00A86B"` (pode trocar só uma).
 - **Vídeo gravado:** `visual usar --canal "<canal>" --visual 8`. Vale pras cenas e pra legenda, e pro canal dali pra frente:

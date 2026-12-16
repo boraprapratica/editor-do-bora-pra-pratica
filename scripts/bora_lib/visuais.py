@@ -185,13 +185,14 @@ def _cmd_instalar(args):
 # ---------------- comandos ----------------
 
 def _cmd_mostrar(args):
-    imagem, anim = PASTA / "mostruario.jpg", PASTA / "mostruario-animacao.jpg"
+    imagem, anim, filmes = PASTA / "mostruario.jpg", PASTA / "mostruario-animacao.jpg", PASTA / "mostruario-filmes.jpg"
     if anim.exists():
         if args.json:
-            return {"imagem": str(imagem), "animacao": str(anim)}
+            return {"imagem": str(imagem), "animacao": str(anim), **({"filmes": str(filmes)} if filmes.exists() else {})}
         if args.abrir and hasattr(os, "startfile"):
             os.startfile(imagem); os.startfile(anim)
-        return (f"Mostruário com os visuais de cor (1 a 12): {imagem}\nE os estilos de animação (13 a 26): {anim}"
+        return (f"Mostruário com os visuais de cor (1 a 12): {imagem}\nOs estilos de animação (13 a 26): {anim}"
+                + (f"\nE os estilos de filme, só com a voz (27 a 55): {filmes}" if filmes.exists() else "")
                 + (f"\nE os do pack extra: {bora_home() / 'visuais' / 'mostruario-extra.jpg'}" if (bora_home() / "visuais" / "mostruario-extra.jpg").exists() else ""))
     extra = bora_home() / "visuais" / "mostruario-extra.jpg"
     if extra.exists() and not args.json:

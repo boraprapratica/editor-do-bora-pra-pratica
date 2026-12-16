@@ -28,3 +28,5 @@ O texto legal da licença está em `LICENSE.md`.
 
 No site gsartori.com há mais 98 estilos, de **Lemomo (LemoLab)**, com licença **CC BY-NC 4.0**, que proíbe uso comercial.
 Vídeo monetizado é uso comercial, então eles não entram na skill. Pra usar, só com a autorização do autor.
+
+As capas do mostruário `cenas/visuais/mostruario-filmes.jpg` são as capas que o Gabriel Sartori publicou para cada estilo (https://media.gsartori.com), com o crédito na própria imagem.

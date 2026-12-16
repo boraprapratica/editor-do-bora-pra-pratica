@@ -3,7 +3,7 @@
 São 29 estilos de filme animado de **Gabriel Sartori** (licença CC BY 4.0), como vaporwave, ukiyo-e, gibi da rua,
 mangá, mapa de metrô, quadrinho de super-herói, VHS e Windows 95. Cada um tem um `prompt.md` em inglês, de umas 2.000
 linhas, com o visual, um motor de animação de referência e o jeito de contar a história. Servem pro modo 2 (só a voz).
-Os nomes estão nas pastas de `estilos-filme/`, e o `README.md` de cada uma diz pra que ele serve.
+Eles têm os números de 27 a 55, com as capas no mostruário `cenas/visuais/mostruario-filmes.jpg` (vem no `visual mostrar`). Os números estão em `estilos-filme/numeros.json`, e o `README.md` de cada pasta diz pra que ele serve.
 
 **Crédito obrigatório.** Todo vídeo feito com um deles leva na descrição: "Estilo de Gabriel Sartori
 (https://gsartori.com/skills/<pasta-do-estilo>), licença CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/deed.pt_BR)."
@@ -11,7 +11,7 @@ Os nomes estão nas pastas de `estilos-filme/`, e o `README.md` de cada uma diz 
 ## 1. Crie a cena
 
 ```
-"<python do venv>" "<pasta da skill>/scripts/bora.py" --json cena nova --nome "<nome>" --voz "<áudio>" --formato 16:9 --filme <pasta-do-estilo>
+"<python do venv>" "<pasta da skill>/scripts/bora.py" --json cena nova --nome "<nome>" --voz "<áudio>" --formato 16:9 --filme <número de 27 a 55, ou a pasta do estilo>
 ```
 
 Sai igual a uma cena só de voz, com o áudio sem o silêncio do começo e a fala com os tempos. A diferença é que você

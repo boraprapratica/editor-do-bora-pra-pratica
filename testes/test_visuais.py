@@ -74,12 +74,12 @@ def test_instalar_pack_extra_com_desenho_proprio(bora_home_tmp, tmp_path):
     import zipfile
     z = tmp_path / "pack.zip"
     with zipfile.ZipFile(z, "w") as f:
-        f.writestr("pack/cinema.json", json.dumps({"numero": 40, "nome": "Cinema", "pra_que": "filme", "base": "classico",
+        f.writestr("pack/cinema.json", json.dumps({"numero": 100, "nome": "Cinema", "pra_que": "filme", "base": "classico",
                                                    "destaque": "#E8C547", "segunda": "#FFFFFF", "fundo": "#0A0A0A", "fonte": "Bebas Neue"}))
         f.writestr("pack/cinema.css", ":root{--curva:.1}")
         f.writestr("pack/ruim.json", json.dumps({"nome": "Sem base"}))
         f.writestr("../fora.json", "{}")
     assert visuais.instalar(z) == ["Cinema"]
-    a = cenas.aparencia("40", None)
+    a = cenas.aparencia("100", None)
     assert a["visual"] == "cinema" and a["fonte"] == "Bebas Neue" and visuais.css(a) == ":root{--curva:.1}"
     assert not (bora_home_tmp.parent / "fora.json").exists()
