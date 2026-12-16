@@ -81,6 +81,48 @@ def medir_como_aac(wav: Path) -> tuple[float, float]:
         tmp.unlink(missing_ok=True)
 
 
+ABRE_MUDO_ABAIXO_DB = 10.0  # o começo do vídeo (0,3 s) tanto abaixo do volume normal dele: parece que abre sem som
+BURACO_DB, BURACO_S = -45.0, 0.7  # silêncio mais longo que isso no meio do vídeo
+
+
+def checagem_rapida(video: Path) -> list[str]:
+    """Confere o som do vídeo pronto numa conta só, sem a IA olhar nada (não gasta o limite do plano): se abre mudo,
+    se tem buraco de silêncio no meio e se o volume está no padrão. Devolve os avisos, vazio se está tudo certo."""
+    r = subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-i", str(video), "-vn", "-ac", "1", "-ar", "8000", "-f", "f32le", "-"],
+                       capture_output=True)
+    if r.returncode or not r.stdout:
+        return ["O vídeo saiu sem áudio nenhum."]
+    import numpy as np
+    a = np.frombuffer(r.stdout, np.float32)
+    passo = 400  # 50 ms
+    db = 20 * np.log10(np.sqrt((a[:len(a) // passo * passo].reshape(-1, passo) ** 2).mean(1)) + 1e-9)
+    avisos = []
+    if len(db) >= 6 and db[:6].max() < np.percentile(db, 75) - ABRE_MUDO_ABAIXO_DB:
+        avisos.append("O vídeo abre quase mudo: o som de verdade só começa depois de 0,3 s. Tire o silêncio do começo e ponha a música já no primeiro quadro.")
+    quieto, ini, buracos = db < BURACO_DB, None, []
+    for i, q in enumerate(list(quieto[:-20]) + [False]):  # o último segundo pode terminar em silêncio
+        if q and ini is None:
+            ini = i
+        elif not q and ini is not None:
+            if (i - ini) * .05 >= BURACO_S and ini > 0:
+                buracos.append(f"{ini * .05:.1f}")
+            ini = None
+    if buracos:
+        avisos.append(f"Silêncio de mais de {BURACO_S:.1f} s no meio do vídeo em {', '.join(buracos[:6])} s.")
+    try:
+        lufs, pico = medir_lufs(video)
+        if abs(lufs - ALVO_LUFS) > 1.5:
+            avisos.append(f"O volume ficou em {lufs:.1f} LUFS (o padrão é {ALVO_LUFS:.0f}).")
+    except ErroBora:
+        pass
+    return avisos
+
+
+def texto_checagem(video: Path) -> str:
+    avisos = checagem_rapida(video)
+    return ("\nChecagem do som: " + " ".join(avisos)) if avisos else "\nChecagem do som: começa com som, sem buraco e no volume certo."
+
+
 ATRASO_LIMPEZA = 1200  # o afftdn devolve o som 25 ms depois (medido, a 48 kHz): sem tirar, a boca sai do lugar
 SEM_CHIADO_DB, FUNDO_ALTO_DB = 40.0, 14.0  # distância entre a fala e o fundo
 
@@ -172,6 +214,29 @@ def limpar_voz(entrada: Path, saida: Path) -> Path:
     return saida
 
 
+MUSICA_ABAIXO_DB = 14.0  # começo da música: o primeiro ponto a menos de 14 dB do volume normal dela
+MUSICA_INTRO_MAX = 20.0  # não pula mais que isso
+
+
+def inicio_da_musica(musica: Path) -> float:
+    """Onde a música começa de verdade (s). Muita trilha abre com silêncio ou uma introdução baixinha, e aí o vídeo
+    começa sem som (a pessoa reclamou disso em 16/12): a música entra a partir desse ponto."""
+    r = subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-t", "60", "-i", str(musica), "-ac", "1", "-ar", "8000",
+                        "-f", "f32le", "-"], capture_output=True)
+    if r.returncode:
+        return 0.0
+    import numpy as np
+    a = np.frombuffer(r.stdout, np.float32)
+    passo = 400  # 50 ms
+    if len(a) < passo * 4:
+        return 0.0
+    db = 20 * np.log10(np.sqrt((a[:len(a) // passo * passo].reshape(-1, passo) ** 2).mean(1)) + 1e-9)
+    alvo = np.percentile(db, 80) - MUSICA_ABAIXO_DB
+    acima = np.nonzero(db >= alvo)[0]
+    t = float(acima[0]) * passo / 8000 if len(acima) else 0.0
+    return round(t, 3) if 0.05 < t <= MUSICA_INTRO_MAX else 0.0
+
+
 def _preparar_musica(musica: Path, dur: float, saida: Path) -> Path:
     """Música com exatamente 'dur' segundos: corta se for maior, repete com 3 s de transição se for menor.
 
@@ -179,6 +244,19 @@ def _preparar_musica(musica: Path, dur: float, saida: Path) -> Path:
     min(3 s, 1/3 da música)) e repete esse laço com -stream_loop depois do começo da música, até o número exato de
     amostras. O resultado é o mesmo de emendar cópias com acrossfade, sem guardar a saída inteira na memória (a
     cadeia asplit + acrossfade segurava todas as cópias) (R20.8)."""
+    saida = Path(saida)
+    ini = inicio_da_musica(musica)
+    if ini:
+        sem_intro = saida.with_name(saida.stem + ".sem-intro.wav")
+        _ffmpeg("-ss", f"{ini:.3f}", "-i", musica, "-c:a", "pcm_f32le", sem_intro)
+        try:
+            return _preparar_musica_inteira(sem_intro, dur, saida)
+        finally:
+            sem_intro.unlink(missing_ok=True)
+    return _preparar_musica_inteira(musica, dur, saida)
+
+
+def _preparar_musica_inteira(musica: Path, dur: float, saida: Path) -> Path:
     saida = Path(saida)
     d = _duracao(musica)
     n = int(round(dur * SR))

@@ -7,7 +7,7 @@ from fractions import Fraction
 
 import pytest
 
-from bora_lib import cenas, frases, hyperframes, render, sons
+from bora_lib import cenas, frases, hyperframes, render, som, sons
 from bora_lib.caminhos import ErroBora
 
 precisa_node = pytest.mark.skipif(not shutil.which("node"), reason="sem Node")
@@ -37,8 +37,28 @@ def test_pulo_treme_e_faisca_tem_som(tmp_path):
 
 def test_aviso_de_cena_quase_muda():
     assert "quase muda" in cenas.aviso_sem_som({"sons": [{"tipo": "pop", "t": 1}]}, {"dur": 39.1})
-    assert cenas.aviso_sem_som({"sons": [{"tipo": "pop", "t": i} for i in range(7)]}, {"dur": 39.1}) == ""
+    variados = [{"tipo": t, "t": i * 5} for i, t in enumerate(["pop", "dinheiro", "pop", "carimbo", "impacto", "pop", "tique"])]
+    assert cenas.aviso_sem_som({"sons": variados}, {"dur": 39.1}) == ""
     assert cenas.aviso_sem_som({"sons": []}, {"dur": 4}) == ""
+
+
+def test_aviso_de_som_forcado_e_colado():
+    so_pop = [{"tipo": "pop", "t": i * 5} for i in range(7)]
+    assert "soa forçado" in cenas.aviso_sem_som({"sons": so_pop}, {"dur": 39.1})
+    colados = [{"tipo": "pop", "t": 1.0}, {"tipo": "impacto", "t": 1.1}]
+    assert "colados" in cenas.aviso_sem_som({"sons": colados}, {"dur": 5})
+
+
+def test_short_de_voz_sem_headline_avisa():
+    em_pe, deitado = {"w": 1080, "h": 1920, "video": False}, {"w": 1920, "h": 1080, "video": False}
+    assert "headline" in cenas.aviso_sem_titulo({"titulo": False}, em_pe)
+    assert cenas.aviso_sem_titulo({"titulo": True}, em_pe) == "" and cenas.aviso_sem_titulo({}, deitado) == ""
+
+
+@precisa_node
+def test_ensaio_ve_a_headline(tmp_path):
+    assert _ensaio(tmp_path, 'B.titulo("ESSE VIDEO", "EU NAO EDITEI"); B.surge(B.moeda(1, 1), 1);', w=1080, h=1920)["titulo"] is True
+    assert _ensaio(tmp_path, 'B.surge(B.moeda(1, 1), 1);', w=1080, h=1920)["titulo"] is False
 
 
 @precisa_node
@@ -150,7 +170,7 @@ def test_legenda_segue_a_fala_mesmo_corrigida():
 
 def test_legenda_e_sempre_uma_linha_e_avisa_o_que_esta_ruim(tmp_path):
     ps = _fala("um dois três quatro cinco seis sete oito nove dez onze doze treze catorze quinze dezesseis dezessete dezoito dezenove")
-    assert all(len(frases.limpa(l)) <= 54 for l in frases.rascunho(ps, False)) and all(len(l) <= 34 for l in frases.rascunho(ps, True))
+    assert all(len(frases.limpa(l)) <= 42 for l in frases.rascunho(ps, False)) and all(len(l) <= 26 for l in frases.rascunho(ps, True))
     ruim = ["um dois três quatro cinco seis sete oito nove dez onze doze treze catorze", "quinze"]
     av = frases.avisos(ruim, frases.tempos(ruim, ps, 5.7), ps, False)
     assert any("comprida demais" in a for a in av)
@@ -158,6 +178,30 @@ def test_legenda_e_sempre_uma_linha_e_avisa_o_que_esta_ruim(tmp_path):
     (tmp_path / "legenda.txt").write_text("# nota\num dois três\nquatro *cinco* seis\n", encoding="utf-8")
     falas = [x for x in cenas.legenda_da_cena(tmp_path, c).read_text(encoding="utf-8").splitlines() if ",Fala," in x and x.startswith("Dialogue")]
     assert len(falas) == 2 and "\\N" not in "".join(falas) and "}dois{" in falas[0] and "}cinco{" in falas[1]
+
+
+def test_so_voz_nao_abre_mudo(tmp_path, bora_home_tmp):
+    """A primeira palavra vem logo: o silêncio do começo do áudio sai (16/12: 'o primeiro segundo não tem som')."""
+    voz = tmp_path / "v.wav"
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "sine=300:duration=4", str(voz)], check=True)
+    ws = tmp_path / "p.json"
+    ws.write_text(json.dumps([{"palavra": "Olá", "ini": 1.0, "fim": 1.4}, {"palavra": "gente", "ini": 1.5, "fim": 2.0}]), encoding="utf-8")
+    r = cenas.nova_so_voz("Sem Silencio", voz, None, "9:16", palavras=ws)
+    c = json.loads((cenas.pasta_cena(None, "Sem Silencio") / "cena.json").read_text(encoding="utf-8"))
+    assert c["palavras"][0]["t"] == pytest.approx(cenas.CABECA_VOZ, abs=.01)
+    assert c["palavras"][1]["t"] == pytest.approx(0.58, abs=.01)
+    assert r["dur"] == pytest.approx(4 - 1.0 + cenas.CABECA_VOZ, abs=.05)
+
+
+def test_musica_pula_a_introducao_muda(tmp_path):
+    m = tmp_path / "m.wav"
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "anullsrc=r=44100:cl=stereo:d=2", "-f", "lavfi", "-i",
+                    "sine=440:duration=6:sample_rate=44100", "-filter_complex", "[1]aformat=channel_layouts=stereo[b];[0][b]concat=n=2:v=0:a=1",
+                    str(m)], check=True)
+    assert som.inicio_da_musica(m) == pytest.approx(2.0, abs=.1)
+    cheia = tmp_path / "c.wav"
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "sine=440:duration=5", str(cheia)], check=True)
+    assert som.inicio_da_musica(cheia) == 0.0
 
 
 @pytest.mark.lento

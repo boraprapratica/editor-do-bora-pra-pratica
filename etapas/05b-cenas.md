@@ -97,7 +97,15 @@ Escreva pra você mesmo, em 3 a 6 linhas: "quando ela fala X, acontece Y". Regra
 7. **Nada de rosto, nome ou @ de outra pessoa, nem logotipo de marca.** Use personagens e ícones.
 8. **Efeito sonoro em tudo que entra, bate ou cai**, pelo menos um a cada 6 segundos. `B.surge`, `B.bate`, `B.impacto`,
    `B.voa`, `B.pulo`, `B.treme` e `B.faisca` já trazem o som delas; `B.aparece` e `B.desloca` não, então ponha um `B.som`
-   junto. Cena quase muda fica sem graça: o `cena montar` avisa. **Sem som na troca de cena.**
+   junto. Cena quase muda fica sem graça. **Com critério:** um som por ação que importa, nunca dois colados, e varie: o
+   mesmo "pop" o vídeo todo soa forçado. Use os da biblioteca que combinam com a fala (dinheiro quando fala de dinheiro,
+   notificação, carimbo, acerto, erro, digitação; `efeitos baixar` uma vez). O `cena montar` avisa quando passa do ponto.
+   **Sem som na troca de cena.**
+9. **Short (em pé) tem headline.** `B.titulo("CIMA", "BAIXO")` fica fixo no alto do começo ao fim, com a frase que prende
+   (de 2 a 6 palavras em cada faixa, ditas ou tiradas da ideia do vídeo). Deixe o alto da tela (o primeiro sexto) livre pra
+   ela. O `cena montar` avisa se faltar.
+10. **Em pé não é o deitado espremido.** Uma ideia por tela, peças maiores e empilhadas (uma embaixo da outra), menos coisa
+   de cada vez. Desenhe as posições de novo pra 1080x1920: não copie as do deitado.
 
 ## 4. Escreva o `cena.js`
 
@@ -234,6 +242,7 @@ Peça dentro de peça: `{ em: cartao }` usa posições contadas do canto de cima
 | Virar uma coisa em outra | `B.vira(velha, nova, t)` |
 | Faíscas | `B.faisca(x, y, t)` |
 | Trocar de cenário | `B.troca(grupoA, grupoB, t)` |
+| Headline fixa no alto do Short | `B.titulo("ESSE VÍDEO", "EU NÃO EDITEI")` (a de cima na cor do canal) |
 | Palavra de ênfase, com impacto | `B.enfase("COMIGO", t, ate)` |
 | Palavra gigante que escurece o resto por 1 segundo | `B.impacto("RETENÇÃO", t, { cor: "destaque", dur: 1 })` |
 | Um som sozinho | `B.som("impacto", t, 0.5)` (impacto, pop, moeda, tique) |

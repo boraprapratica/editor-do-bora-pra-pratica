@@ -21,11 +21,15 @@ celular). Um áudio de até 15 minutos vira um vídeo animado, em pé (9:16) ou 
 3. **Cores e formato.** Use `--canal "<canal>"` se ela já tem estilo, ou `--visual <número>` com o que ela escolher. Pergunte se é em pé (Shorts),
    deitado (vídeo longo) **ou os dois**. Nos dois, é a mesma voz e a mesma história em duas cenas: `--nome "<nome> deitado"
    --formato 16:9` e `--nome "<nome> em pe" --formato 9:16`. Faça o deitado primeiro e mande; depois o em pé, com as
-   mesmas ideias redesenhadas pra tela em pé (não é cortar o deitado: as peças vão uma embaixo da outra, maiores).
+   mesmas ideias redesenhadas pra tela em pé (não é cortar o deitado: headline fixa no alto, as peças uma embaixo da outra,
+   maiores, uma ideia por tela).
    Corte o áudio uma vez só e use o mesmo `voz.wav` nas duas. Mostre as imagens dos estilos e das fontes e deixe ela escolher pelo número (`etapas/01b-escolher-estilo.md`).
 4. **História.** Siga a `etapas/05b-cenas.md`. Conte a história inteira em 3 a 6 ideias, uma por vez na tela, e mostre
    pra ela em poucas linhas antes de desenhar. Um personagem que aparece do começo ao fim ajuda a prender.
-5. **Gerar.** `cena nova` com `--voz`, escrever o `cena.js`, `cena montar` e olhar a folha de quadros.
+5. **Gerar.** `cena nova` com `--voz`, escrever o `cena.js`, `cena montar` e olhar a folha de quadros. No Short, a headline
+   (`B.titulo`) vai sempre. Leia os avisos do `cena montar` (cena muda, sons repetidos, headline, checagem do som) e acerte
+   antes de mandar: é uma conta, não gasta o seu limite. O áudio já começa no primeiro quadro: o `cena nova` tira o
+   silêncio do começo sozinho.
 6. **Legenda.** Escreva a `legenda.txt` frase por frase (`cena legenda`), sempre uma linha na tela. Veja a etapa 05b.
 7. **Música.** Pergunte se ela quer e mostre a biblioteca (`musica ouvir`, veja a `etapas/06-som.md`). Efeitos como risada,
    porta e aplauso estão na `etapas/05b-cenas.md`. Se a música pedir crédito, lembre de pôr na descrição.

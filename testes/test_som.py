@@ -358,3 +358,15 @@ def test_separar_voz_de_verdade(tmp_path):
     y = _ler(saida)
     assert _amostras(saida) == _amostras(entrada)
     assert np.std(y[int(0.55 * 48000):int(0.95 * 48000)]) < .004  # o fundo entre as falas (era .01)
+
+
+def test_checagem_rapida_ve_comeco_mudo_e_buraco(tmp_path):
+    bom = _wav(tmp_path / "bom.wav", "sine=f=300:sample_rate=48000,volume=0.3", 5)
+    assert not any("abre" in a or "Silêncio" in a for a in som.checagem_rapida(bom))
+    ruim = tmp_path / "ruim.wav"
+    _ff("-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo:d=1", "-f", "lavfi", "-i", "sine=f=300:sample_rate=48000:duration=2",
+        "-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo:d=1.5", "-f", "lavfi", "-i", "sine=f=300:sample_rate=48000:duration=3",
+        "-filter_complex", "[1]aformat=channel_layouts=stereo,volume=0.3[a];[3]aformat=channel_layouts=stereo,volume=0.3[b];"
+        "[0][a][2][b]concat=n=4:v=0:a=1", str(ruim))
+    avisos = " ".join(som.checagem_rapida(ruim))
+    assert "abre quase mudo" in avisos and "3.0" in avisos

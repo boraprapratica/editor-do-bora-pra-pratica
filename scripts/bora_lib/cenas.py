@@ -42,13 +42,13 @@ def tema(destaque: str, segunda: str, fundo: str) -> dict[str, str]:
         if not _COR.match(c or ""):
             raise ErroBora(f"A cor {nome} ('{c}') precisa ter o formato #RRGGBB, por exemplo #E5121D.")
     r, g, b = (int(fundo[i:i + 2], 16) for i in (1, 3, 5))
-    tinta = .25 if max(r, g, b) - min(r, g, b) <= 6 else 1.0  # fundo preto ou cinza continua neutro
+    tinta = .6 if max(r, g, b) - min(r, g, b) <= 6 else 1.0  # fundo preto ou cinza ganha um pouco da cor do canal (16/12)
     return {"destaque": destaque, "destaque2": _mistura(destaque, "#000000", .38),
             "segunda": segunda, "segunda2": _mistura(segunda, "#000000", .28),
             "fundo": fundo, "meio": _mistura(_mistura(fundo, "#FFFFFF", .03), destaque, .10 * tinta),
             "brilho": _mistura(_mistura(fundo, "#FFFFFF", .10), destaque, .22 * tinta),
             "vidro1": _mistura(_mistura(fundo, "#FFFFFF", .17), destaque, .05 * tinta), "vidro2": _mistura(fundo, "#FFFFFF", .07),
-            "luz1": destaque + ("66" if tinta == 1 else "22"), "luz2": segunda + ("33" if tinta == 1 else "1A"),
+            "luz1": destaque + ("66" if tinta == 1 else "4D"), "luz2": segunda + ("33" if tinta == 1 else "24"),
             "texto": "#FFFFFF", "sobre-destaque": hyperframes.texto_sobre(destaque),
             "sobre-segunda": hyperframes.texto_sobre(segunda)}
 
@@ -183,7 +183,7 @@ def legenda_da_cena(pasta: Path, c: dict) -> Path:
     pasta_fonte.mkdir()
     fonte = fontes.da_legenda(c)[1]
     shutil.copyfile(fontes.PASTA / fonte["texto"], pasta_fonte / fonte["texto"])
-    return frases.ass(linhas, ts, c["w"], c["h"], cor_ass(_mistura(c["cores"]["destaque"], "#FFFFFF", .22)), pasta / "legenda.ass", fonte)
+    return frases.ass(linhas, ts, c["w"], c["h"], cor_ass(c["cores"]["destaque"]), pasta / "legenda.ass", fonte)
 
 
 def aviso_parado(r: dict) -> str:
@@ -263,6 +263,9 @@ def nova(p: Projeto, nome: str, de: float, ate: float, rosto: tuple[float, float
     return r
 
 
+CABECA_VOZ = 0.08  # silêncio antes da primeira palavra no vídeo só de voz
+
+
 def nova_so_voz(nome: str, voz: Path, canal: str | None, formato: str, cores: tuple[str, str, str] | None = None,
                 palavras: Path | None = None, permitir_download: bool = False, legenda: bool | None = None, fps: int = 60, fonte: str | None = None, visual: str | None = None) -> dict:
     """Vídeo só com a voz: o áudio inteiro vira uma animação, em pé (9:16) ou deitada (16:9)."""
@@ -281,6 +284,14 @@ def nova_so_voz(nome: str, voz: Path, canal: str | None, formato: str, cores: tu
         from .transcricao import transcrever_fonte
         rodar(["ffmpeg", "-v", "error", "-y", "-i", pasta / "voz.wav", "-ar", "16000", "-ac", "1", pasta / "fala.wav"])
         ws = transcrever_fonte(pasta / "fala.wav", pasta / "palavras.json", permitir_download=permitir_download)
+    corte = round(ws[0]["ini"] - CABECA_VOZ, 3) if ws else 0.0
+    if corte > 0.02:  # o vídeo não pode abrir mudo: a primeira palavra vem logo (16/12)
+        inteira = pasta / "voz-inteira.wav"
+        trocar(pasta / "voz.wav", inteira)
+        rodar(["ffmpeg", "-v", "error", "-y", "-ss", f"{corte:.3f}", "-i", inteira, "-ar", sons.SR, pasta / "voz.wav"])
+        inteira.unlink(missing_ok=True)
+        ws = [dict(w, ini=round(w["ini"] - corte, 3), fim=round(w["fim"] - corte, 3)) for w in ws]
+        dur = _dur(pasta / "voz.wav")
     w, h = (1080, 1920) if formato == "9:16" else (1920, 1080)
     q = int(dur * fps)
     c = {"versao": 1, "nome": nome, "projeto": None, "de": 0.0, "dur": q / fps, "q_ini": 0, "q_fim": q,
@@ -343,7 +354,7 @@ def _dur(arq: Path) -> float:
 def ensaiar(pasta: Path, c: dict) -> dict:
     """Roda o desenho sem navegador: pega palavra que não existe, peça errada e tempo torto, e anota os sons."""
     if c.get("partes"):
-        juntos, fps = {"sons": [], "parados": [], "impactos": 0, "dur": c["dur"]}, c["fps"][0]
+        juntos, fps = {"sons": [], "parados": [], "impactos": 0, "titulo": False, "dur": c["dur"]}, c["fps"][0]
         for n, (a, _) in enumerate(c["partes"], 1):
             sub = _pasta_parte(pasta, n)
             pc = _ler(sub)
@@ -355,6 +366,7 @@ def ensaiar(pasta: Path, c: dict) -> dict:
                 raise ErroBora(f"Parte {n}: {e}") from None
             juntos["sons"] += [dict(s, t=s["t"] + a / fps) for s in d["sons"]]
             juntos["impactos"] += d.get("impactos") or 0
+            juntos["titulo"] = juntos["titulo"] or bool(d.get("titulo"))
             juntos["parados"] += [[x + a / fps, y + a / fps] for x, y in d.get("parados") or []]
         return juntos
     r = rodar(["node", RAIZ / "ensaio.cjs", pasta / "cena.json", RAIZ / "bora.js", pasta / "cena.js", *_comum(pasta)], checar=False)
@@ -534,8 +546,8 @@ def montar(pasta: Path, musica: Path | None = None, *, legenda: bool | None = No
     f = f"[1:a]{chiado + ',' if chiado else ''}volume={ganho:.2f}dB,alimiter=limit=0.8:level=0,{st},asplit[v][k];[2:a]{st}[s];"
     if musica:
         lufs_mus, _ = medir_lufs(Path(musica))
-        entradas += ["-stream_loop", "-1", "-i", musica]
-        f += (f"[3:a]aresample={sons.SR},atrim=duration={c['dur']},volume={sons.REFERENCIA_LUFS - 12 - lufs_mus:.2f}dB,afade=t=in:d=0.2,"
+        entradas += ["-ss", f"{som.inicio_da_musica(Path(musica)):.3f}", "-stream_loop", "-1", "-i", musica]
+        f += (f"[3:a]aresample={sons.SR},atrim=duration={c['dur']},volume={sons.REFERENCIA_LUFS - 12 - lufs_mus:.2f}dB,afade=t=in:d=0.05,"
               f"afade=t=out:st={max(0, c['dur'] - .8):.2f}:d=0.8,{st}[m];"
               "[m][k]sidechaincompress=threshold=0.1:ratio=2:attack=20:release=300[d];[v][s][d]amix=inputs=3")
     else:
@@ -555,20 +567,41 @@ def montar(pasta: Path, musica: Path | None = None, *, legenda: bool | None = No
     _gravar(pasta, c)
     fo = folha(pasta, c)
     return {"video": str(pasta / "cena.mp4"), "folha": str(fo), "sons": len(r["sons"]),
-            "texto": f"Cena pronta: {pasta / 'cena.mp4'}\nConfira os quadros em {fo} antes de mostrar.{aviso_parado(r)}{aviso_sem_som(r, c)}"}
+            "texto": f"Cena pronta: {pasta / 'cena.mp4'}\nConfira os quadros em {fo} antes de mostrar.{aviso_parado(r)}{aviso_sem_som(r, c)}{aviso_sem_titulo(r, c)}{som.texto_checagem(pasta / 'cena.mp4')}"}
 
 
 SEGUNDOS_POR_SOM = 6.0  # cena muda cansa: pelo menos um som a cada 6 s (teste do Codex, 16/12: 1 som em 39 s)
+SOM_COLADO_S = 0.2  # dois sons mais perto que isso viram barulho
+SOM_REPETIDO = 0.6  # o mesmo som em mais que isso dos sons soa forçado (teste do Claude, 16/12)
 
 
 def aviso_sem_som(r: dict, c: dict) -> str:
-    """Aviso quando a cena tem pouco efeito sonoro pro tamanho dela (a pessoa reclamou de vídeo sem som de efeito)."""
-    n, dur = len(r["sons"]), float(c["dur"])
-    if dur < SEGUNDOS_POR_SOM or n >= dur / SEGUNDOS_POR_SOM:
-        return ""
-    return (f"\nA cena tem só {n} efeito(s) sonoro(s) em {dur:.0f} s: ficou quase muda. Ponha pelo menos um a cada "
-            f"{SEGUNDOS_POR_SOM:.0f} s, onde algo entra, bate ou cai (B.surge, B.bate, B.impacto, B.voa ou B.som; veja a "
-            "etapa 05b) e rode o cena montar de novo antes de mostrar.")
+    """Avisos sobre os efeitos sonoros: cena quase muda, sons colados e o mesmo som repetido demais."""
+    ss, dur = sorted(r["sons"], key=lambda s: s["t"]), float(c["dur"])
+    n, out = len(ss), ""
+    if dur >= SEGUNDOS_POR_SOM and n < dur / SEGUNDOS_POR_SOM:
+        out += (f"\nA cena tem só {n} efeito(s) sonoro(s) em {dur:.0f} s: ficou quase muda. Ponha pelo menos um a cada "
+                f"{SEGUNDOS_POR_SOM:.0f} s, onde algo entra, bate ou cai (B.surge, B.bate, B.impacto, B.voa ou B.som; veja a "
+                "etapa 05b) e rode o cena montar de novo antes de mostrar.")
+    colados = [f"{b['t']:.1f}" for a, b in zip(ss, ss[1:]) if b["t"] - a["t"] < SOM_COLADO_S]
+    if colados:
+        out += (f"\nSons colados (menos de {SOM_COLADO_S:.1f} s um do outro) em {', '.join(colados[:6])} s: deixe só um em cada "
+                "lugar (`{ som: false }` tira o som de uma peça).")
+    if n >= 5:
+        tipos = [re.sub(r"\d+$", "", s["tipo"]) for s in ss]
+        mais = max(set(tipos), key=tipos.count)
+        if tipos.count(mais) / n > SOM_REPETIDO:
+            out += (f"\nO som '{mais}' é {tipos.count(mais)} de {n}: soa forçado. Varie com os da biblioteca, no que combina com a "
+                    "fala (dinheiro, notificacao, carimbo, acerto, erro, risada, digitacao; `efeitos baixar` uma vez).")
+    return out
+
+
+def aviso_sem_titulo(r: dict, c: dict) -> str:
+    """No Short só de voz, a headline fixa no alto prende (o melhor Short do teste de 16/12 tinha)."""
+    if c["h"] > c["w"] and not c.get("video") and not r.get("titulo"):
+        return ("\nO Short está sem headline. Ponha B.titulo(\"CIMA\", \"BAIXO\") com a frase que prende (de 2 a 6 palavras "
+                "em cada faixa) e deixe livre o alto da tela pra ela.")
+    return ""
 
 
 # ---------------- comandos ----------------

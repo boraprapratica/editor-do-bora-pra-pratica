@@ -49,9 +49,9 @@ def test_legenda_usa_o_nome_de_dentro_do_arquivo_e_encolhe_a_larga(tmp_path):
     def estilo_ass(nome):
         a = frases.ass(["oi"], [(0, 1)], 1080, 1920, "&H0000FF", tmp_path / "l.ass", fontes.pack()[nome])
         return next(x for x in a.read_text(encoding="utf-8").splitlines() if x.startswith("Style")).split(",")
-    assert estilo_ass("Poppins")[1:3] == ["Poppins", "98"]
+    assert estilo_ass("Poppins")[1:3] == ["Poppins", "125"]
     assert estilo_ass("Saira Condensed")[1] == "Saira Condensed Condensed"
-    assert int(estilo_ass("Orbitron")[2]) < 98
+    assert int(estilo_ass("Orbitron")[2]) < 125
 
 
 def test_estilo_acha_a_fonte_do_pack():

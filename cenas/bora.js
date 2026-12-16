@@ -273,7 +273,7 @@ function criarBora(C, gsap, tl, doc) {
   };
 
   B.titulo = function (cima, baixo, o) { // título fixo no alto do Short: duas faixas, a de cima na cor do canal
-    o = o || {}; var g = doc.getElementById("fixo"), y = o.y || H * 0.115, lim = W * 0.84, t1 = Math.min(92, (lim * 1.42) / Math.max(5, cima.length)), t2 = baixo ? Math.min(118, (lim * 1.42) / Math.max(5, baixo.length)) : 0;
+    o = o || {}; B.temTitulo = true; var g = doc.getElementById("fixo"), y = o.y || H * 0.115, lim = W * 0.84, t1 = Math.min(92, (lim * 1.42) / Math.max(5, cima.length)), t2 = baixo ? Math.min(118, (lim * 1.42) / Math.max(5, baixo.length)) : 0;
     function faixa(txt, yy, tam, fundo, cor, giro) { var w = Math.min(W - 60, txt.length * tam * 0.665 + tam * 0.8), e = B.caixa(W / 2, yy, w, tam * 1.28, { em: g, texto: txt, tam: tam, estilo: "letter-spacing:var(--aperto);white-space:nowrap;border:var(--traco);border-radius:calc(" + tam * 0.12 + "px*var(--curva));background:" + fundo + ";color:" + cor }); gsap.set(e, { rotation: giro }); return e; }
     var a = faixa(cima, y, t1, V, "var(--sobre-destaque)", -1.4), b = baixo ? faixa(baixo, y + t1 * 0.62 + t2 * 0.66, t2, "var(--faixa)", "var(--sobre-faixa)", -1.4) : null; return [a, b];
   };

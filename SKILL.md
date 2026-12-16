@@ -31,7 +31,9 @@ dá sugestões e pede aprovação.
    que não é da pessoa, mostre a mensagem e sugira `/bora atualizar`.
 7. **Economize o limite.** Leia só o arquivo da etapa em uso. Leia resumos, não arquivos inteiros. Pra ler o
    que a pessoa falou, use o comando `texto` (frases curtas com o tempo, dá pra pedir só um trecho), nunca os
-   arquivos `palavras*.json`.
+   arquivos `palavras*.json`. Não releia o que já leu nesta conversa. Pra conferir uma cena, olhe **uma** folha de
+   quadros (uma imagem só), nunca quadro por quadro nem o vídeo inteiro. Os avisos que os comandos imprimem já trazem
+   as contas (som, volume, cena parada): confie neles em vez de medir de novo.
 8. **Sugira `/clear` entre etapas grandes.** O estado do vídeo fica salvo no `projeto.json` do projeto, então
    nada se perde. Depois do `/clear`, a pessoa digita `/bora` e você continua de onde parou. Nunca sugira
    `/clear` com um comando ainda rodando ou com um pedido da pessoa ainda não aplicado.

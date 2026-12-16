@@ -57,7 +57,7 @@ from .midia import TERMOS_POR_NIVEL, args_script_filtro, soma_em_arvore, tamanho
 from .projeto import Projeto, carregar
 from . import estilo
 from .estilo import FONTES_CONHECIDAS, arquivos_da_fonte, pastas_de_fontes  # noqa: F401
-from .som import ARGS_AAC, creditos_musica
+from .som import ARGS_AAC, creditos_musica, texto_checagem
 from .zoom import filtro_zoompan
 
 CADEIA_HDR = ("zscale=t=linear:npl=100,format=gbrpf32le,zscale=p=bt709,tonemap=tonemap=hable:desat=0,"
@@ -432,7 +432,7 @@ def _cmd_finalizar(args):
     arq = renderizar(p)
     cred = p.caminho("entrega/creditos.txt")
     r = {"arquivo": str(arq), "creditos": str(cred),
-         "texto": f"Vídeo pronto: {arq}\nO texto de créditos para a descrição está em: {cred}"}
+         "texto": f"Vídeo pronto: {arq}\nO texto de créditos para a descrição está em: {cred}{texto_checagem(arq)}"}
     return r if args.json else r["texto"]
 
 

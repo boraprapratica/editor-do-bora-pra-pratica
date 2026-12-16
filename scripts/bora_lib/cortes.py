@@ -75,7 +75,7 @@ NGRAMA_MAX = 6
 MULETA_SILENCIO_S = 0.10
 CORTE_MIN_S = 0.02  # tempos iguais no Whisper geram corte vazio: descarta
 FOLGA_FIM_S = 0.05  # o corte acaba até 50 ms antes da palavra que fica (no silêncio)
-CABECA_S = 0.30  # silêncio mantido antes da primeira palavra
+CABECA_S = 0.08  # silêncio mantido antes da primeira palavra: o vídeo não pode abrir mudo (16/12)
 RABO_S = 0.50  # silêncio mantido depois da última palavra
 
 ENFASE = {"muito", "nao", "sim", "nunca", "bem", "mais", "super", "tao", "ja", "logo", "tchau", "oi", "isso",
@@ -585,7 +585,7 @@ def pausas(palavras: list[dict], ritmo: str, dur_por_fonte: dict[str, float],
     for fonte, ws in _por_fonte(palavras):
         if not ws:
             continue
-        if ws[0]["ini"] - CABECA_S > 1e-6:
+        if ws[0]["ini"] - CABECA_S > 0.05:  # menos que isso não vale um corte
             por(fonte, 0.0, ws[0]["ini"] - CABECA_S, None, CABECA_S)
         fim_ant = ws[0]["fim"]
         for prox in ws[1:]:

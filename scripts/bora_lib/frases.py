@@ -9,7 +9,7 @@ from pathlib import Path
 
 from .caminhos import ErroBora, escrever_texto
 
-LETRAS_LINHA = {True: 34, False: 54}  # em pé, deitada: a legenda é sempre UMA linha
+LETRAS_LINHA = {True: 26, False: 42}  # em pé, deitada: a legenda é sempre UMA linha, curta e grande (16/12)
 LEITURA_MAX = 26.0  # letras por segundo: acima disso não dá tempo de ler
 MINIMO_S = .8
 ASTERISCO = "\ue000"  # \\* no legenda.txt é um asterisco de verdade na tela
@@ -108,15 +108,19 @@ def escrever_rascunho(arq: Path, palavras: list[dict], em_pe: bool) -> list[str]
     return linhas
 
 
+PULINHO = "\\fscx86\\fscy86\\t(0,90,\\fscx104\\fscy104)\\t(90,160,\\fscx100\\fscy100)"  # a linha entra crescendo, em 0,16 s
+
+
 def ass(linhas: list[str], ts: list[tuple[float, float]], w: int, h: int, cor: str, saida: Path, fonte: dict) -> Path:
-    """Branca, embaixo, só com contorno preto: sem sombra nem faixa atrás."""
+    """Branca, embaixo, com contorno preto grosso e uma sombra suave (sem faixa atrás); cada linha entra com um
+    pulinho, como as legendas automáticas. A pessoa achou a de só contorno simples demais (16/12)."""
     from .legenda import _limpar, _tempo
     em_pe = h > w
-    tam = round((98 if em_pe else 92) * min(1.15, fonte["escala_legenda"]))  # cada fonte no tamanho em que a linha cabe
+    tam = round((125 if em_pe else 118) * min(1.15, fonte["escala_legenda"]))  # cada fonte no tamanho em que a linha cabe
     pos = f"\\an5\\pos({w // 2},{round(h * .78)})" if em_pe else f"\\an2\\pos({w // 2},{h - 34})"
     out = ["[Script Info]", "ScriptType: v4.00+", f"PlayResX: {w}", f"PlayResY: {h}", "WrapStyle: 2", "ScaledBorderAndShadow: yes", "",
            "[V4+ Styles]", "Format: Name, Fontname, Fontsize, PrimaryColour, OutlineColour, BackColour, Bold, BorderStyle, Outline, Shadow, Alignment, Encoding",
-           f"Style: Fala,{fonte['nome_interno']},{tam},&H00FFFFFF,&H00080808,&H80000000,{-1 if fonte['negrito'] else 0},1,6,0,2,1",
+           f"Style: Fala,{fonte['nome_interno']},{tam},&H00FFFFFF,&H00080808,&H60000000,{-1 if fonte['negrito'] else 0},1,9,5,2,1",
            "", "[Events]", "Format: Layer, Start, End, Style, Text"]
     for l, (a, b) in zip(linhas, ts):
         partes = _limpar(l.replace("\\*", ASTERISCO), False)
@@ -125,6 +129,6 @@ def ass(linhas: list[str], ts: list[tuple[float, float]], w: int, h: int, cor: s
         def troca(_: re.Match) -> str:
             pinta[0] ^= 1
             return f"{{\\c{cor}&}}" if pinta[0] else "{\\c&H00FFFFFF&}"
-        out.append(f"Dialogue: 1,{_tempo(a)},{_tempo(b)},Fala,{{{pos}}}{re.sub(r'[*]', troca, partes).replace(ASTERISCO, '*')}")
+        out.append(f"Dialogue: 1,{_tempo(a)},{_tempo(b)},Fala,{{{pos}{PULINHO}}}{re.sub(r'[*]', troca, partes).replace(ASTERISCO, '*')}")
     escrever_texto(saida, "\n".join(out) + "\n")
     return saida
