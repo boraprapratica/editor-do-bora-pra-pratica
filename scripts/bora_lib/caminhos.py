@@ -27,7 +27,7 @@ def arquivo_da_casa() -> Path:
 
 def bora_home() -> Path:
     """A pasta bora: BORA_HOME; senão a pasta aberta no programa, quando a skill foi instalada dentro dela
-    (<pasta>/.agents/skills/bora, no Codex e no Antigravity); senão a escolhida com o comando casa; senão C:\\bora."""
+    (<pasta>/.agents/skills/bora no Codex e no Antigravity, <pasta>/.claude/skills/bora no Claude Code); senão a escolhida com o comando casa; senão C:\\bora."""
     env = os.environ.get("BORA_HOME")
     if env:
         return Path(env)
@@ -42,8 +42,14 @@ def bora_home() -> Path:
 
 
 def dentro_de_projeto() -> bool:
-    """A skill foi instalada dentro da pasta aberta no programa (<pasta>/.agents/skills/bora)."""
-    return SKILL.parent.name.lower() == "skills" and SKILL.parent.parent.name.lower() in (".agents", ".agent")
+    """A skill foi instalada dentro da pasta aberta no programa (<pasta>/.agents/skills/bora no Codex e no Antigravity,
+    <pasta>/.claude/skills/bora no Claude Code). A instalada pra todos os projetos (na pasta do usuário) não conta."""
+    if SKILL.parent.name.lower() != "skills" or SKILL.parent.parent.name.lower() not in (".agents", ".agent", ".claude"):
+        return False
+    try:
+        return SKILL.parent.parent.parent.resolve() != Path.home().resolve()
+    except OSError:
+        return True
 
 
 def escolher_casa(pasta: str) -> Path:

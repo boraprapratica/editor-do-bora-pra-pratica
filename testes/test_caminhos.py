@@ -146,3 +146,13 @@ def test_erro_de_arquivo_vira_mensagem_sem_traceback(monkeypatch, capsys, erro, 
     assert trecho in out.out and "Traceback" not in out.out + out.err
     assert bora.main(["--json", "conferir"]) == 2
     assert trecho in json.loads(capsys.readouterr().out)["erro"]
+
+
+def test_skill_dentro_do_projeto_no_claude_code_e_nao_na_pasta_do_usuario(tmp_path, monkeypatch):
+    from bora_lib import caminhos
+    monkeypatch.delenv("BORA_HOME", raising=False)
+    monkeypatch.setattr(caminhos, "SKILL", tmp_path / "meu-video" / ".claude" / "skills" / "bora")
+    assert caminhos.dentro_de_projeto() and caminhos.bora_home() == tmp_path / "meu-video"
+    monkeypatch.setattr(caminhos.Path, "home", classmethod(lambda cls: tmp_path / "usuario"))
+    monkeypatch.setattr(caminhos, "SKILL", tmp_path / "usuario" / ".claude" / "skills" / "bora")
+    assert not caminhos.dentro_de_projeto()

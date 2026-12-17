@@ -83,6 +83,9 @@ function desenhar(B, W, H) {
   ela explica. Dentro dele as posições vão de 0 a 1000 na largura e de 0 a 960 na altura. Valem todas as peças e movimentos da
   `etapas/05b-cenas.md`. Comece e termine com a pessoa na tela.
 - **`B.impacto`**: no máximo um a cada 8 a 12 segundos.
+- **Som:** pelo menos um efeito a cada 6 segundos (o `short montar` avisa se ficar "quase muda"). O `B.impacto` é só um
+  deles: o resto vem das peças que entram no painel (`B.surge`, `B.bate`, `B.voa` já tocam) ou de um `B.som("pop", t)` onde
+  algo aparece. A passada anti-forçado tira o excesso sozinha.
 - Peça por cima da pessoa: `{ em: B.fixo }`. Use pouco, e nunca no rosto.
 
 Confira com `short olhar --projeto "<nome>" --nome "<short>" --tempos ...` até ficar bom.
@@ -90,7 +93,7 @@ Confira com `short olhar --projeto "<nome>" --nome "<short>" --tempos ...` até 
 ## 4. Legenda, gerar e entregar
 
 1. `short legenda` escreve o rascunho; reescreva frase por frase em `legenda.txt` (as regras estão na etapa 05b: uma linha, frase
-   que faz sentido sozinha, palavra certa, `*destaque*`). Em pé cabem 34 letras.
+   que faz sentido sozinha, palavra certa, `*destaque*`). Em pé cabem 26 letras (deitado, 42). Se o aviso mandar juntar, é porque a linha junta ainda cabe.
 2. `short montar --projeto "<nome>" --nome "<short>" --musica "<arquivo>"` gera o `cena.mp4`. Com `--reusar`, refaz só legenda e som.
 3. Assista à folha de quadros e mande pra ela, com uma sugestão de título do YouTube e descrição. O Short pronto fica em
    `<pasta bora>\projetos\<projeto>\shorts\<nome>\cena.mp4`.

@@ -72,3 +72,13 @@ def test_legenda_comprida_diminui_pra_caber_nas_margens(tmp_path):
     falas = [x for x in a.read_text(encoding="utf-8").splitlines() if x.startswith("Dialogue")]
     import re
     assert re.search(r"\\fs\d", falas[0]) and not re.search(r"\\fs\d", falas[1])
+
+
+def test_aviso_nao_manda_juntar_quando_a_linha_junta_nao_cabe():
+    from bora_lib.frases import avisos
+    linhas = ["UMA FRASE BEM COMPRIDA AQUI", "OUTRA", "TERCEIRA LINHA BEM GRANDE"]
+    ts = [(0.0, 1.5), (1.5, 2.0), (2.0, 3.5)]
+    a = avisos(linhas, ts, [], True)
+    assert not any("linha 2" in x and "Junte" in x for x in a)
+    a = avisos(["OI", "TUDO BEM", "CERTO"], [(0.0, 1.0), (1.0, 1.4), (1.4, 2.4)], [], True)
+    assert any("linha 2" in x and "Junte" in x for x in a)

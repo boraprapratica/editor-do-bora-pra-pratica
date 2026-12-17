@@ -44,18 +44,24 @@ dá sugestões e pede aprovação.
    - rodar de novo quando o comando deu erro e não saiu vídeo;
    - o que não gera vídeo (`olhar`, `cena legenda`).
    Pra versão 1 já sair boa, acerte tudo com o `olhar` antes de gerar.
+10. **"Faz tudo, não me pergunte nada."** Quando a pessoa pede assim, ela já respondeu as perguntas do caminho: escolha você
+    os cortes (aprove os de certeza alta e média), o estilo, a fonte, a música e os textos grandes, e não pare entre as
+    etapas. "Pode instalar o que precisar" vale como o "pode" da regra 3 pra instalar e baixar o que a skill pede (só
+    isso). A regra 9 continua: uma versão de cada vídeo. Por isso confira antes de gerar (o `olhar` e os avisos dos
+    comandos que não geram vídeo) e já desenhe com o som que o guia pede. Se mesmo assim o comando avisar de um problema
+    (cena quase muda, por exemplo), conte na entrega e ofereça refazer.
 
 ## Onde fica cada coisa
 
 - **Pasta da skill:** a pasta deste SKILL.md (o Claude Code mostra como "Base directory for this skill").
-  Normalmente `C:\Users\<nome>\.claude\skills\bora`; no ChatGPT (Codex) e no Antigravity, `<pasta aberta no programa>\.agents\skills\bora`.
+  Normalmente `C:\Users\<nome>\.claude\skills\bora`, ou `<pasta aberta>\.claude\skills\bora` quando instalada só num projeto do Claude Code; no ChatGPT (Codex) e no Antigravity, `<pasta aberta no programa>\.agents\skills\bora`.
 - **Outro programa que não o Claude Code** (Codex, Antigravity): tudo aqui vale igual. Muda só o jeito de chamar: onde diz
   `/bora`, a pessoa pode escrever `$bora` (Codex) ou "use a skill bora"; onde diz `/clear`, é abrir uma conversa nova; onde
   diz "app do Claude", é o programa que ela está usando. Se um comando for barrado pela proteção do programa (baixar,
   abrir o navegador pra gerar a animação), explique o que ele faz e peça a permissão dela. Nunca desligue a proteção.
 - **Pasta bora:** rode `casa` (com o Python do sistema, antes do venv existir) pra saber qual é e onde está o Python do venv.
-  A regra: a do `BORA_HOME`, se existir; senão a pasta aberta no programa, quando a skill foi instalada dentro dela (Codex e
-  Antigravity); senão a escolhida com `casa --pasta`; senão `C:\bora`. Nunca crie nada fora dela. Se o disco dela tiver
+  A regra: a do `BORA_HOME`, se existir; senão a pasta aberta no programa, quando a skill foi instalada dentro dela (Codex,
+  Antigravity, ou `.claude\skills\bora` dentro da pasta no Claude Code); senão a escolhida com `casa --pasta`; senão `C:\bora`. Nunca crie nada fora dela. Se o disco dela tiver
   pouco espaço e a pessoa quiser outro disco, no Claude Code use `casa --pasta "F:\bora"` (com o "pode" dela); no Codex e
   no Antigravity, a pasta bora é a pasta aberta: pra trocar, ela abre outra pasta e instala a skill dentro dela.
   - `venv\` é o ambiente do Python da skill (criado no `preparar-ambiente`);

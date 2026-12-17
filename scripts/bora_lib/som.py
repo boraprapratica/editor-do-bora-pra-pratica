@@ -806,11 +806,24 @@ AVISO_SEM_MUSICA = (
 )
 
 
+def sons_dos_textos(p: Projeto) -> list[dict]:
+    """Cada texto grande (destaque --texto) entra com um pop baixinho, no quadro em que aparece. Se o estilo do canal
+    desligou os sons, nenhum."""
+    try:
+        if not estilo_mod.carregar(p.canal).efeitos.sons:
+            return []
+    except (ErroBora, AttributeError):
+        pass
+    from .destaque import ler
+    return [{"tipo": "pop", "t": round(float(d["de"]), 3), "vol": 0.6, "cena": f"texto-{i}"}
+            for i, d in enumerate(ler(p)) if d.get("texto")]
+
+
 def _por_sons_das_cenas(p: Projeto, voz: Path, misto: Path, n: int) -> str:
     """Soma na mistura os sons das cenas aprovadas, depois da passada anti-forçado, no volume certo perto da voz.
     Sem cena, não mexe em nada. Devolve o resumo da passada (vazio se não mudou nada)."""
     from . import cenas, sons
-    eventos, resumo = sons.afinar(cenas.sons_do_video(p))
+    eventos, resumo = sons.afinar(cenas.sons_do_video(p) + sons_dos_textos(p))
     if not eventos:
         return ""
     lufs_voz, _ = medir_lufs(voz)

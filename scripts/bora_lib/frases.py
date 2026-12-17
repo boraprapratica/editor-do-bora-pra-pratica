@@ -89,10 +89,15 @@ def avisos(linhas: list[str], ts: list[tuple[float, float]], palavras: list[dict
         t = limpa(l)
         if len(t) > maximo:
             out.append(f"linha {n}: comprida demais ({len(t)} letras, cabem {maximo}). Divida em duas legendas.")
+        # só manda juntar quando a linha junta ainda cabe: senão os avisos "junte" e "comprida demais" brigam sem fim
+        vizinhas = [limpa(linhas[k]) for k in (n - 2, n) if 0 <= k < len(linhas)]
+        da_pra_juntar = any(len(t) + 1 + len(v) <= maximo for v in vizinhas)
         if b - a < (.45 if t[-1] in "?!" else MINIMO_S):
-            out.append(f"linha {n}: fica só {b - a:.1f} s na tela. Junte com a vizinha.")
+            if da_pra_juntar:
+                out.append(f"linha {n}: fica só {b - a:.1f} s na tela. Junte com a vizinha.")
         elif len(t) / (b - a) > LEITURA_MAX:
-            out.append(f"linha {n}: rápida demais pra ler ({len(t) / (b - a):.0f} letras por segundo). Encurte ou junte com a vizinha.")
+            out.append(f"linha {n}: rápida demais pra ler ({len(t) / (b - a):.0f} letras por segundo). "
+                       + ("Encurte ou junte com a vizinha." if da_pra_juntar else "Encurte (tire uma palavra que não faz falta)."))
         if _norma(t.split()[-1]) in SOLTAS and t[-1] not in ".?!":
             out.append(f"linha {n}: termina em \"{t.split()[-1]}\". Quebre num lugar em que a frase faça sentido.")
     for w in palavras:

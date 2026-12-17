@@ -473,3 +473,14 @@ def test_musica_que_cresce_no_meio_e_nivelada(tmp_path):
     assert plano["nivelada_db"] >= 6
     seg = [_rms_db(y, k, k + 1) for k in range(1, 27)]
     assert max(seg) - min(seg) < 7  # eram 12 dB de diferença
+
+
+def test_texto_grande_entra_com_um_pop(monkeypatch):
+    from types import SimpleNamespace
+    from bora_lib import som, destaque
+    p = SimpleNamespace(canal="x")
+    monkeypatch.setattr(destaque, "ler", lambda p: [{"de": 32.737, "ate": 35.2, "texto": "DIA *10*"}, {"de": 50, "ate": 52, "area": [0, 0, 1, 1]}])
+    monkeypatch.setattr(som.estilo_mod, "carregar", lambda c: SimpleNamespace(efeitos=SimpleNamespace(sons=True)))
+    assert som.sons_dos_textos(p) == [{"tipo": "pop", "t": 32.737, "vol": 0.6, "cena": "texto-0"}]
+    monkeypatch.setattr(som.estilo_mod, "carregar", lambda c: SimpleNamespace(efeitos=SimpleNamespace(sons=False)))
+    assert som.sons_dos_textos(p) == []

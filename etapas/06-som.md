@@ -15,19 +15,12 @@ descrição) e 65 que não pedem nada. Os arquivos não vêm junto: a pessoa ouv
 3. O crédito fica em `musica/creditos.txt` e aparece no fim. **Lembre ela de colar na descrição**: sem isso, o YouTube
    pode reivindicar o vídeo. Ela também pode usar uma música dela, posta na pasta `musica`.
 
-## 1. A música (se o estilo tem música)
+## 1. Música própria (opcional)
 
-A skill não baixa música. A pessoa escolhe e coloca **um arquivo** (mp3, wav, m4a, ogg ou flac) na pasta
-`musica\` do projeto. Se tiver mais de um, vale o primeiro em ordem alfabética.
-
-Como pegar música grátis, sem problema de direitos no YouTube:
-
-1. Entrar no YouTube Studio e abrir "Biblioteca de áudio" (no menu da esquerda).
-2. Filtrar por "Atribuição não necessária" e ouvir algumas.
-3. Baixar uma e colocar o arquivo em `<pasta bora>\projetos\<nome>\musica\`.
-
-Se a música pedir crédito (licença com atribuição, como as de Kevin MacLeod no incompetech.com), escreva o texto
-do crédito num arquivo `creditos.txt` dentro da mesma pasta `musica\`. Ele vai pro texto da descrição no fim.
+Se ela preferir uma música dela em vez da biblioteca, ela coloca **um arquivo** (mp3, wav, m4a, ogg ou flac) na pasta
+`musica\` do projeto (se tiver mais de um, vale o primeiro em ordem alfabética). Um lugar seguro pra achar: YouTube Studio >
+"Biblioteca de áudio", filtro "Atribuição não necessária". Se a música pedir crédito, escreva o texto num `creditos.txt`
+na mesma pasta `musica\`: ele vai pro texto da descrição no fim.
 
 Sugira uma música calma e sem voz pra conversa e tutorial. A música não pode brigar com a fala.
 

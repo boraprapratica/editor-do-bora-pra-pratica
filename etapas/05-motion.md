@@ -37,6 +37,8 @@ vídeo (um a cada 20 a 40 segundos), de 1 a 4 palavras, as que ela disse, e most
    sai na cor do canal (`"*3* VEZES"`).
 3. Lista, tira e limpa como os outros destaques (`destaque --projeto "<nome>"`, `--tirar`, `--limpar`). Entra na
    `previa` e no `finalizar`.
+4. Cada texto grande entra com um pop baixinho (no `som`, junto com os sons das cenas), e a legenda some enquanto ele
+   está na tela. No vídeo gravado, os outros efeitos sonoros vêm das cenas animadas (05b): sem cena, o som é só esse pop.
 
 ### Destaques (gravação de tela e print)
 
