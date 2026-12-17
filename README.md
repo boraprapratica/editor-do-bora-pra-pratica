@@ -26,8 +26,9 @@ Em todos, você aprova cada passo. Os cortes, por exemplo, você ouve um por um 
 
 ## O que vem junto
 
-- **12 estilos** pro visual do vídeo (jornal, quadro-negro, caderno, quadrinhos, neon, terror e outros), ou um estilo
-  parecido com um vídeo de que você gosta, a partir de um print.
+- **55 estilos** pro visual do vídeo: 12 de cor (jornal, quadro-negro, caderno, quadrinhos, neon, terror...), 14 jeitos
+  de animar (tipografia, quadro branco, mapa, notícia, viral...) e 29 estilos de filme do Gabriel Sartori (vaporwave,
+  mangá, VHS, Windows 95...). Ou um estilo parecido com um vídeo de que você gosta, a partir de um print.
 - **177 fontes** do Google, todas com os acentos do português.
 - **1.282 músicas e 193 efeitos sonoros** liberados pra vídeo monetizado. Você ouve, escolhe pelo número, e o crédito sai
   escrito.
@@ -53,9 +54,14 @@ e o HyperFrames (cerca de 110 MB).
 
 ## Os estilos
 
-Antes de editar, o Claude mostra esta imagem e você responde só o número. A cor e a fonte dá pra trocar depois.
+Antes de editar, o Claude pergunta o que você tem (vídeo falando, gravação de tela ou só o áudio), mostra só os estilos
+que servem pra isso e você responde só o número. A cor e a fonte dá pra trocar depois.
 
-![Os 12 estilos](cenas/visuais/mostruario.jpg)
+![Estilos 1 a 12: as cores](cenas/visuais/mostruario.jpg)
+
+![Estilos 13 a 26: jeitos de animar](cenas/visuais/mostruario-animacao.jpg)
+
+![Estilos 27 a 55: filmes do Gabriel Sartori](cenas/visuais/mostruario-filmes.jpg)
 
 ## As fontes
 

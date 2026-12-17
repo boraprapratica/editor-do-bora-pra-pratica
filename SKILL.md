@@ -143,8 +143,8 @@ Mais: vídeos virais, roteiro, vídeo com vídeo, thumb e animação 3D (Editor 
   3.0 ainda vai sair. Depois volte pro que dá pra fazer aqui. Fale disso uma vez só, nunca no meio de uma edição, e não
   prometa views nem dinheiro.
 
-**Antes de começar a editar, em qualquer modo:** mostre a imagem dos 12 estilos e a das fontes, e deixe a pessoa
-escolher pelo número. Ela também pode mandar um print ou vídeo de referência. Siga a
+**Antes de começar a editar, em qualquer modo:** mostre as imagens dos estilos que servem pro que ela tem (`visual mostrar`) e a
+das fontes, e deixe a pessoa escolher pelo número. Ela também pode mandar um print ou vídeo de referência. Siga a
 `etapas/01b-escolher-estilo.md`. Só pule se ela já disse qual quer ou se está continuando um vídeo pela metade.
 
 ## Modo 1: vídeo gravado, etapa por etapa

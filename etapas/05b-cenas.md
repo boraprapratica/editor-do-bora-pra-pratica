@@ -47,7 +47,7 @@ Só com a voz:
 ```
 
 - `--canal "<canal>"` usa as cores e a fonte do canal no lugar das três cores.
-- `--visual 8` usa um dos 12 estilos prontos (papel, giz, neon, quadrinhos...), com cor, fundo, bordas e fonte de uma vez.
+- `--visual 8` usa um dos estilos prontos de 1 a 26 (papel, giz, neon, quadrinhos, tipografia, mapa...), com cor, fundo, bordas e fonte de uma vez.
   O desenho é o mesmo em todos: não escreva `#fff` nem cor fixa no `cena.js`, senão a peça some num fundo claro.
 - `--fonte "Bangers"` troca a fonte dos títulos e da legenda (sem ela, a do canal ou a Poppins). São 177 que já vêm com a
   skill: `fontes listar`. Escolha pelo assunto: terror, jogo, documentário, humor. Uma fonte só por vídeo.
