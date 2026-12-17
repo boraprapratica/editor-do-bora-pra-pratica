@@ -45,6 +45,8 @@ SR_ESPERADO = 16000
 
 PISO_REFERENCIA_DB = -57.0
 PISO_ZONA_MORTA_DB = 3.0
+FALA_REFERENCIA_DB = -16.0  # o p95 do volume de uma voz no volume normal (medido em -18 LUFS)
+FALA_ACIMA_DO_PISO_DB = 15.0  # o limiar da voz nunca desce a menos disso acima do fundo
 VOZ_DB = -47.0  # quadro vozeado acima disso é fala
 FORTE_DB = -36.0  # qualquer som acima disso é fala
 CHIADO_DB = -50.0  # chiado (s, x, f) a partir daqui
@@ -93,6 +95,7 @@ class Perfil:
     agudo: np.ndarray
     piso: float = 0.0
     desloc: float = 0.0
+    baixa: float = 0.0  # gravação baixa: quanto os limiares da fala descem (negativo)
     limiar: float = 0.0  # silêncio "largo" da energia antiga (pros cortes de Short)
     fala: np.ndarray = field(default=None, repr=False)  # type: ignore[assignment]
     chiado: np.ndarray = field(default=None, repr=False)  # type: ignore[assignment]
@@ -105,9 +108,17 @@ class Perfil:
             excesso = self.piso - PISO_REFERENCIA_DB
             self.desloc = excesso if excesso >= PISO_ZONA_MORTA_DB else 0.0
             p5, p95 = np.percentile(self.db, [5, 95])
+            # Gravação baixa (microfone longe ou ganho baixo): a fala inteira fica uns dB abaixo do normal e a vogal fraca
+            # do começo de uma palavra ("e", "E também") não passa do limiar da voz: o corte comia a palavra (17/12).
+            # Os limiares descem junto com o volume da fala, sem chegar perto do fundo.
+            falta = float(p95) - FALA_REFERENCIA_DB
+            if self.desloc == 0.0 and falta <= -PISO_ZONA_MORTA_DB:
+                self.baixa = min(0.0, max(falta, self.piso + FALA_ACIMA_DO_PISO_DB - VOZ_DB))
             self.limiar = float(max(p95 - 30.0, p5 + 6.0))
         d = self.desloc
-        self.fala = (self.voz & (self.db >= VOZ_DB + d)) | (self.db >= FORTE_DB + d)
+        # com a gravação baixa, só o limiar da voz (som vozeado) desce; o "qualquer som forte" e o chiado (s, x, f)
+        # continuam onde estavam, senão respiração e chiado de fundo virariam fala
+        self.fala = (self.voz & (self.db >= VOZ_DB + d + self.baixa)) | (self.db >= FORTE_DB + d)
         self.chiado = ~self.voz & (self.agudo >= AGUDO_MIN) & (self.db >= CHIADO_DB + d)
 
     def __len__(self) -> int:

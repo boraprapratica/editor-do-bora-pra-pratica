@@ -244,6 +244,7 @@ Peça dentro de peça: `{ em: cartao }` usa posições contadas do canto de cima
 | Virar uma coisa em outra | `B.vira(velha, nova, t)` |
 | Faíscas | `B.faisca(x, y, t)` |
 | Trocar de cenário | `B.troca(grupoA, grupoB, t)` |
+| A pessoa sai de cena e volta | `B.sumir(t, "direita")` e `B.voltar(t2, "direita")`, depois do `B.encolhe`. Enquanto ela está fora, a animação usa a tela toda (x de 100 a 1820) |
 | Headline fixa no alto do Short | `B.titulo("ESSE VÍDEO", "EU NÃO EDITEI")` (a de cima na cor do canal) |
 | Palavra de ênfase, com impacto | `B.enfase("COMIGO", t, ate)` |
 | Palavra gigante que escurece o resto por 1 segundo | `B.impacto("RETENÇÃO", t, { cor: "destaque", dur: 1 })` |

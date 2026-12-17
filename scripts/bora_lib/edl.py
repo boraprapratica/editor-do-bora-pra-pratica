@@ -480,6 +480,99 @@ def _tempo_fino(s: float) -> str:
     return f"{int(s // 60)}:{s % 60:04.1f}"
 
 
+VALE_VOZ_DB = 25.0  # no ponto do corte, mais que isso acima do fundo é voz: a emenda morde
+VALE_BOM_DB = 20.0  # o vale pra onde a emenda vai tem que ser quase silêncio
+VALE_BUSCA_S = 0.25  # até onde procura o vale, pro lado que não entra na palavra que fica
+
+
+def emendas_no_vale(segs: list[Segmento], fontes: dict[str, Info], perfis: dict) -> list[Segmento]:
+    """Última passada, só pelo som: a ponta de um trecho que caiu em cima da voz (a transcrição errou o lugar da
+    palavra) vai pro vale de silêncio mais perto, no máximo 0,25 s, sem encostar no trecho vizinho. O começo só recua e
+    o fim só avança: a palavra que fica sai inteira (17/12: palavra comida em gravação com o Whisper fora do lugar)."""
+    import numpy as np
+
+    novos = [dataclasses.replace(s) for s in segs]
+    for i, s in enumerate(novos):
+        pf = perfis.get(s.fonte)
+        if not isinstance(pf, escuta.Perfil) or not len(pf.db):
+            continue
+        fi = fontes[s.fonte]
+        fps = fi.fps_num / fi.fps_den
+        db = pf.db
+
+        def k(t: float) -> int:
+            return min(len(db) - 1, max(0, int(round(t / escuta.PASSO_S))))
+
+        def voz_em(t: float) -> bool:
+            return float(db[max(0, k(t) - 1):k(t) + 2].max()) > pf.piso + VALE_VOZ_DB
+
+        ant = novos[i - 1] if i and novos[i - 1].fonte == s.fonte else None
+        prox = novos[i + 1] if i + 1 < len(novos) and novos[i + 1].fonte == s.fonte else None
+        a, b = s.q_ini / fps, s.q_fim / fps
+        if voz_em(a):
+            lo = max(a - VALE_BUSCA_S, ant.q_fim / fps if ant else 0.0)
+            j0, j1 = k(lo), k(a)
+            if j1 > j0:
+                j = j0 + int(np.argmin(db[j0:j1]))
+                if db[j] <= pf.piso + VALE_BOM_DB:
+                    s.q_ini = max(ant.q_fim if ant else 0, int(math.floor(j * escuta.PASSO_S * fps)))
+        if voz_em(b):
+            hi = min(b + VALE_BUSCA_S, prox.q_ini / fps if prox else fi.dur)
+            j0, j1 = k(b), k(hi)
+            if j1 > j0:
+                j = j0 + int(np.argmin(db[j0:j1]))
+                if db[j] <= pf.piso + VALE_BOM_DB:
+                    s.q_fim = min(prox.q_ini if prox else s.q_fim + 10 ** 9, int(math.ceil(j * escuta.PASSO_S * fps)))
+    return [s for s in novos if s.q_fim > s.q_ini]
+
+
+def sem_respiro_longo(segs: list[Segmento], fontes: dict[str, Info], perfis: dict, ritmo: str) -> list[Segmento]:
+    """Pausa com respiração (ou barulho baixo) que ficou dentro de um trecho: a respiração não é silêncio, então o corte
+    de pausa não pegava, e sobrava 1 s ou mais de puxar o ar (17/12). Pelo som: todo buraco sem fala (nem chiado de
+    consoante) mais longo que o limite do ritmo + 0,1 s vira o limite do ritmo, e a ponta do trecho fica com no máximo
+    0,15 s antes da primeira fala e 0,22 s depois da última."""
+    from .estilo import RITMOS
+
+    fica = RITMOS.get(ritmo, RITMOS["medio"])[1]
+    buraco, antes, depois, q = fica + 0.10, 0.15, 0.22, escuta.PASSO_S
+    saida: list[Segmento] = []
+    for n_s, s in enumerate(segs):
+        pf = perfis.get(s.fonte)
+        if not isinstance(pf, escuta.Perfil) or not len(pf.db):
+            saida.append(s)
+            continue
+        fi = fontes[s.fonte]
+        fps = fi.fps_num / fi.fps_den
+        som = pf.fala | pf.chiado
+        a, b = s.q_ini / fps, s.q_fim / fps
+        ka, kb = max(0, int(a / q)), min(len(som), int(b / q))
+        idx = [i for i in range(ka, kb) if som[i]]
+        if not idx:
+            saida.append(s)
+            continue
+        a2, b2 = max(a, idx[0] * q - antes), min(b, (idx[-1] + 1) * q + depois)
+        a2 = a if a2 - a < 0.15 or n_s == 0 else a2  # o começo e o fim do vídeo ficam como o corte decidiu
+        b2 = b if b - b2 < 0.15 or n_s == len(segs) - 1 else b2
+        pedacos, ini, i = [], a2, int(a2 / q)
+        while i < int(b2 / q):
+            if som[i]:
+                i += 1
+                continue
+            j = i
+            while j < int(b2 / q) and not som[j]:
+                j += 1
+            if (j - i) * q > buraco and i * q > a2 + 0.05 and j * q < b2 - 0.05:
+                pedacos.append((ini, i * q + fica / 2))
+                ini = j * q - fica / 2
+            i = j
+        pedacos.append((ini, b2))
+        for x, y in pedacos:
+            qa, qb = int(round(x * fps)), int(round(y * fps))
+            if qb - qa >= 3:
+                saida.append(Segmento(s.fonte, qa, qb))
+    return saida or segs
+
+
 def cortar(p: Projeto) -> dict:
     arq_pal = p.caminho("trabalho/palavras.json")
     if not arq_pal.exists():
@@ -529,6 +622,8 @@ def cortar(p: Projeto) -> dict:
     if not segs:
         raise ErroBora("Os cortes tiram o vídeo inteiro. Revise os cortes aprovados.")
     segs, conf = _conferir(p, fontes, segs, com_som, energias, aprovados)
+    segs = emendas_no_vale(segs, fontes, energias)
+    segs = sem_respiro_longo(segs, fontes, energias, ritmo)
     mapa = MapaTempo(segs, fontes)
     reduzidos = _reduzidos(ajustados, segs, fontes)
     for x in conf.vazadas:

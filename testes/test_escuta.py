@@ -301,3 +301,17 @@ def test_gaguejo_de_palavra_curta_que_ficou_e_acusado(tmp_path):
     r = escuta.reouvir_emendas([e], trechos, {"f1": wav}, _ModeloFalso("assistir por que que o"))
     assert len(r) == 1 and not r[0]["mordida"] and "que" in r[0]["motivos"][0]
     assert escuta.reouvir_emendas([e], trechos, {"f1": wav}, _ModeloFalso("assistir por que o")) == []
+
+
+def test_gravacao_baixa_desce_os_limiares():
+    # voz 10 dB abaixo do normal (p95 em -26, fundo em -80): a vogal fraca a -50 dB tem que contar como fala
+    db = np.full(6000, -80.0)
+    for k in range(0, 6000, 100):
+        db[k:k + 60] = -26.0
+        db[k + 60:k + 66] = -50.0
+    pf = escuta.Perfil(db=db, voz=np.ones(6000, dtype=bool), agudo=np.zeros(6000))
+    assert pf.baixa == pytest.approx(-10.0, abs=0.6) and pf.desloc == 0.0
+    assert pf.fala[60] and not pf.fala[80]
+    # voz no volume normal não muda nada
+    normal = np.where(db > -60, db + 10, db)
+    assert escuta.Perfil(db=normal, voz=np.ones(6000, dtype=bool), agudo=np.zeros(6000)).baixa == 0.0

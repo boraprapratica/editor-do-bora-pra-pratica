@@ -336,12 +336,22 @@ def test_ia_que_falha_volta_pra_limpeza_comum(tmp_path, monkeypatch, capsys):
     assert "limpeza comum" in err and "tirei o chiado" in err
 
 
-def test_gravacao_limpa_nao_chama_a_ia(tmp_path, monkeypatch):
+def test_gravacao_limpa_tambem_passa_pela_ia(tmp_path, monkeypatch):
+    # 17/12: a voz sem a IA foi reprovada mesmo com o medidor dizendo "limpa": com a IA instalada, ela roda sempre
     entrada = tmp_path / "v.wav"
     _fala_falsa(entrada, .0002)
     monkeypatch.setattr(som, "tem_limpeza_ia", lambda: True)
-    monkeypatch.setattr(som, "separar_voz", lambda e, s: pytest.fail("não devia separar"))
+    chamou = []
+
+    def separar(e, s):
+        chamou.append(e)
+        import shutil
+        shutil.copy(e, s)
+        return s
+
+    monkeypatch.setattr(som, "separar_voz", separar)
     som.limpar_voz(entrada, tmp_path / "limpa.wav")
+    assert chamou
 
 
 def test_sem_ia_sugere_instalar(tmp_path, capsys):

@@ -256,7 +256,9 @@ def limpar_voz(entrada: Path, saida: Path) -> Path:
     saida = Path(saida)
     saida.parent.mkdir(parents=True, exist_ok=True)
     chiado, fez = filtro_de_chiado(entrada)
-    if chiado or "barulho alto" in fez:
+    # Com a IA instalada, a voz passa sempre por ela, até a que parece limpa: o fundo de sala que o medidor não pega
+    # ainda aparece no fone, e a pessoa reprovou a voz sem a IA (17/12).
+    if tem_limpeza_ia() or chiado or "barulho alto" in fez:
         if tem_limpeza_ia():
             n = _amostras(entrada) if Path(entrada).suffix.lower() == ".wav" else None
             so_voz = saida.with_name(saida.stem + "-so-voz.wav")

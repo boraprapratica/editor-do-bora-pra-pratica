@@ -681,9 +681,6 @@ def voz_da_cena(pasta: Path) -> Path:
         return limpa
     if not som.tem_limpeza_ia():
         return voz
-    chiado, fez = som.filtro_de_chiado(voz)
-    if not chiado and "barulho alto" not in fez:
-        return voz
     try:
         print("Voz: limpando o fundo com IA...", file=sys.stderr, flush=True)
         som.separar_voz(voz, limpa)

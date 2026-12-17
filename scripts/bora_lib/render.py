@@ -60,8 +60,11 @@ from .estilo import FONTES_CONHECIDAS, arquivos_da_fonte, pastas_de_fontes  # no
 from .som import ARGS_AAC, creditos_musica, texto_checagem
 from .zoom import filtro_zoompan
 
+# HDR do celular (HLG/PQ) pra SDR. Só o tonemap deixa a pele saturada e amarela (reprovado em 17/12): depois dele,
+# menos 22% de saturação e um puxão leve do vermelho pro azul, a cor que ele aprovou no iPhone.
 CADEIA_HDR = ("zscale=t=linear:npl=100,format=gbrpf32le,zscale=p=bt709,tonemap=tonemap=hable:desat=0,"
-              "zscale=t=bt709:m=bt709:r=tv,format=yuv420p")
+              "zscale=t=bt709:m=bt709:r=tv,format=yuv420p,eq=saturation=0.78,colorbalance=rm=-0.03:bm=0.03,"
+              "format=yuv420p")
 TAG_BT709 = "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709"
 PREVIA_S = 60
 PREVIA_ALTURA = 540

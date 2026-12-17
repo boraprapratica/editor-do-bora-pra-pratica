@@ -725,6 +725,17 @@ function criarBora(C, gsap, tl, doc) {
     tl.to(eu, { boxShadow: "0 40px 90px rgba(0,0,0,.6)", duration: 0.01 }, t + 0.3);
   };
   B.cresce = function (t) { if (!eu) throw new Error("esta cena não tem a pessoa na tela (é só voz)"); tl.to(eu, { x: e0.x, y: e0.y, width: e0.w, height: e0.h, borderRadius: e0.r || 0, borderWidth: e0.b || 0, duration: 0.7, ease: ESTALO }, t); B.voltou = t + 0.7; };
+  // A pessoa sai de cena (a animação fica com a tela toda) e volta depois, no mesmo lugar e tamanho em que estava.
+  // Use depois do B.encolhe: B.sumir(t, "direita") e B.voltar(t2, "direita"). Lado: direita, esquerda, cima ou baixo.
+  var LADO_EU = { direita: [1, 0], esquerda: [-1, 0], cima: [0, -1], baixo: [0, 1] };
+  B.sumir = function (t, lado) {
+    if (!eu) throw new Error("esta cena não tem a pessoa na tela (é só voz)"); var d = LADO_EU[lado || "direita"] || LADO_EU.direita;
+    tl.to(eu, { xPercent: d[0] * 120, yPercent: d[1] * 120, opacity: 0, duration: 0.45, ease: PARTE }, t);
+  };
+  B.voltar = function (t, lado) {
+    if (!eu) throw new Error("esta cena não tem a pessoa na tela (é só voz)"); var d = LADO_EU[lado || "direita"] || LADO_EU.direita;
+    tl.fromTo(eu, { xPercent: d[0] * 120, yPercent: d[1] * 120, opacity: 0 }, { xPercent: 0, yPercent: 0, opacity: 1, duration: 0.5, ease: ESTALO, immediateRender: false }, t);
+  };
 
   // fundo vivo; num vídeo em partes, uma parte vai e a outra volta, pra emenda não pular
   var ida = !(C.parte && C.parte % 2 === 0), P = function (x, y) { return ida ? [{ x: 0, y: 0 }, { x: x, y: y }] : [{ x: x, y: y }, { x: 0, y: 0 }]; }, f = P(-48, -48), f1 = P(180, 140), f2 = P(-220, -150);

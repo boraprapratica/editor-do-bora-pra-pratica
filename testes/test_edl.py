@@ -371,3 +371,29 @@ def test_cortar_confere_o_corte_e_avisa_sem_o_modelo(bora_home_tmp, capsys):
     # o vídeo acaba 1 s depois da última palavra
     segs = edl_json["segmentos"]
     assert segs[-1]["q_fim"] == pytest.approx(11.5 * 60, abs=2)
+
+
+def _perfil(db):
+    from bora_lib import escuta
+    return escuta.Perfil(db=np.array(db, dtype=float), voz=np.ones(len(db), dtype=bool), agudo=np.zeros(len(db)))
+
+
+def test_emenda_em_cima_da_voz_vai_pro_vale():
+    # voz de 0 a 1,0 s, silêncio de 1,0 a 1,2 s, voz de 1,2 a 3 s; o trecho começa em 1,3 s (em cima da voz)
+    db = [-20.0] * 100 + [-80.0] * 20 + [-20.0] * 180
+    segs = [Segmento("f1", 0, 40), Segmento("f1", 78, 180)]
+    novos = edl.emendas_no_vale(segs, {"f1": info(dur=3.0)}, {"f1": _perfil(db)})
+    assert 60 <= novos[1].q_ini <= 72  # recuou pro silêncio entre 1,0 e 1,2 s
+    assert novos[0] == segs[0]
+
+
+def test_respiro_longo_dentro_do_trecho_sai():
+    # fala, 1 s de respiração (sem fala), fala: no ritmo enxuto o buraco vira 0,3 s
+    db = [-20.0] * 100 + [-60.0] * 100 + [-20.0] * 100
+    pf = _perfil(db)
+    pf.fala[100:200] = False
+    pf.chiado[100:200] = False
+    novos = edl.sem_respiro_longo([Segmento("f1", 0, 180)], {"f1": info(dur=3.0)}, {"f1": pf}, "enxuto")
+    assert len(novos) == 2
+    buraco = (novos[1].q_ini - novos[0].q_fim) / 60
+    assert buraco == pytest.approx(0.7, abs=0.05)  # tirou 0,7 s dos 1,0 s

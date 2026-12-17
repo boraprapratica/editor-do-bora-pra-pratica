@@ -36,8 +36,8 @@ vez só, e o som passa a levar mais ou menos o tempo do vídeo pra ficar pronto.
 "<python do venv>" "<pasta da skill>/scripts/bora.py" preparar-ambiente --limpeza-ia
 ```
 
-Depois disso o `som` usa a IA sozinho quando a gravação tem fundo (se já está limpa, não mexe). Se ela não quiser, tudo
-segue com a limpeza comum.
+Depois disso o `som` e as cenas passam a voz sempre pela IA, até a que parece limpa. Se ela não quiser, tudo segue
+com a limpeza comum.
 
 Se ela gravou o áudio à parte (gravador do celular perto da boca), esse áudio é sempre melhor que o da câmera: use ele
 no `novo` (veja a etapa 02).
@@ -50,8 +50,8 @@ no `novo` (veja a etapa 02).
 
 Leva de alguns segundos a poucos minutos. Ele:
 
-- limpa a voz: mede o fundo da gravação e tira só o que precisa (se já está limpa, não mexe; com a limpeza com IA
-  instalada, separa a voz do fundo) e tira o ronco grave;
+- limpa a voz: com a limpeza com IA instalada, separa sempre a voz do fundo; sem ela, mede o fundo e tira só o que
+  precisa (se já está limpa, não mexe). Tira também o ronco grave;
 - deixa a voz mais cheia: compressor leve e limitador (picos perto de -5 dB), com um expansor antes que segura a
   respiração no lugar. A parte fraca da fala chega mais perto da forte, sem subir o respiro;
 - põe a música por baixo, **já forte no primeiro quadro** (nada de fade de entrada) e com o **fim natural dela no fim
