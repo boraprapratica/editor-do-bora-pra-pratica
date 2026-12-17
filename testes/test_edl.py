@@ -388,7 +388,7 @@ def test_emenda_em_cima_da_voz_vai_pro_vale():
 
 
 def test_respiro_longo_dentro_do_trecho_sai():
-    # fala, 1 s de respiração (sem fala), fala: no ritmo enxuto o buraco vira 0,3 s
+    # fala, 1 s de respiração (sem fala), fala: no ritmo enxuto o buraco vira 0,18 s (a régua do som, 17/12)
     db = [-20.0] * 100 + [-60.0] * 100 + [-20.0] * 100
     pf = _perfil(db)
     pf.fala[100:200] = False
@@ -396,4 +396,4 @@ def test_respiro_longo_dentro_do_trecho_sai():
     novos = edl.sem_respiro_longo([Segmento("f1", 0, 180)], {"f1": info(dur=3.0)}, {"f1": pf}, "enxuto")
     assert len(novos) == 2
     buraco = (novos[1].q_ini - novos[0].q_fim) / 60
-    assert buraco == pytest.approx(0.7, abs=0.05)  # tirou 0,7 s dos 1,0 s
+    assert buraco == pytest.approx(0.82, abs=0.05)  # tirou 0,82 s dos 1,0 s

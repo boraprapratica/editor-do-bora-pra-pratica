@@ -14,10 +14,8 @@ frase. Na dúvida, o trecho fica e é só marcado.
 - **repetição e começo falso:** quando ela fala a mesma coisa de novo, fica a última tentativa completa;
 - **gaguejo:** palavra repetida colada ("eu eu");
 - **muletas** ("éé", "hã", "hum"), só quando têm silêncio dos dois lados;
-- **pausas longas:** encurta sozinho, no ritmo do estilo. Essas não precisam de aprovação. Ele mede o
-  silêncio de verdade no áudio: onde a fala ainda soa, mesmo baixinho, não corta. Pausa no meio da frase só sai
-  com 0,40 s ou mais (é ritmo de quem fala), pausa de até 0,8 s antes de um número fica (é suspense) e pausa que
-  deixaria um pedacinho de fala solto entre duas emendas também fica.
+- **pausas:** encurta sozinho, sem pedir aprovação, pela **régua do som** (abaixo). Pausa de suspense antes de um
+  número fica, e pausa que deixaria um pedacinho de fala solto entre duas emendas também fica.
 
 Cada corte vem com uma **certeza**, e é ela que decide: **alta** corta; **média** corta, mas avisa pra ela
 conferir a emenda; **baixa** não corta, só marca. Gaguejo grudado nas palavras dos dois lados (sem pausa
@@ -141,11 +139,22 @@ e pergunte de novo.
 Leva poucos segundos ou alguns minutos, conforme o tamanho. Conte o resultado: de quanto pra quanto o vídeo foi
 (`de_s` e `para_s`) e quantas emendas ficaram.
 
-Como ele corta: a borda de cada corte sai do **som**, não do tempo da transcrição (que erra até 0,3 s). A fala só
-acaba quando o volume cai perto do silêncio da sala e fica lá; a última sílaba dita baixinho, o "s" do plural e a
-soltura do "d" de "Claude" ficam; a respiração antes da fala sai. Em cada emenda fica o respiro do ritmo (no
-enxuto, 0,20 s: uns 5 quadros de um vídeo a 24 fps, a medida de quem edita vídeo com legenda na tela; nunca mais de
-8 quadros), e o fim do vídeo segura 1 s depois da última palavra.
+### A régua do som (a decupagem aprovada em 17/12, "agora sim, ficou perfeita")
+
+O corte é decidido só pelo **áudio da voz**, nunca pelo tempo da transcrição (que erra até 0,5 s):
+
+1. **A voz entra limpa e no volume certo:** limpa pela IA e medida em relação ao volume dela (o p95 da fala), não
+   ao silêncio. A voz limpa pela IA tem silêncio digital, e medir por ele deixava pausa de 0,5 s soando como buraco.
+2. **O que conta como som é o que se ouve:** até 30 dB abaixo do volume da fala. A borda de cada trecho acompanha o
+   som da palavra até ele cair abaixo disso (a última sílaba baixinha, o "s", a soltura do "d" ficam) e só então
+   entra a folga.
+3. **Pausa entre frases, no ritmo enxuto: 0,15 a 0,23 s** (a pausa mais 0,08 s antes e 0,10 s depois). Respiração
+   e silêncio além disso saem. No médio e no respirado a pausa cresce junto.
+4. **Emenda sempre num vale de silêncio:** se o corte cair em cima da voz, ele procura o silêncio até 0,45 s pro
+   lado que não entra na palavra que fica. Se não tiver, avisa ("Emenda … no meio da fala"): mude o corte.
+5. **O vídeo acaba 0,5 s depois da última palavra.**
+6. **Confira ouvindo só a voz** antes de montar imagem: mande o áudio cortado pra pessoa (`trabalho\voz.wav`, ou
+   um mp3 dele). Transcreva esse áudio de novo e compare com a fala inteira: nenhuma palavra pode faltar.
 
 **Conferência (roda sozinha, sem gastar nada):** depois de cortar ele confere só o áudio. Palavra que devia ficar
 e foi mordida na ponta de um trecho: ele estica a ponta. Trecho que começa com respiração antes da voz: ele puxa o

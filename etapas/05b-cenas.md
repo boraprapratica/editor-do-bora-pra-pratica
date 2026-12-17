@@ -32,6 +32,10 @@ Num vídeo de 10 minutos, de 4 a 8 cenas já mudam tudo. Deixe ela em tela cheia
   animação fica com a tela toda (`B.sumir`); ela volta em tela cheia e fala mais um pouco; animação de novo; ela
   aparece junto com a animação (`B.encolhe`); só animação; e ela fecha o vídeo em tela cheia. Quando ela fala olhando
   pro computador ou lendo, ela não aparece: a tela é da animação.
+- **Emenda não aparece com ela na tela.** Com ela em tela cheia, cada emenda da decupagem vira um pulo na imagem.
+  `cena listar --projeto "<nome>"` mostra as emendas que estão com ela na tela: planeje as cenas pra cobrir essas
+  emendas e ponha as voltas dela (`B.voltar`, `B.cresce`) em trechos sem emenda. Dentro de uma cena, o tempo da
+  emenda é o tempo no vídeo menos o começo da cena. Decupagem e cena se planejam juntas.
 - **Nada de ela voltar por 1 s entre duas cenas.** Entre uma cena e outra, ela fica pelo menos 3 s em tela cheia; se
   o vão é menor, junte as duas numa cena só. Cada cena tem pelo menos 4 s.
 - **A música vem antes da primeira cena.** Escolha a trilha com ela (`musica ouvir`) antes de desenhar e mostre a

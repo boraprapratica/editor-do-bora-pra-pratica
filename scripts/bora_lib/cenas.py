@@ -151,6 +151,35 @@ def aprovadas(p: Projeto) -> list[dict]:
     return lista
 
 
+def emendas_a_mostra(p: Projeto) -> list[float]:
+    """Onde o vídeo cortado tem uma emenda (o pulo de um trecho pro outro) fora das cenas aprovadas: com a pessoa na
+    tela, o corte aparece (17/12: "quando aparece eu aparecendo, aparecem os cortes"). Tempos no vídeo cortado (s)."""
+    if not p.caminho("trabalho/edl.json").exists():
+        return []
+    from .edl import carregar_segmentos
+    segs = carregar_segmentos(p)
+    fontes = {f.id: f.info for f in p.fontes}
+    cobre = janelas(p)
+    t, saida = 0.0, []
+    for a, b in zip(segs, segs[1:]):
+        i = fontes[a.fonte]
+        fps = i["fps_num"] / i["fps_den"]
+        t += (a.q_fim - a.q_ini) / fps
+        pulo = a.fonte != b.fonte or b.q_ini != a.q_fim
+        if pulo and not any(x - 0.05 <= t <= y + 0.05 for x, y in cobre):
+            saida.append(round(t, 2))
+    return saida
+
+
+def texto_emendas(p: Projeto) -> str:
+    e = emendas_a_mostra(p)
+    if not e:
+        return ""
+    ts = ", ".join(f"{int(x // 60)}:{x % 60:04.1f}" for x in e)
+    return (f"\nEmendas com a pessoa na tela ({len(e)}): {ts}. Onde der, ponha essas emendas debaixo de uma cena "
+            "(ou deixe ela fora da tela ali): a decupagem fica melhor quando o corte não aparece.")
+
+
 def janelas(p: Projeto) -> list[tuple[float, float]]:
     """Trechos (s) do vídeo cortado cobertos por cena aprovada."""
     return [(c["de"], c["de"] + c["dur"]) for c in listar(p, so_aprovadas=True)]
@@ -883,8 +912,8 @@ def _cmd_listar(args):
     p = _proj(args)
     if not p:
         raise ErroBora("Diga o projeto: --projeto \"<nome>\".")
-    return "\n".join(f"{c['de']:.1f} s a {c['de'] + c['dur']:.1f} s  {c['nome']}  ({'aprovada' if c.get('aprovada') else 'não aprovada'})"
-                     for c in listar(p)) or "Nenhuma cena ainda."
+    return ("\n".join(f"{c['de']:.1f} s a {c['de'] + c['dur']:.1f} s  {c['nome']}  ({'aprovada' if c.get('aprovada') else 'não aprovada'})"
+                       for c in listar(p)) or "Nenhuma cena ainda.") + texto_emendas(p)
 
 
 def registrar(sub) -> None:

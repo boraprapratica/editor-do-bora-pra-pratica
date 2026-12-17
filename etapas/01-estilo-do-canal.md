@@ -69,8 +69,8 @@ dele. É isso que evita a "cara de Claude": todo canal saindo igual.
 
 ### 4. Ritmo dos cortes
 
-> "Quanto respiro entre as frases? Enxuto (corta quase toda pausa, fica dinâmico), médio, ou respirado (mantém
-> mais pausa, fica calmo)."
+> "Quanto respiro entre as frases? Enxuto (uns 0,2 s entre as frases, fica dinâmico; é o padrão), médio, ou
+> respirado (mantém mais pausa, fica calmo)."
 
 - **Sugestão:** o ritmo medido na pergunta 2. Sem referência, o do estilo pronto (bora e explosivo: enxuto;
   limpo: médio).

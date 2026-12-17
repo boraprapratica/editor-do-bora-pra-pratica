@@ -495,6 +495,16 @@ def _fundo(pf) -> float:
     return pf._fundo
 
 
+def _cola(pf) -> float:
+    """O som que ainda se ouve colado na palavra: acima do fundo e no máximo 30 dB abaixo do volume da fala (p95)."""
+    import numpy as np
+
+    if getattr(pf, "_cola", None) is None:
+        p95 = float(np.percentile(pf.db, 95)) if len(pf.db) else _fundo(pf) + 45.0
+        pf._cola = max(_fundo(pf) + 15.0, p95 - 30.0)
+    return pf._cola
+
+
 def emendas_no_vale(segs: list[Segmento], fontes: dict[str, Info], perfis: dict,
                     sem_vale: list[tuple[str, float]] | None = None) -> list[Segmento]:
     """Última passada, só pelo som: a ponta de um trecho que caiu em cima da voz (a transcrição errou o lugar da
@@ -549,8 +559,11 @@ def sem_respiro_longo(segs: list[Segmento], fontes: dict[str, Info], perfis: dic
     from .estilo import RITMOS
 
     # 17/12: com 0,3 s de pausa e 0,15 + 0,22 nas pontas, a frase seguinte ainda "demorava pra começar"
-    fica = RITMOS.get(ritmo, RITMOS["medio"])[1] - 0.05
-    buraco, antes, depois, q = fica + 0.05, 0.12, 0.18, escuta.PASSO_S
+    # 17/12 (3ª vez): a voz limpa pela IA não tem som de sala, então cada pausa vira um buraco morto ("vários momentos
+    # que não tem som"). A pausa entre frases fica curta (0,18 s no enxuto) e o que conta como som é o que se ouve: até
+    # 30 dB abaixo do volume da fala.
+    fica = RITMOS.get(ritmo, RITMOS["medio"])[1] - 0.12
+    buraco, antes, depois, q = fica + 0.04, 0.08, 0.10, escuta.PASSO_S
     saida: list[Segmento] = []
     for n_s, s in enumerate(segs):
         pf = perfis.get(s.fonte)
@@ -568,7 +581,7 @@ def sem_respiro_longo(segs: list[Segmento], fontes: dict[str, Info], perfis: dic
             continue
         # a palavra começa e acaba mais suave do que a "fala" (vogal fraca, consoante, o som morrendo): a borda acompanha
         # o som colado nela até ele cair perto do fundo, e só então entra a folga. Respiração separada por um vale fica fora.
-        cola = _fundo(pf) + 15.0
+        cola = _cola(pf)
         i0, i1 = idx[0], idx[-1]
         while i0 - 1 >= ka and pf.db[i0 - 1] > cola:
             i0 -= 1
