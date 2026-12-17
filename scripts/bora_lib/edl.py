@@ -482,10 +482,21 @@ def _tempo_fino(s: float) -> str:
 
 VALE_VOZ_DB = 25.0  # no ponto do corte, mais que isso acima do fundo é voz: a emenda morde
 VALE_BOM_DB = 20.0  # o vale pra onde a emenda vai tem que ser quase silêncio
-VALE_BUSCA_S = 0.25  # até onde procura o vale, pro lado que não entra na palavra que fica
+VALE_BUSCA_S = 0.45  # até onde procura o vale, pro lado que não entra na palavra que fica (vogal fraca e o som morrendo passam de 0,25 s)
 
 
-def emendas_no_vale(segs: list[Segmento], fontes: dict[str, Info], perfis: dict) -> list[Segmento]:
+def _fundo(pf) -> float:
+    """O fundo de verdade pra decidir o que é som: a voz limpa pela IA tem silêncio digital (-95 dB) e aí o eco baixinho da
+    sala contava como palavra (17/12: pausas de 0,8 s). Nunca mais que 60 dB abaixo do volume da fala (o p95)."""
+    import numpy as np
+
+    if getattr(pf, "_fundo", None) is None:
+        pf._fundo = max(pf.piso, float(np.percentile(pf.db, 95)) - 60.0) if len(pf.db) else pf.piso
+    return pf._fundo
+
+
+def emendas_no_vale(segs: list[Segmento], fontes: dict[str, Info], perfis: dict,
+                    sem_vale: list[tuple[str, float]] | None = None) -> list[Segmento]:
     """Última passada, só pelo som: a ponta de um trecho que caiu em cima da voz (a transcrição errou o lugar da
     palavra) vai pro vale de silêncio mais perto, no máximo 0,25 s, sem encostar no trecho vizinho. O começo só recua e
     o fim só avança: a palavra que fica sai inteira (17/12: palavra comida em gravação com o Whisper fora do lugar)."""
@@ -504,7 +515,7 @@ def emendas_no_vale(segs: list[Segmento], fontes: dict[str, Info], perfis: dict)
             return min(len(db) - 1, max(0, int(round(t / escuta.PASSO_S))))
 
         def voz_em(t: float) -> bool:
-            return float(db[max(0, k(t) - 1):k(t) + 2].max()) > pf.piso + VALE_VOZ_DB
+            return float(db[max(0, k(t) - 1):k(t) + 2].max()) > _fundo(pf) + VALE_VOZ_DB
 
         ant = novos[i - 1] if i and novos[i - 1].fonte == s.fonte else None
         prox = novos[i + 1] if i + 1 < len(novos) and novos[i + 1].fonte == s.fonte else None
@@ -514,15 +525,19 @@ def emendas_no_vale(segs: list[Segmento], fontes: dict[str, Info], perfis: dict)
             j0, j1 = k(lo), k(a)
             if j1 > j0:
                 j = j0 + int(np.argmin(db[j0:j1]))
-                if db[j] <= pf.piso + VALE_BOM_DB:
+                if db[j] <= _fundo(pf) + VALE_BOM_DB:
                     s.q_ini = max(ant.q_fim if ant else 0, int(math.floor(j * escuta.PASSO_S * fps)))
+                elif sem_vale is not None:
+                    sem_vale.append((s.fonte, a))
         if voz_em(b):
             hi = min(b + VALE_BUSCA_S, prox.q_ini / fps if prox else fi.dur)
             j0, j1 = k(b), k(hi)
             if j1 > j0:
                 j = j0 + int(np.argmin(db[j0:j1]))
-                if db[j] <= pf.piso + VALE_BOM_DB:
+                if db[j] <= _fundo(pf) + VALE_BOM_DB:
                     s.q_fim = min(prox.q_ini if prox else s.q_fim + 10 ** 9, int(math.ceil(j * escuta.PASSO_S * fps)))
+                elif sem_vale is not None:
+                    sem_vale.append((s.fonte, b))
     return [s for s in novos if s.q_fim > s.q_ini]
 
 
@@ -533,8 +548,9 @@ def sem_respiro_longo(segs: list[Segmento], fontes: dict[str, Info], perfis: dic
     0,15 s antes da primeira fala e 0,22 s depois da última."""
     from .estilo import RITMOS
 
-    fica = RITMOS.get(ritmo, RITMOS["medio"])[1]
-    buraco, antes, depois, q = fica + 0.10, 0.15, 0.22, escuta.PASSO_S
+    # 17/12: com 0,3 s de pausa e 0,15 + 0,22 nas pontas, a frase seguinte ainda "demorava pra começar"
+    fica = RITMOS.get(ritmo, RITMOS["medio"])[1] - 0.05
+    buraco, antes, depois, q = fica + 0.05, 0.12, 0.18, escuta.PASSO_S
     saida: list[Segmento] = []
     for n_s, s in enumerate(segs):
         pf = perfis.get(s.fonte)
@@ -550,7 +566,15 @@ def sem_respiro_longo(segs: list[Segmento], fontes: dict[str, Info], perfis: dic
         if not idx:
             saida.append(s)
             continue
-        a2, b2 = max(a, idx[0] * q - antes), min(b, (idx[-1] + 1) * q + depois)
+        # a palavra começa e acaba mais suave do que a "fala" (vogal fraca, consoante, o som morrendo): a borda acompanha
+        # o som colado nela até ele cair perto do fundo, e só então entra a folga. Respiração separada por um vale fica fora.
+        cola = _fundo(pf) + 15.0
+        i0, i1 = idx[0], idx[-1]
+        while i0 - 1 >= ka and pf.db[i0 - 1] > cola:
+            i0 -= 1
+        while i1 + 1 < kb and pf.db[i1 + 1] > cola:
+            i1 += 1
+        a2, b2 = max(a, i0 * q - antes), min(b, (i1 + 1) * q + depois)
         a2 = a if a2 - a < 0.15 or n_s == 0 else a2  # o começo e o fim do vídeo ficam como o corte decidiu
         b2 = b if b - b2 < 0.15 or n_s == len(segs) - 1 else b2
         pedacos, ini, i = [], a2, int(a2 / q)
@@ -561,7 +585,13 @@ def sem_respiro_longo(segs: list[Segmento], fontes: dict[str, Info], perfis: dic
             j = i
             while j < int(b2 / q) and not som[j]:
                 j += 1
-            if (j - i) * q > buraco and i * q > a2 + 0.05 and j * q < b2 - 0.05:
+            i_, j_ = i, j  # o buraco de verdade: sem o fim da palavra de antes e sem o começo da de depois
+            while i_ < j_ and pf.db[i_] > cola:
+                i_ += 1
+            while j_ > i_ and pf.db[j_ - 1] > cola:
+                j_ -= 1
+            if (j_ - i_) * q > buraco and i * q > a2 + 0.05 and j * q < b2 - 0.05:
+                i, j = i_, j_
                 pedacos.append((ini, i * q + fica / 2))
                 ini = j * q - fica / 2
             i = j
@@ -622,7 +652,8 @@ def cortar(p: Projeto) -> dict:
     if not segs:
         raise ErroBora("Os cortes tiram o vídeo inteiro. Revise os cortes aprovados.")
     segs, conf = _conferir(p, fontes, segs, com_som, energias, aprovados)
-    segs = emendas_no_vale(segs, fontes, energias)
+    sem_vale: list[tuple[str, float]] = []
+    segs = emendas_no_vale(segs, fontes, energias, sem_vale)
     segs = sem_respiro_longo(segs, fontes, energias, ritmo)
     mapa = MapaTempo(segs, fontes)
     reduzidos = _reduzidos(ajustados, segs, fontes)
@@ -634,6 +665,11 @@ def cortar(p: Projeto) -> dict:
         print(f"Aviso: o corte {cid} saiu menor do que você aprovou, porque encosta numa palavra que fica. "
               "Ouça esse trecho no vídeo.", file=sys.stderr, flush=True)
     avisos = _avisos_da_conferencia(conf, mapa)
+    for fonte, t in sem_vale:  # emenda no meio da fala corrida: a palavra encostada perde o fim ou o começo
+        s = mapa.para_saida(fonte, t)
+        onde = f"em {_tempo_fino(s)} do vídeo cortado" if s is not None else f"em {_tempo_fino(t)} do arquivo {fonte}"
+        avisos.append(f"Emenda {onde} no meio da fala, sem pausa perto: a palavra encostada pode sair comida. Mude o corte "
+                      "pra uma pausa de verdade (o fim da frase inteira), em vez de tirar um pedaço da frase.")
     for c in aprovados:  # certeza média: cortou, mas a pessoa confere
         if c.get("certeza") == "media":
             t = _emenda_do_corte(segs, fontes, c)

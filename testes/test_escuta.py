@@ -186,9 +186,9 @@ def test_trecho_picotado_nao_vira_sequencia_de_emendas():
                 if r[2] == "pausa"]) == 1
 
 
-def test_fim_do_video_segura_1_s():
+def test_fim_do_video_segura_meio_segundo():
     rem, _ = _plano([(0.5, 2.0, -20)], [palavra(0.5, 2.0, "tchau.")])
-    assert (pytest.approx(3.01, abs=0.011), 6.0, "rabo") in [(a, b, t) for a, b, t in rem]
+    assert (pytest.approx(2.51, abs=0.011), 6.0, "rabo") in [(a, b, t) for a, b, t in rem]
 
 
 def test_emenda_colada_de_um_lado_o_outro_compensa():

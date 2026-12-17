@@ -229,9 +229,9 @@ def test_pausas_comeco_fim_e_limite():
            {"fonte": "f1", "palavra": "tudo", "ini": 1.8, "fim": 2.2, "prob": 0.9},   # vão 0,3 = máximo: fica
            {"fonte": "f2", "palavra": "bem", "ini": 0.1, "fim": 0.6, "prob": 0.9}]
     r = pausas(pal, "enxuto", {"f1": 5.0, "f2": 0.9, "f3": 4.0})
-    assert [(f, round(a, 3), round(b, 3)) for f, a, b in r] == [("f1", 0.0, 0.92), ("f1", 3.2, 5.0)]
+    assert [(f, round(a, 3), round(b, 3)) for f, a, b in r] == [("f1", 0.0, 0.92), ("f1", 2.7, 5.0)]
     r = pausas(pal, "respirado", {"f1": 5.0, "f2": 0.9})
-    assert [(f, round(a, 3), round(b, 3)) for f, a, b in r] == [("f1", 0.0, 0.92), ("f1", 3.2, 5.0)]
+    assert [(f, round(a, 3), round(b, 3)) for f, a, b in r] == [("f1", 0.0, 0.92), ("f1", 2.7, 5.0)]
     # médio: vão de 0,5 s passa do máximo (0,40) e fica com 0,24 s
     pal2 = [{"fonte": "f1", "palavra": "a", "ini": 0.0, "fim": 0.5, "prob": 0.9},
             {"fonte": "f1", "palavra": "b", "ini": 1.0, "fim": 1.5, "prob": 0.9}]

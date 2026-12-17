@@ -10,14 +10,14 @@ def test_preset_bora_valores():
     assert e.legenda.cor_texto == "#FFFFFF" and e.legenda.cor_destaque == "#FFD400"
     assert e.legenda.borda == "contorno" and e.legenda.posicao == "baixo"
     assert e.legenda.palavras_por_vez == 2 and e.legenda.maiusculas is True
-    assert e.zoom == "leve" and e.musica is True and e.musica_db == -14
+    assert e.zoom == "leve" and e.musica is True and e.musica_db == -11
     assert estilo.RITMOS["enxuto"] == (0.20, 0.30)
 
 
 def test_outros_presets():
     assert estilo.carregar_preset("limpo").legenda.fonte == "Segoe UI"
     ex = estilo.carregar_preset("explosivo")
-    assert ex.legenda.fonte == "Impact" and ex.zoom == "dinamico" and ex.musica_db == -12
+    assert ex.legenda.fonte == "Impact" and ex.zoom == "dinamico" and ex.musica_db == -9
 
 
 def test_validar_exige_trocar_fonte_e_cor():

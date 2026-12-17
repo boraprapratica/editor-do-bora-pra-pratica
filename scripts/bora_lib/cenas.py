@@ -783,16 +783,38 @@ def _cmd_nova(args):
     return r if args.json else r["texto"]
 
 
+def previa_com_musica(p: Projeto, pasta: Path, musica: Path) -> Path:
+    """Só pra conferir: a cena com a pessoa e a música do vídeo por baixo, no volume do canal. O vídeo final continua
+    tendo a música posta pelo 'som' (17/12: a primeira cena mostrada sem trilha "não ficou legal")."""
+    if not Path(musica).exists():
+        raise ErroBora(f"Não achei a música {musica}.")
+    voz, mix, saida = pasta / "previa-voz.wav", pasta / "previa-mix.wav", pasta / "cena-com-musica.mp4"
+    rodar(["ffmpeg", "-v", "error", "-y", "-i", pasta / "cena.mp4", "-vn", "-ac", "2", "-ar", str(som.SR), "-c:a", "pcm_s16le", voz])
+    try:
+        musica_db = estilo_mod.carregar(p.canal).musica_db
+    except ErroBora:
+        musica_db = -11.0
+    som.mixar(voz, Path(musica), mix, musica_db=musica_db)
+    rodar(["ffmpeg", "-v", "error", "-y", "-i", pasta / "cena.mp4", "-i", mix, "-map", "0:v", "-map", "1:a", "-c:v", "copy",
+           "-c:a", "aac", "-b:a", "192k", "-shortest", "-movflags", "+faststart", saida])
+    for f in (voz, mix):
+        f.unlink(missing_ok=True)
+    return saida
+
+
 def _cmd_montar(args):
     p = _proj(args)
-    if p and args.musica:
-        raise ErroBora("No projeto com a pessoa, a música vem do comando 'som'. O --musica é só pra vídeo de voz.")
     if p and (args.legenda or args.fortes):
         raise ErroBora("Dentro da cena com a pessoa não tem legenda. O --legenda e o --fortes são só pra vídeo de voz.")
-    r = montar(_alvo(p, args), Path(args.musica) if args.musica else None,
+    alvo = _alvo(p, args)
+    r = montar(alvo, Path(args.musica) if args.musica and not p else None,
                legenda=None if args.legenda is None else args.legenda == "sim",
                fortes=args.fortes.split(",") if args.fortes else None, reusar=args.reusar,
                permitir_download=getattr(args, "permitir_download", False))
+    if p and args.musica:  # com a pessoa: a música vai só numa cópia pra conferir; no vídeo quem põe é o 'som'
+        com = previa_com_musica(p, alvo, Path(args.musica))
+        r["com_musica"] = str(com)
+        r["texto"] += f"\nPra conferir com a música por baixo: {com} (no vídeo final a música vem do comando 'som')."
     return r if args.json else r["texto"]
 
 
@@ -896,7 +918,7 @@ def registrar(sub) -> None:
     a.add_argument("--filme", help="estilo de filme da pasta estilos-filme (ex.: vaporwave); a cena vira um filme.html (etapa 05d)")
     a.add_argument("--permitir-download", action="store_true", help="pode baixar o modelo de transcrição")
     a = novo("montar", "confere o desenho, gera a cena e a folha de quadros", _cmd_montar)
-    a.add_argument("--musica", help="música de fundo (só pra vídeo de voz)")
+    a.add_argument("--musica", help="música de fundo (com a pessoa: só numa cópia pra conferir a cena)")
     a.add_argument("--legenda", choices=("sim", "nao"), help="liga ou desliga a legenda (só pra vídeo de voz)")
     a.add_argument("--fortes", help="palavras da legenda que saem na cor do canal, separadas por vírgula")
     a.add_argument("--permitir-download", action="store_true", help="pode baixar o modelo do recorte da pessoa (176 MB, uma vez)")

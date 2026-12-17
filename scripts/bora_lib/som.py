@@ -304,8 +304,8 @@ def inicio_da_musica(musica: Path) -> float:
 
 # ---------------- trilha: o fim da música cai no fim do vídeo ----------------
 
-DISTANCIA_MIN, DISTANCIA_MAX = 12.0, 17.0  # quantos LU a música fica abaixo da voz, antes de abaixar quando ela fala
-DISTANCIA_PADRAO = 14.0
+DISTANCIA_MIN, DISTANCIA_MAX = 9.0, 17.0  # quantos LU a música fica abaixo da voz, antes de abaixar quando ela fala
+DISTANCIA_PADRAO = 11.0  # 17/12: a 14 LU a trilha ficou baixa demais ("aumenta um pouco a trilha")
 FADE_FIM = 1.5  # o fade curto no fim do vídeo, por cima da queda natural da música
 SALTO_X = 3.0  # crossfade quando a música curta precisa ser estendida
 FINAL_MIN = 6.0  # o salto nunca é nos últimos 6 s da música: o final dela fica inteiro
@@ -689,7 +689,7 @@ def volume_no_trecho(p: Projeto, de: float | None = None, ate: float | None = No
 
 def mixar(voz: Path, musica: Path | None, saida: Path, *, musica_db: float, fim_ultima_palavra: float | None = None,
           trechos: list[dict] | None = None) -> Path:
-    """Voz + música (se tiver). A música fica 'musica_db' dB abaixo da voz (entre 12 e 17), abaixa mais ainda quando a
+    """Voz + música (se tiver). A música fica 'musica_db' dB abaixo da voz (entre 9 e 17), abaixa mais ainda quando a
     voz fala e termina junto com o vídeo. 'trechos' muda o volume da música só em partes do vídeo, com volta suave.
     'fim_ultima_palavra' ficou só por compatibilidade: a música vai até o fim do vídeo."""
     voz, saida = Path(voz), Path(saida)

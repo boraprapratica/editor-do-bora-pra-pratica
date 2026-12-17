@@ -48,6 +48,11 @@ Regras de quem edita fala (valem pra tudo o que você puser na leitura):
   irregular.
 - **Pausa de suspense fica:** antes de um número, de uma revelação ou do fim de uma piada.
 - **Teste da muleta:** tira a palavra e lê a frase. Se continua certa e com o mesmo sentido, é muleta.
+- **Nunca tire um pedaço de frase pra encurtar o vídeo.** Sai erro, repetição, muleta e pausa. Se a pessoa quer o vídeo
+  mais curto, tire frases inteiras, da pausa antes até a pausa depois. Corte no meio da frase come a palavra encostada
+  e muda o sentido ("eu queria [e não era por falta de ideia], era porque" ficou "queria-era porque", reprovado em 17/12).
+- **Emenda sempre numa pausa de verdade.** Se o `cortar` avisar "Emenda … no meio da fala", mude aquele corte pra
+  começar e terminar onde ela parou de falar.
 
 Quando você não tem certeza total de um corte da leitura (parece retake, mas pode ser ênfase), escreva `?` no
 lugar do `:` (`41.62 > 59.18 ? parece retake`): ele corta e avisa pra ela conferir aquela emenda. Se a dúvida é

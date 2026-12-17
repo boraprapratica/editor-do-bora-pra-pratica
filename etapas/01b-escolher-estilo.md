@@ -16,6 +16,11 @@ O `visual mostrar` devolve três imagens:
 
 Mande no chat, na mesma mensagem, só as imagens que servem pro caso dela, e junto a `fontes mostrar` (as 177 fontes).
 
+Se ela gravou vídeo (com o rosto) e mesmo assim escolher um estilo de filme (27 a 55), avise **antes** de começar: o
+filme é inteiro desenhado e ela não aparece nele. Ofereça na mesma resposta o que dá: as cores e o clima desse filme
+em volta dela, com as cenas de 1 a 26. Em 17/12 ele escolheu o 53 (Windows 95) com o rosto, e o Claude só avisou
+depois de começar: "eu tenho que aparecer".
+
 Pegue os caminhos e mande as imagens **no chat**, se o seu programa tem uma ferramenta de enviar arquivo. Se não tem, rode
 com `--abrir`, que abre na tela dela. Não basta dizer o caminho: ela precisa ver.
 

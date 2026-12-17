@@ -368,9 +368,9 @@ def test_cortar_confere_o_corte_e_avisa_sem_o_modelo(bora_home_tmp, capsys):
     assert any("Não ouvi de novo" in a for a in r["avisos"])
     edl_json = json.loads((p.pasta / "trabalho" / "edl.json").read_text(encoding="utf-8"))
     assert edl_json["conferencia"] == conf
-    # o vídeo acaba 1 s depois da última palavra
+    # o vídeo acaba meio segundo depois da última palavra
     segs = edl_json["segmentos"]
-    assert segs[-1]["q_fim"] == pytest.approx(11.5 * 60, abs=2)
+    assert segs[-1]["q_fim"] == pytest.approx(11.0 * 60, abs=2)
 
 
 def _perfil(db):
@@ -384,7 +384,7 @@ def test_emenda_em_cima_da_voz_vai_pro_vale():
     segs = [Segmento("f1", 0, 40), Segmento("f1", 78, 180)]
     novos = edl.emendas_no_vale(segs, {"f1": info(dur=3.0)}, {"f1": _perfil(db)})
     assert 60 <= novos[1].q_ini <= 72  # recuou pro silêncio entre 1,0 e 1,2 s
-    assert novos[0] == segs[0]
+    assert novos[0].q_fim == 60  # o trecho de antes acabava em cima da voz: foi até o silêncio, sem passar do vizinho
 
 
 def test_respiro_longo_dentro_do_trecho_sai():

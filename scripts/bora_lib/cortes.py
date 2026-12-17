@@ -76,7 +76,7 @@ MULETA_SILENCIO_S = 0.10
 CORTE_MIN_S = 0.02  # tempos iguais no Whisper geram corte vazio: descarta
 FOLGA_FIM_S = 0.05  # o corte acaba até 50 ms antes da palavra que fica (no silêncio)
 CABECA_S = 0.08  # silêncio mantido antes da primeira palavra: o vídeo não pode abrir mudo (16/12)
-RABO_S = 1.0  # silêncio mantido depois da última palavra: o vídeo não acaba seco (notas da decupagem: ~1 s)
+RABO_S = 0.5  # silêncio mantido depois da última palavra: não acaba seco, mas sem mostrar o gesto depois da fala (17/12: "no final eu coço o nariz")
 
 ENFASE = {"muito", "nao", "sim", "nunca", "bem", "mais", "super", "tao", "ja", "logo", "tchau", "oi", "isso",
           "vai", "bora", "pronto", "calma", "corre"}

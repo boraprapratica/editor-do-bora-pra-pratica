@@ -18,7 +18,8 @@ outra conversa. Abra o arquivo de cada etapa só quando chegar nela.
 | 5 | Propor os cortes | `propor-cortes` | `etapas/03-cortes.md` | |
 | 6 | Aprovar os cortes | `aprovar` | `etapas/03-cortes.md` | a resposta dela: "pode tudo" ou "c03 mantém, c07 corta" |
 | 7 | Cortar | `cortar` | `etapas/03-cortes.md` | |
-| 7b | Cenas animadas (ofereça sempre) | `cena nova`, `cena montar`, `cena aprovar` | `etapas/05b-cenas.md` | a lista de momentos, e depois cada cena |
+| 7a | Escolher a música (antes das cenas) | `musica ouvir`, `musica baixar` | `etapas/06-som.md` | o número da música |
+| 7b | Cenas animadas (ofereça sempre) | `cena nova`, `cena montar --musica`, `cena aprovar` | `etapas/05b-cenas.md` | a lista de momentos, e depois cada cena |
 | 8 | Legenda | `legendar` | `etapas/04-legenda.md` | correção de nomes (opcional) |
 | 9 | Zoom | `zoom` | `etapas/05-motion.md` | ênfases (só zoom dinâmico) |
 | 10 | Prévia do 1º minuto | `previa` | `etapas/05-motion.md` | ela assiste e aprova |

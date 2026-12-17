@@ -57,7 +57,7 @@ Leva de alguns segundos a poucos minutos. Ele:
 - põe a música por baixo, **já forte no primeiro quadro** (nada de fade de entrada) e com o **fim natural dela no fim
   do vídeo**: corta o começo da música num ataque (começo de batida) e termina com a queda dela mais um fade curto de
   1,5 s. Música mais curta que o vídeo é estendida com uma transição de 3 s num ponto em que ela soa igual. Trecho em
-  que a música cresce muito é baixado. A música fica 14 LU abaixo da voz medida (o estilo do canal pode pedir de 12 a
+  que a música cresce muito é baixado. A música fica 11 LU abaixo da voz medida (o estilo do canal pode pedir de 9 a
   17) e abaixa mais quando ela fala;
 - junta os efeitos sonoros das cenas aprovadas depois da passada anti-forçado (veja abaixo);
 - avisa quando tem música ou barulho alto junto da voz. Sem a limpeza com IA ele não tira, porque estragaria a fala:

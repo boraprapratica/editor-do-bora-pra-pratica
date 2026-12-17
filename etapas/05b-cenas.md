@@ -24,6 +24,23 @@ história com personagem. Opinião, conversa e emoção ficam melhores com ela e
 
 Num vídeo de 10 minutos, de 4 a 8 cenas já mudam tudo. Deixe ela em tela cheia entre uma cena e outra.
 
+**Regras do vídeo inteiro** (reprovadas e corrigidas em 17/12):
+
+- **Um estilo só, do começo ao fim:** as mesmas cores, a mesma fonte e o mesmo jeito de peça. Trocar de estilo a cada
+  cena vira um "emaranhado de informação". Só misture se a pessoa pedir.
+- **Ela não fica pequena no canto o vídeo todo.** O roteiro padrão: começa com ela em tela cheia; ela some e a
+  animação fica com a tela toda (`B.sumir`); ela volta em tela cheia e fala mais um pouco; animação de novo; ela
+  aparece junto com a animação (`B.encolhe`); só animação; e ela fecha o vídeo em tela cheia. Quando ela fala olhando
+  pro computador ou lendo, ela não aparece: a tela é da animação.
+- **Nada de ela voltar por 1 s entre duas cenas.** Entre uma cena e outra, ela fica pelo menos 3 s em tela cheia; se
+  o vão é menor, junte as duas numa cena só. Cada cena tem pelo menos 4 s.
+- **A música vem antes da primeira cena.** Escolha a trilha com ela (`musica ouvir`) antes de desenhar e mostre a
+  primeira cena já com a música: `cena montar --projeto "<nome>" --nome "<cena>" --musica "<arquivo>"` gera também
+  `cena-com-musica.mp4`, só pra conferir (no vídeo final a música vem do `som`). Cena mostrada sem trilha parece
+  sem graça e a pessoa reprova por isso.
+- **Peça cheia e letra grande:** no máximo 3 peças na tela, a palavra principal com pelo menos 60 px. Cartão
+  vazio, ou com só um tracinho dentro, não entra.
+
 Mostre a lista antes de desenhar: o tempo, a frase e, numa linha, o que vai aparecer. Comece por **uma** cena, mande
 pra pessoa e só faça as outras depois do ok dela.
 
