@@ -58,12 +58,38 @@ no `novo` (veja a etapa 02).
 Leva de alguns segundos a poucos minutos. Ele:
 
 - limpa a voz: mede o fundo da gravação e tira só o que precisa (se já está limpa, não mexe; com a limpeza com IA
-  instalada, separa a voz do fundo), tira o ronco grave e deixa o volume da fala mais por igual;
-- põe a música abaixo da voz e abaixa mais quando ela fala. Música curta é repetida; a música só termina
-  depois da última palavra;
+  instalada, separa a voz do fundo) e tira o ronco grave;
+- deixa a voz mais cheia: compressor leve e limitador (picos perto de -5 dB), com um expansor antes que segura a
+  respiração no lugar. A parte fraca da fala chega mais perto da forte, sem subir o respiro;
+- põe a música por baixo, **já forte no primeiro quadro** (nada de fade de entrada) e com o **fim natural dela no fim
+  do vídeo**: corta o começo da música num ataque (começo de batida) e termina com a queda dela mais um fade curto de
+  1,5 s. Música mais curta que o vídeo é estendida com uma transição de 3 s num ponto em que ela soa igual. Trecho em
+  que a música cresce muito é baixado. A música fica 14 LU abaixo da voz medida (o estilo do canal pode pedir de 12 a
+  17) e abaixa mais quando ela fala;
+- junta os efeitos sonoros das cenas aprovadas depois da passada anti-forçado (veja abaixo);
 - avisa quando tem música ou barulho alto junto da voz. Sem a limpeza com IA ele não tira, porque estragaria a fala:
   conte pra ela e sugira a limpeza com IA, ou gravar de novo num lugar quieto, com o celular a um palmo da boca;
 - deixa o volume em -14 LUFS, sem passar do pico de -1,5 dB.
+
+As linhas "Música: ..." e "Efeitos sonoros: ..." dizem o que foi feito (de onde a música começa, se o fim cai no
+fim, quantos efeitos saíram). Conte isso pra pessoa em uma frase.
+
+## Efeitos sonoros: golpe no quadro certo e sem exagero
+
+Vale pro `som` e pro `cena montar`, sozinho, sem ninguém ligar nada:
+
+- **Golpe no quadro certo.** O tempo de cada som (no `sons.json` ou no `B.som`) é o momento da pancada. Cada arquivo
+  do banco tem o golpe medido uma vez (fica em `efeitos/ataques.json`), e o som entra adiantado por esse tanto.
+- **Passada anti-forçado**, antes de mixar: lista do mesmo som repetido (menos de 0,7 s entre um e outro) fica só com o
+  primeiro e o último; dois sons da mesma família a menos de 7 quadros, sai o segundo; dois whoosh a menos de 1 s, sai
+  o segundo; nada de whoosh logo depois de um som marcado `"saida": true`; no máximo um brilho (acerto, notificação)
+  por trecho; o pop troca de timbre entre cenas e fica o mesmo dentro de uma; o som que aparece demais no vídeo desce
+  5 dB.
+- **Volume por família**: curto e seco (pop, clique, carimbo) mais alto no pico, longo (whoosh, suspense, risada) mais
+  baixo, todos por baixo da voz.
+
+Se a pessoa disser que um efeito sumiu onde importava, o jeito é mudar o desenho da cena (outro tipo de som, ou mais
+espaço entre eles), não desligar a passada.
 
 Conte o resultado (`lufs`, `pico_dbtp`, se teve música). Se vier algo em `avisos`, explique: normalmente é
 "ouça antes de publicar".

@@ -15,7 +15,13 @@ frase. Na dúvida, o trecho fica e é só marcado.
 - **gaguejo:** palavra repetida colada ("eu eu");
 - **muletas** ("éé", "hã", "hum"), só quando têm silêncio dos dois lados;
 - **pausas longas:** encurta sozinho, no ritmo do estilo. Essas não precisam de aprovação. Ele mede o
-  silêncio de verdade no áudio: onde a fala ainda soa, mesmo baixinho, não corta.
+  silêncio de verdade no áudio: onde a fala ainda soa, mesmo baixinho, não corta. Pausa no meio da frase só sai
+  com 0,40 s ou mais (é ritmo de quem fala), pausa de até 0,8 s antes de um número fica (é suspense) e pausa que
+  deixaria um pedacinho de fala solto entre duas emendas também fica.
+
+Cada corte vem com uma **certeza**, e é ela que decide: **alta** corta; **média** corta, mas avisa pra ela
+conferir a emenda; **baixa** não corta, só marca. Gaguejo grudado nas palavras dos dois lados (sem pausa
+nenhuma no som) só é marcado: cortar deixaria meia palavra ("pra, pra pessoa" vira "pr-pessoa").
 
 ### Depois, leia a fala inteira (sempre)
 
@@ -30,6 +36,23 @@ O comando só acha frase parecida. Quem entende a conversa é você. Rode `texto
 
 Não corte por achar chato, nem opinião, nem piada. Na dúvida, deixe e conte pra ela.
 
+Regras de quem edita fala (valem pra tudo o que você puser na leitura):
+
+- **A última tentativa COMPLETA fica.** Mesmo que ela só tenha refeito o fim da frase, fica a versão inteira que
+  veio por último. Nunca costure meia tentativa com meia outra: a entonação não casa e dá pra ouvir a emenda.
+- **Escolhendo entre tentativas**, nesta ordem: a completa; a mais limpa (sem tropeço); a que encaixa com o que vem
+  depois (se a frase seguinte diz "a primeira das três dicas", fica a tentativa que anunciou três); a última.
+- **Gaguejo com pausa sai, gaguejo grudado fica.** "pra... pra pessoa", com respiro entre os dois, sai o primeiro.
+  "pra-pra pessoa", sem pausa nenhuma, fica: cortar deixa meia palavra.
+- **Repetição de ênfase fica:** "nunca, nunca, nunca" dito no mesmo ritmo é de propósito. Gaguejo é rápido e
+  irregular.
+- **Pausa de suspense fica:** antes de um número, de uma revelação ou do fim de uma piada.
+- **Teste da muleta:** tira a palavra e lê a frase. Se continua certa e com o mesmo sentido, é muleta.
+
+Quando você não tem certeza total de um corte da leitura (parece retake, mas pode ser ênfase), escreva `?` no
+lugar do `:` (`41.62 > 59.18 ? parece retake`): ele corta e avisa pra ela conferir aquela emenda. Se a dúvida é
+grande, não ponha na leitura: conte pra ela e deixe ela decidir.
+
 Pegue o tempo exato com `texto --palavras --de 41 --ate 60` e escreva em `<projeto>/revisao/leitura.txt`, um por linha.
 O primeiro tempo é o da primeira palavra que **sai**, o segundo é o da primeira palavra que **fica** (ou `fim`):
 
@@ -40,7 +63,8 @@ O primeiro tempo é o da primeira palavra que **sai**, o segundo é o da primeir
 
 Rode o `propor-cortes` de novo com `--leitura "<caminho do leitura.txt>"`. Se ele mostrar "ATENÇÃO: recado", ainda tem
 recado que vai sair no vídeo: ponha na leitura e rode outra vez. Antes de mostrar pra ela, leia em sequência só o que
-fica e veja se cada frase liga na seguinte.
+fica e confira cada costura: frase quebrada, palavra dobrada na emenda ("que que"), "e"/"mas" sobrando no começo,
+referência a algo que saiu, e uma sequência de cortes de uma palavra só (picota o vídeo).
 
 Se ela pedir pra tirar também "né", "tipo" e "então", rode de novo com `--muletas-opcionais` (os números dos
 cortes mudam e a aprovação começa do zero).
@@ -111,6 +135,20 @@ e pergunte de novo.
 
 Leva poucos segundos ou alguns minutos, conforme o tamanho. Conte o resultado: de quanto pra quanto o vídeo foi
 (`de_s` e `para_s`) e quantas emendas ficaram.
+
+Como ele corta: a borda de cada corte sai do **som**, não do tempo da transcrição (que erra até 0,3 s). A fala só
+acaba quando o volume cai perto do silêncio da sala e fica lá; a última sílaba dita baixinho, o "s" do plural e a
+soltura do "d" de "Claude" ficam; a respiração antes da fala sai. Em cada emenda fica o respiro do ritmo (no
+enxuto, 0,20 s: uns 5 quadros de um vídeo a 24 fps, a medida de quem edita vídeo com legenda na tela; nunca mais de
+8 quadros), e o fim do vídeo segura 1 s depois da última palavra.
+
+**Conferência (roda sozinha, sem gastar nada):** depois de cortar ele confere só o áudio. Palavra que devia ficar
+e foi mordida na ponta de um trecho: ele estica a ponta. Trecho que começa com respiração antes da voz: ele puxa o
+começo pra voz. Em cada emenda de corte aprovado, ele transcreve de novo uns 3 s em volta pra ver se a palavra da
+ponta continua lá. O resultado vem em `conferencia` (números) e `avisos` (frases prontas, com o tempo no vídeo
+cortado). Conte cada aviso pra ela, com o tempo, e peça pra ouvir aquele ponto na prévia. Se ela confirmar que
+mordeu, a saída é aprovar de novo mantendo aquele corte (`"c03 mantém"`) ou ajustar a leitura, e cortar de novo.
+Não diga que está tudo certo se tiver aviso.
 
 **`cortes_reduzidos`:** se a lista não estiver vazia, avise com os números: "Os cortes c04 e c09 saíram menores
 do que você aprovou, porque encostam numa palavra que fica. Vale ouvir esses trechos na prévia."

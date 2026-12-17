@@ -51,7 +51,7 @@ import sys
 from fractions import Fraction
 from pathlib import Path
 
-from .caminhos import ErroBora, escapar_caminho_filtro, pasta_projeto, slug
+from .caminhos import ErroBora, escapar_caminho_filtro, escrever_texto, pasta_projeto, slug
 from .edl import Segmento, carregar_mapa, carregar_segmentos
 from .midia import TERMOS_POR_NIVEL, args_script_filtro, soma_em_arvore, tamanho_saida  # noqa: F401
 from .projeto import Projeto, carregar
@@ -163,11 +163,14 @@ def _ramo(k: int, info: dict, segs: list[Segmento], alvo: Fraction, saida_wh: tu
 
 def montar_filtro(p: Projeto, segmentos: list[Segmento], *, zoom: str | None, ass: Path | None,
                   saida_wh: tuple[int, int], previa: bool, fontsdir: Path | None = None,
-                  cenas: list[tuple[int, int, int]] | None = None) -> str:
+                  cenas: list[tuple[int, int, int]] | None = None, destaques: list[dict] | None = None,
+                  cor_destaque: str = "white", focos: list[dict] | None = None, primeira_foco: int = 0,
+                  textos: Path | None = None) -> str:
     """O filtro completo (texto do arquivo de script). As entradas de vídeo são os blocos, na ordem de blocos().
 
     cenas: (entrada, quadro inicial, quadro final) de cada cena animada, que cobre o vídeo nesse trecho.
     fontsdir: pasta só com as fontes da legenda (preparar_fontes); None deixa sem fontsdir.
+    textos: ASS dos textos grandes (destaque --texto), por cima da legenda, com a mesma fonte dela.
     """
     if not p.fontes:
         raise ErroBora("Este projeto não tem nenhum vídeo.")
@@ -188,15 +191,31 @@ def montar_filtro(p: Projeto, segmentos: list[Segmento], *, zoom: str | None, as
     if zoom:
         fim.append(zoom)
     atual = "junto"
+    if destaques:  # o recorte sai do vídeo antes do zoom; o fundo desfocado e o quadro vão por cima do vídeo com zoom
+        from .destaque import filtros as filtros_destaque
+        extra, final, precisa = filtros_destaque(destaques, "junto", "zbase", *saida_wh, cor=cor_destaque)
+        linhas.append(f"[junto]split={1 + len(precisa)}[zin]" + "".join(f"[{r}]" for r in precisa))
+        linhas.append(f"[zin]{','.join(fim) or 'null'}[zbase]")
+        linhas += extra
+        fim, atual = [], final
+    if focos:  # a linha que a pessoa está lendo, grande, com o resto desfocado
+        from .focos import filtros as filtros_focos
+        if fim:
+            linhas.append(f"[{atual}]{','.join(fim)}[fbase]")
+            fim, atual = [], "fbase"
+        extra, atual = filtros_focos(focos, primeira_foco, atual, *saida_wh, f"{alvo.numerator}/{alvo.denominator}", cor_destaque)
+        linhas += extra
     if cenas:  # depois do zoom e antes da legenda
-        linhas.append(f"[junto]{','.join(fim) or 'null'}[m0]")
+        linhas.append(f"[{atual}]{','.join(fim) or 'null'}[m0]")
         fim, atual = [], f"m{len(cenas)}"
         for i, (entrada, q_ini, q_fim) in enumerate(cenas):
             t0 = Fraction(q_ini) / alvo
             linhas.append(f"[{entrada}:v:0]format=yuv420p,setpts=PTS-STARTPTS+{t0.numerator}/{t0.denominator}/TB[c{i}]")
             linhas.append(f"[m{i}][c{i}]overlay=eof_action=pass:enable='between(n,{q_ini},{q_fim - 1})'[m{i + 1}]")
-    if ass is not None:
-        leg = f"subtitles={escapar_caminho_filtro(ass)}"
+    for arq_ass in (ass, textos):
+        if arq_ass is None:
+            continue
+        leg = f"subtitles={escapar_caminho_filtro(arq_ass)}"
         if fontsdir is not None:
             leg += f":fontsdir={escapar_caminho_filtro(fontsdir)}"
         fim.append(leg)
@@ -281,11 +300,43 @@ def _executar(cmd: list, *, progresso: Path, log: Path, total_s: float) -> None:
     print("100% feito", file=sys.stderr, flush=True)
 
 
-def _filtro_zoom(p: Projeto, w: int, h: int, info: dict) -> str:
-    """Refaz o zoompan do plano salvo, com o tamanho e o fps DAQUI (não os valores guardados no zoom.json)."""
+def _filtro_zoom(p: Projeto, w: int, h: int, info: dict, textos: list[dict] = (), rosto: dict | None = None) -> str:
+    """Refaz o zoompan do plano salvo, com o tamanho e o fps DAQUI (não os valores guardados no zoom.json).
+    textos: os textos grandes (com o lado), que ganham o zoom sob o texto; rosto: a trilha do rosto (rosto.ler)."""
     arq = p.caminho("trabalho/zoom.json")
-    plano = json.loads(arq.read_text(encoding="utf-8")).get("plano", [])
-    return filtro_zoompan(plano, w, h, info["fps_num"], info["fps_den"])
+    dados = json.loads(arq.read_text(encoding="utf-8"))
+    if dados.get("tela"):
+        from .tela import filtro as filtro_tela
+        return filtro_tela(dados["tela"], w, h, info["fps_num"], info["fps_den"])
+    from .rosto import pontos
+    return filtro_zoompan(dados.get("plano", []), w, h, info["fps_num"], info["fps_den"],
+                          pontos(rosto) if rosto is not None else None, textos)
+
+
+def textos_do_video(p: Projeto, destaques: list[dict], cenas: list[tuple[float, float]], w: int, h: int,
+                    info: dict) -> tuple[list[dict], Path | None, dict | None]:
+    """Os textos grandes que valem (fora das cenas), o ASS deles (trabalho/textos.ass, ou None) e a trilha do rosto."""
+    from . import destaque, rosto
+    try:
+        formato = json.loads(p.caminho("trabalho/zoom.json").read_text(encoding="utf-8")).get("formato", "rosto")
+    except (OSError, ValueError):
+        formato = "rosto"
+    r = rosto.ler(p) if formato != "tela" else None
+    ts = [d for d in destaque.textos(destaques) if not any(d["entra"] < b and d["ate"] > a for a, b in cenas)]
+    arq = p.caminho("trabalho/textos.ass")
+    if not ts:
+        arq.unlink(missing_ok=True)
+        return [], None, r
+    ts = destaque.lados(ts, r)
+    try:
+        est = estilo.carregar(p.canal)
+        cor = est.legenda.cor_destaque
+    except (ErroBora, AttributeError):
+        cor = "#FFD400"
+    nomes = _fontes_do_ass(p.caminho("trabalho/legenda.ass"))
+    plano = json.loads(p.caminho("trabalho/zoom.json").read_text(encoding="utf-8")).get("plano", [])
+    destaque.ass_textos(ts, w, h, info["fps_num"] / info["fps_den"], nomes[0] if nomes else "Arial", cor, arq, r, plano)
+    return (ts if formato != "tela" else []), arq, r
 
 
 # planos que a montagem exige: (arquivo, o que é, comando que faz). Todos depois do último 'cortar' (I3).
@@ -299,6 +350,28 @@ def _amostras_wav(arq: Path) -> tuple[int, int]:
             return w.getnframes(), w.getframerate()
     except (wave.Error, EOFError):
         return -1, 48000
+
+
+def _segundos_ass(t: str) -> float:
+    h, m, s = t.strip().split(":")
+    return int(h) * 3600 + int(m) * 60 + float(s)
+
+
+def legenda_sem_os_textos(ass: Path, janelas: list[tuple[float, float]], saida: Path) -> Path:
+    """Enquanto um texto grande (destaque --texto) está na tela, a legenda some: os dois juntos repetem a mesma fala
+    e brigam pelo olho. Sem texto grande, devolve a legenda como está."""
+    if not janelas or not ass.exists():
+        return ass
+    linhas = []
+    for l in ass.read_text(encoding="utf-8-sig").splitlines():
+        if l.startswith("Dialogue:"):
+            campos = l.split(",", 3)
+            a, b = _segundos_ass(campos[1]), _segundos_ass(campos[2])
+            if any(a < fim and b > ini for ini, fim in janelas):
+                continue
+        linhas.append(l)
+    escrever_texto(saida, "\n".join(linhas) + "\n")
+    return saida
 
 
 def conferir_planos(p: Projeto, *, previa: bool) -> Path:
@@ -351,8 +424,22 @@ def renderizar(p: Projeto, *, previa: bool = False) -> Path:
     from .cenas import aprovadas
     lista_cenas = aprovadas(p)
     primeira = len(blocos(segs)) + 1  # as cenas entram depois dos vídeos e do som
-    filtro = montar_filtro(p, segs, zoom=_filtro_zoom(p, w, h, info), ass=ass, saida_wh=(w, h), previa=previa, fontsdir=fontes_leg,
-                           cenas=[(primeira + i, c["q_ini"], c["q_fim"]) for i, c in enumerate(lista_cenas)])
+    from .destaque import ler as ler_destaques
+    dur_total = carregar_mapa(p).duracao()
+    destaques = [d for d in ler_destaques(p) if d["ate"] <= dur_total + 0.05]
+    ass = legenda_sem_os_textos(ass, [(d["de"], d["ate"]) for d in destaques if d.get("texto")], trab / f"legenda-com-textos{'-previa' if previa else ''}.ass")
+    janelas_cenas = [(c["q_ini"] * info["fps_den"] / info["fps_num"], c["q_fim"] * info["fps_den"] / info["fps_num"]) for c in lista_cenas]
+    textos, arq_textos, rosto = textos_do_video(p, destaques, janelas_cenas, w, h, info)
+    try:
+        cor = "0x" + estilo.carregar(p.canal).legenda.cor_destaque.lstrip("#")
+    except (ErroBora, AttributeError):
+        cor = "white"
+    arq_focos = p.caminho("trabalho/focos.json")
+    focos = [f for f in (json.loads(arq_focos.read_text(encoding="utf-8")) if arq_focos.exists() else [])
+             if f["ate"] <= dur_total + 0.05 and p.caminho(f"trabalho/focos/{f.get('arquivo', '-')}").exists()]
+    filtro = montar_filtro(p, segs, zoom=_filtro_zoom(p, w, h, info, textos, rosto), ass=ass, textos=arq_textos, saida_wh=(w, h), previa=previa, fontsdir=fontes_leg,
+                           cenas=[(primeira + i, c["q_ini"], c["q_fim"]) for i, c in enumerate(lista_cenas)],
+                           destaques=destaques, cor_destaque=cor, focos=focos, primeira_foco=primeira + len(lista_cenas))
     sufixo = "-previa" if previa else ""  # prévia e vídeo final com arquivos de trabalho próprios (R20.10)
     arq_filtro = trab / f"filtro{sufixo}.txt"
     arq_progresso = trab / f"progresso{sufixo}.txt"
@@ -383,6 +470,8 @@ def renderizar(p: Projeto, *, previa: bool = False) -> Path:
     from .cenas import imagem_da_cena
     for c in lista_cenas:
         cmd += ["-i", imagem_da_cena(c["pasta"])]
+    for f in focos:
+        cmd += ["-loop", "1", "-t", f"{f['ate'] - f['de']:.3f}", "-i", p.caminho(f"trabalho/focos/{f['arquivo']}")]
     cmd += [*args_script_filtro(arq_filtro), "-map", "[vout]", "-map", f"{len(grupos)}:a:0",
             "-c:v", "libx264", "-preset", preset, "-crf", crf, "-pix_fmt", "yuv420p",
             "-r", f"{info['fps_num']}/{info['fps_den']}",

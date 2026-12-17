@@ -9,6 +9,11 @@ headline no Short e a faixa de baixo livre pra legenda.
 "utilizações" onde a pessoa disse "visualizações"). Antes de pôr um número ou uma frase na tela, leia a fala em volta e,
 se não fizer sentido, pergunte.
 
+**Movimento com peso.** Use as curvas com nome da 05b (`B.curva("chegada")`, `"partida"`, `"suave"`, `"estalo"`):
+entrada freia, saída acelera, travessia é reta. Peça de apoio chega 2 a 4 quadros (0,05 s) depois da principal, nunca
+tudo junto; chegada em 0,4 a 0,6 s. Número, barra e arco que contam a mesma coisa andam com o mesmo tempo e a mesma
+curva.
+
 Abra só a parte do estilo escolhido. A imagem com todos é `cenas/visuais/mostruario-animacao.jpg`.
 
 ## 13. Tipografia animada (só a voz)

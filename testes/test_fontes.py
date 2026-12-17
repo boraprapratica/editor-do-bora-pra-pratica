@@ -64,3 +64,11 @@ def test_estilo_criar_aceita_o_numero(bora_home_tmp):
     assert bora.main(["estilo", "criar", "--canal", "d", "--fonte", str(n), "--destaque", "#A3E635"]) == 0
     e = estilo.carregar("d")
     assert e.legenda.fonte == e.efeitos.fonte_titulo == "Montserrat"
+
+
+def test_legenda_comprida_diminui_pra_caber_nas_margens(tmp_path):
+    larga = fontes.pack()["Poppins"]
+    a = frases.ass(["Mesmo áudio, mesmo pedido, tudo igual.", "oi"], [(0, 1), (1, 2)], 1080, 1920, "&H0000FF", tmp_path / "l.ass", larga)
+    falas = [x for x in a.read_text(encoding="utf-8").splitlines() if x.startswith("Dialogue")]
+    import re
+    assert re.search(r"\\fs\d", falas[0]) and not re.search(r"\\fs\d", falas[1])

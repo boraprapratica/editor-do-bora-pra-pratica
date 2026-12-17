@@ -12,7 +12,7 @@ licença **Creative Commons Atribuição 4.0 (CC BY 4.0)**: https://creativecomm
 Cada pasta tem um `README.md` (o que é o estilo) e um `prompt.md` (as instruções completas pra IA montar o filme).
 O texto legal da licença está em `LICENSE.md`.
 
-**Ainda não estão ligados à skill.** Por enquanto são material de referência: o `/bora` não usa esta pasta sozinho.
+**Ligados à skill desde 16/12/2026:** eles têm os números de 27 a 55 (`numeros.json`, com a fonte de cada um), aparecem no `visual mostrar` e são usados com `cena nova --voz ... --filme <número>`, seguindo a `etapas/05d-estilos-de-filme.md`.
 
 ## Outros autores
 

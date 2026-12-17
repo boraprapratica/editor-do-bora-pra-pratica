@@ -85,9 +85,13 @@ def test_sem_musica_so_voz(tmp_path, voz_ruido):
 
 
 def test_limpar_voz_tira_grave(tmp_path):
-    entrada = _wav(tmp_path / "grave.wav", "sine=f=40:sample_rate=48000,volume=0.5", 3)
+    # ronco grave (40 Hz) junto da "voz" (1 kHz): o ronco cai bem mais que a voz (o volume geral muda com o compressor)
+    entrada = _wav(tmp_path / "grave.wav", "aevalsrc='0.4*sin(2*PI*40*t)+0.2*sin(2*PI*1000*t)':s=48000", 3)
     saida = som.limpar_voz(entrada, tmp_path / "limpa.wav")
-    assert _nivel_db(_ler(saida), 0.5, 2.5, 40) < _nivel_db(_ler(entrada), 0.5, 2.5, 40) - 6
+    antes, depois = _ler(entrada), _ler(saida)
+    queda_ronco = _nivel_db(antes, 0.5, 2.5, 40) - _nivel_db(depois, 0.5, 2.5, 40)
+    queda_voz = _nivel_db(antes, 0.5, 2.5, 1000) - _nivel_db(depois, 0.5, 2.5, 1000)
+    assert queda_ronco > queda_voz + 6
     assert _amostras(saida) == _amostras(entrada)
 
 
@@ -212,7 +216,8 @@ def test_musica_curta_repete_sem_cadeia_de_copias(tmp_path, monkeypatch):
         return original(cmd, **kw)
 
     monkeypatch.setattr(som, "rodar", espia)
-    saida = som._preparar_musica(musica, 30.0, tmp_path / "m.wav")
+    saida = tmp_path / "m.wav"
+    assert som._preparar_musica(musica, 30.0, saida)["modo"] == "repete"  # curta demais pra achar um salto
     assert not any("asplit" in c for c in comandos)
     y = _f32(saida)
     assert len(y) == 30 * 48000
@@ -370,3 +375,101 @@ def test_checagem_rapida_ve_comeco_mudo_e_buraco(tmp_path):
         "[0][a][2][b]concat=n=4:v=0:a=1", str(ruim))
     avisos = " ".join(som.checagem_rapida(ruim))
     assert "abre quase mudo" in avisos and "3.0" in avisos
+
+
+def _voz_com_respiro(arq):
+    """'Fala' (300 Hz com harmônicos) alternando forte e fraca, e 'respiração' (chiado agudo) nos buracos."""
+    import wave
+    n = 48000 * 8
+    t = np.arange(n) / 48000
+    fase = (t % 1.0)
+    forte = (np.floor(t) % 2 == 0)
+    fala = (np.sin(2 * np.pi * 300 * t) + .5 * np.sin(2 * np.pi * 600 * t) + .3 * np.sin(2 * np.pi * 1200 * t)) * (fase < .6)
+    fala *= np.where(forte, .35, .07)
+    ruido = np.random.default_rng(2).normal(size=n)
+    respiro = np.convolve(ruido, [1, -1], "same") * .004 * ((fase > .7) & (fase < .95))
+    x = fala + respiro
+    with wave.open(str(arq), "wb") as w:
+        w.setnchannels(1), w.setsampwidth(2), w.setframerate(48000)
+        w.writeframes((np.clip(x, -1, 1) * 32767).astype("<i2").tobytes())
+
+
+def _trechos_db(x):
+    forte = 20 * np.log10(np.sqrt(np.mean(np.concatenate([x[int((k + .1) * 48000):int((k + .5) * 48000)] for k in (2, 4, 6)]) ** 2)))
+    fraca = 20 * np.log10(np.sqrt(np.mean(np.concatenate([x[int((k + .1) * 48000):int((k + .5) * 48000)] for k in (1, 3, 5)]) ** 2)))
+    respiro = 20 * np.log10(np.sqrt(np.mean(np.concatenate([x[int((k + .75) * 48000):int((k + .9) * 48000)] for k in range(1, 7)]) ** 2)))
+    return forte, fraca, respiro
+
+
+def test_voz_cheia_iguala_a_fala_sem_subir_a_respiracao(tmp_path):
+    entrada = tmp_path / "voz.wav"
+    _voz_com_respiro(entrada)
+    saida = som.voz_cheia(entrada, tmp_path / "cheia.wav", amostras=48000 * 8)
+    assert _amostras(saida) == 48000 * 8
+    f0, d0, r0 = _trechos_db(_ler(entrada))
+    f1, d1, r1 = _trechos_db(_ler(saida))
+    assert (f0 - d0) - (f1 - d1) >= 3  # a parte fraca da fala chega mais perto da forte: voz mais cheia
+    assert (d1 - r1) >= (d0 - r0) - 1.5 and (f1 - r1) >= (f0 - r0) - 1.5  # e a respiração não sobe junto
+    assert 20 * np.log10(np.abs(_ler(saida)).max()) <= -4.5  # picos perto de -5 dB
+
+
+def _musica_falsa(arq, dur, cresce_db=0.0, sr=44100):
+    """'Música' de teste: batida a 120 bpm (mais forte a cada 4), acordes que trocam a cada 2 s num ciclo de 8 s, e um
+    final de verdade (o último acorde soando e caindo por 3 s, depois 1 s de silêncio). 'cresce_db' sobe o meio."""
+    import wave
+    n = int(dur * sr)
+    t = np.arange(n) / sr
+    corpo = dur - 4.0
+    batida = t % .5
+    forte = np.where((t % 2.0) < .5, 1.0, .5)
+    bumbo = forte * np.sin(2 * np.pi * 60 * batida) * np.exp(-batida / .05) * (t < corpo)
+    raiz = np.array([220, 196, 175, 165])[(t // 2 % 4).astype(int)]
+    acorde = .12 * (np.sin(2 * np.pi * raiz * t) + np.sin(2 * np.pi * raiz * 1.5 * t))
+    cauda = np.where(t < corpo, 1.0, np.exp(-(t - corpo) / .6)) * (t < dur - 1)
+    x = (.5 * bumbo + acorde) * cauda
+    if cresce_db:
+        meio = (t > dur * .35) & (t < dur * .65)
+        x = x * np.where(meio, 10 ** (cresce_db / 20), 1.0)
+    x = .5 * x / np.abs(x).max()
+    with wave.open(str(arq), "wb") as w:
+        w.setnchannels(1), w.setsampwidth(2), w.setframerate(sr)
+        w.writeframes((x * 32767).astype("<i2").tobytes())
+    return arq
+
+
+def _rms_db(x, a, b):
+    return 20 * np.log10(np.sqrt(np.mean(x[int(a * 48000):int(b * 48000)] ** 2)) + 1e-12)
+
+
+def test_musica_longa_corta_o_comeco_e_o_fim_cai_no_fim(tmp_path):
+    m = _musica_falsa(tmp_path / "longa.wav", 60.0)
+    plano = som.trilha(m, 20.0, tmp_path / "t.wav", lufs_alvo=-30.0)
+    y = _ler(tmp_path / "t.wav")
+    assert len(y) == 20 * 48000 and plano["modo"] == "corta"
+    assert -1.0 <= plano["sobra"] <= 3.0  # o fim natural (56 s) cai no fim do vídeo
+    assert 36.0 <= plano["inicio"] <= 38.5 and abs(plano["inicio"] * 2 - round(plano["inicio"] * 2)) < .03  # numa batida
+    assert _rms_db(y, 0, .25) > _rms_db(y, 2, 12) - 6  # já começa forte, sem fade de entrada
+    assert _rms_db(y, 19.8, 20.0) < _rms_db(y, 2, 12) - 20  # e termina caindo
+    assert abs(som.medir_lufs(tmp_path / "t.wav")[0] - (-30.0)) < 1.0
+
+
+def test_musica_curta_salta_num_ponto_parecido_e_termina_no_fim(tmp_path):
+    m = _musica_falsa(tmp_path / "curta.wav", 40.0)
+    plano = som.trilha(m, 75.0, tmp_path / "t.wav", lufs_alvo=-30.0)
+    y = _ler(tmp_path / "t.wav")
+    assert len(y) == 75 * 48000 and plano["modo"] == "salto" and plano["semelhanca"] > .8
+    a, b = plano["salto"]
+    assert abs(((a - b) / 8.0) - round((a - b) / 8.0)) < .05  # volta um número inteiro de ciclos de acordes
+    assert -1.0 <= plano["sobra"] <= 3.0
+    seg = [_rms_db(y, k, k + 1) for k in range(73)]
+    assert max(seg) - min(seg) < 6  # sem buraco nem pancada na emenda
+    assert "fim dela cai no fim do vídeo" in som.texto_trilha(plano)
+
+
+def test_musica_que_cresce_no_meio_e_nivelada(tmp_path):
+    m = _musica_falsa(tmp_path / "cresce.wav", 64.0, cresce_db=12)
+    plano = som.trilha(m, 30.0, tmp_path / "t.wav", lufs_alvo=-30.0)
+    y = _ler(tmp_path / "t.wav")
+    assert plano["nivelada_db"] >= 6
+    seg = [_rms_db(y, k, k + 1) for k in range(1, 27)]
+    assert max(seg) - min(seg) < 7  # eram 12 dB de diferença

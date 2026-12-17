@@ -2,7 +2,8 @@
 
 Regras:
 - cada remoção [a, b] (segundos) vira os quadros [ceil(a*fps), floor(b*fps)) da fonte; o fps vem sempre do Info;
-- o corte nunca entra em [ini - folga, fim + folga] de uma palavra que fica (inclusive nas pausas);
+- o corte nunca entra em [ini - folga, fim + folga] de uma palavra que fica (inclusive nas pausas); com o som medido
+  (ini_som/fim_som, da escuta), a zona protegida é o som da palavra, e o respiro já vem do plano dos cortes;
 - remoção com menos de 2 quadros some; pedaço que fica com menos de 3 quadros é absorvido pela remoção vizinha;
 - o áudio é cortado nas amostras calculadas a partir do número do quadro com frações exatas, então o erro de
   arredondamento de um corte não se soma ao do próximo;
@@ -21,9 +22,9 @@ from fractions import Fraction
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from . import estilo
+from . import escuta, estilo
 from .caminhos import ErroBora, ao_lado, escrever_texto, pasta_projeto, trocar
-from .cortes import bordas_no_silencio, energias_do_projeto, pausas
+from .cortes import bordas_no_silencio, energias_do_projeto, pausas, plano_pelo_som
 from .midia import Info
 from .projeto import VERSAO, Projeto, carregar, invalidar, so_campos
 
@@ -78,7 +79,8 @@ def _construir_fonte(fonte: str, i: Info, remocoes: list[tuple[float, float]], p
                      folga: float) -> list[Segmento]:
     fps = Fraction(i.fps_num, i.fps_den)
     total = _quadros_da_fonte(i)
-    zonas = _unir([(w["ini"] - folga, w["fim"] + folga) for w in palavras])
+    zonas = _unir([(w["ini_som"], w["fim_som"]) if "ini_som" in w else (w["ini"] - folga, w["fim"] + folga)
+                   for w in palavras])
     quadros: list[list[int]] = []
     for a, b in _unir(remocoes):
         for x, y in _tirar_zonas(a, b, zonas):
@@ -313,6 +315,171 @@ def _reduzidos(aprovados: list[dict], segs: list[Segmento], fontes: dict[str, In
     return ids
 
 
+def _no_corte(w: dict, aprovados: list[dict]) -> bool:
+    return any(_dentro(w, c) for c in aprovados)
+
+
+def _modelo_da_conferencia(p: Projeto):
+    """O modelo de transcrição já baixado (o do projeto, senão small ou medium), ou None. Nunca baixa nada."""
+    from . import transcricao
+    gravado = getattr(p, "modelo_transcricao", "") or ""
+    for nome in ([gravado] if gravado else []) + ["small", "medium"]:
+        if transcricao.modelo_no_disco(nome):
+            try:
+                return transcricao.carregar_modelo(nome, False)
+            except ErroBora:
+                return None
+    return None
+
+
+def _segmentos_de(fonte: str, iv: list[list[float]], i: Info) -> list[Segmento]:
+    """Trechos em segundos de volta para quadros inteiros, arredondando pra fora (fica um pouco mais, nunca menos)."""
+    fps = i.fps_num / i.fps_den
+    total = _quadros_da_fonte(i)
+    q: list[list[int]] = []
+    for a, b in iv:
+        q0 = max(0, math.floor(a * fps + 1e-6))
+        q1 = min(total, math.ceil(b * fps - 1e-6))
+        if q and q0 <= q[-1][1]:
+            q[-1][1] = max(q[-1][1], q1)
+        elif q1 > q0:
+            q.append([q0, q1])
+    return [Segmento(fonte, a, b) for a, b in q]
+
+
+def _conferir(p: Projeto, fontes: dict[str, Info], segs: list[Segmento], com_som: dict[str, list[dict]],
+              perfis: dict, aprovados: list[dict]) -> tuple[list[Segmento], escuta.Conferencia]:
+    """Conferência só de áudio depois do corte (roda sempre, sem IA): palavra que fica e sumiu, palavra mordida na
+    ponta de um trecho (corrige), começo com respiração (corrige), palavra cortada que ficou e, em cada emenda de
+    corte aprovado, a retranscrição de 3 s em volta (pega palavra mordida que a energia não vê). Emenda de corte
+    curto acusada é mudada de lugar ou desfeita sozinha (escuta.consertar_emenda)."""
+    total = escuta.Conferencia()
+    ivs: dict[str, list[list[float]]] = {}
+    for fonte, i in fontes.items():
+        meus = [s for s in segs if s.fonte == fonte]
+        fps = i.fps_num / i.fps_den
+        iv = [[s.q_ini / fps, s.q_fim / fps] for s in meus]
+        if fonte in com_som and meus:
+            iv, conf = escuta.conferir_fonte(perfis[fonte], com_som[fonte], iv, fps)
+            iv = [[s.q_ini / fps, s.q_fim / fps] for s in _segmentos_de(fonte, iv, i)]
+            for campo in ("perdidas", "mordidas_corrigidas", "vazadas", "respiracao", "respiros"):
+                getattr(total, campo).extend(dict(x, fonte=fonte) if isinstance(x, dict) else x for x in getattr(conf, campo))
+            total.respiracao_corrigida += conf.respiracao_corrigida
+            total.emendas += conf.emendas
+        ivs[fonte] = iv
+
+    def trechos_de(ivs_: dict) -> list[tuple[str, float, float]]:
+        return [(f, a, b) for f in fontes for a, b in ivs_[f]]
+
+    def inicio_da_fonte(ivs_: dict, fonte: str) -> float:
+        acum = 0.0
+        for f in fontes:
+            if f == fonte:
+                return acum
+            acum += sum(b - a for a, b in ivs_[f])
+        return acum
+
+    emendas: list[dict] = []
+    for fonte in com_som:
+        for e in escuta.emendas_da_fonte(com_som[fonte], ivs[fonte], inicio_da_fonte(ivs, fonte)):
+            if e["editorial"]:
+                c = next((c for c in aprovados if c["fonte"] == fonte and c["ini"] - 0.4 <= e["t_fonte"] <= c["fim"] + 0.4), None)
+                emendas.append(dict(e, fonte=fonte, corte=c["id"] if c else ""))
+    if emendas:
+        modelo = _modelo_da_conferencia(p)
+        if modelo is None:
+            total.avisos.append(f"Não ouvi de novo as emendas dos cortes aprovados ({len(emendas)}) porque o modelo "
+                                "de transcrição não está no computador. O resto da conferência foi feito.")
+        else:
+            print(f"Ouvindo de novo as {len(emendas)} emendas dos cortes aprovados...", file=sys.stderr, flush=True)
+            wavs = {f.id: p.caminho(f"trabalho/fala-{f.id}.wav") for f in p.fontes}
+            total.emendas_ouvidas = len(emendas)
+            acusadas = escuta.reouvir_emendas(emendas, trechos_de(ivs), wavs, modelo)
+            total.emendas_acusadas = _consertar(acusadas, ivs, perfis, trechos_de, inicio_da_fonte, wavs, modelo, total)
+    novos = [s for f, i in fontes.items() for s in _segmentos_de(f, ivs[f], i)]
+    return novos, total
+
+
+def _consertar(acusadas: list[dict], ivs: dict, perfis: dict, trechos_de, inicio_da_fonte, wavs: dict, modelo,
+               total: escuta.Conferencia) -> list[dict]:
+    """Tenta consertar cada emenda acusada; devolve as que continuam acusadas (viram aviso)."""
+    ficam = []
+    for e in acusadas:
+        fonte = e["fonte"]
+        iv = ivs[fonte]
+        k = next((k for k in range(len(iv) - 1) if abs(iv[k][1] - e["t_fonte"]) < 1e-3), None)
+        if k is None:
+            ficam.append(e)
+            continue
+        ponto = iv[k][1]
+
+        def ouvir(cand: list[list[float]], palavra_cortada: bool) -> bool:
+            outros = dict(ivs, **{fonte: cand})
+            acum = inicio_da_fonte(outros, fonte)
+            for a, b in cand:  # tempo, no vídeo cortado, da emenda (ou de onde ela era)
+                if b >= ponto - 1e-6:
+                    acum += max(0.0, min(ponto, b) - a)
+                    break
+                acum += b - a
+            res = escuta.reouvir_emendas([dict(e, t=acum)], trechos_de(outros), wavs, modelo)
+            return not res if palavra_cortada else not any(r.get("mordida") for r in res)
+
+        novo, como = escuta.consertar_emenda(perfis[fonte], iv, k, e, ouvir)
+        if como == "engano":
+            total.alarmes_falsos += 1
+        elif como == "movida":
+            ivs[fonte] = novo
+            total.emendas_movidas.append(e)
+        elif como == "desfeita":
+            ivs[fonte] = novo
+            total.cortes_desfeitos.append(e)
+        else:
+            ficam.append(e)
+    return ficam
+
+
+def _avisos_da_conferencia(conf: escuta.Conferencia, mapa: MapaTempo) -> list[str]:
+    def quando(fonte: str, t: float) -> str:
+        s = mapa.para_saida(fonte, t)
+        return f"em {_tempo_fino(s)} do vídeo cortado" if s is not None else f"em {_tempo_fino(t)} do arquivo {fonte}"
+
+    avisos = list(conf.avisos)
+    for x in conf.perdidas:
+        avisos.append(f"A palavra \"{x['palavra']}\" ({quando(x['fonte'], x['t'])}) devia ficar, mas quase não "
+                      "aparece no corte. Ouça esse trecho.")
+    for x in conf.vazadas:
+        avisos.append(f"A palavra \"{x['palavra']}\", que você mandou cortar, ainda aparece {quando(x['fonte'], x['t'])}, "
+                      "porque está grudada numa palavra que fica.")
+    for e in conf.cortes_desfeitos:
+        qual = f"o corte {e['corte']}" if e.get("corte") else "um corte"
+        avisos.append(f"Não fiz {qual} (\"{e.get('saiu_antes', '')}\", perto de {_tempo_fino(e['t'])} do vídeo cortado): "
+                      f"ouvindo de novo, {'; '.join(e['motivos'])}, e mudar o corte de lugar não resolveu. "
+                      "A repetição ficou no vídeo, mas nenhuma palavra sumiu.")
+    for e in conf.emendas_acusadas:
+        qual = f" (corte {e['corte']})" if e.get("corte") else ""
+        avisos.append(f"Emenda em {_tempo_fino(e['t'])} do vídeo cortado{qual}: ouvindo de novo, {'; '.join(e['motivos'])}. "
+                      "Pode ser engano da transcrição, mas vale ouvir. Se mordeu, aprove de novo mantendo esse corte"
+                      + (f" (\"{e['corte']} mantém\")" if e.get("corte") else "") + " ou ajuste a leitura.")
+    return avisos
+
+
+def _emenda_do_corte(segs: list[Segmento], fontes: dict[str, Info], c: dict) -> float | None:
+    """Tempo no vídeo cortado da emenda que um corte aprovado deixou (o começo do trecho que vem depois dele)."""
+    acum = 0.0
+    for s in segs:
+        i = fontes[s.fonte]
+        passo = i.fps_den / i.fps_num
+        if s.fonte == c["fonte"] and s.q_ini * passo >= c["ini"] - 0.05:
+            return acum
+        acum += (s.q_fim - s.q_ini) * passo
+    return None
+
+
+def _tempo_fino(s: float) -> str:
+    s = max(0.0, s)
+    return f"{int(s // 60)}:{s % 60:04.1f}"
+
+
 def cortar(p: Projeto) -> dict:
     arq_pal = p.caminho("trabalho/palavras.json")
     if not arq_pal.exists():
@@ -329,41 +496,78 @@ def cortar(p: Projeto) -> dict:
         ritmo = "medio"
     fontes = {f.id: Info.de_dict(f.info) for f in p.fontes}
     energias = energias_do_projeto(p)
-    mantidas = [w for w in palavras if not any(_dentro(w, c) for c in aprovados)]
-    # as bordas dos cortes aprovados vão pro silêncio de verdade, como as dos cortes de pausa (R20.18)
     por_fonte: dict[str, list[dict]] = {}
     for w in sorted(palavras, key=lambda w: (w["ini"], w["fim"])):
         por_fonte.setdefault(w.get("fonte", ""), []).append(w)
-    ajustados = []
-    for c in aprovados:
-        ini, fim = bordas_no_silencio(c, por_fonte.get(c["fonte"], []), energias.get(c["fonte"]))
-        ajustados.append({**c, "ini": ini, "fim": fim})
-    remocoes = [(c["fonte"], c["ini"], c["fim"]) for c in ajustados]
-    remocoes += pausas(palavras, ritmo, {k: i.dur for k, i in fontes.items()}, energias)
+    remocoes: list[tuple[str, float, float]] = []
+    mantidas: list[dict] = []
+    ajustados: list[dict] = []  # cortes aprovados das fontes sem o som medido (caminho antigo)
+    com_som: dict[str, list[dict]] = {}
+    for fonte, i in fontes.items():
+        ws = por_fonte.get(fonte, [])
+        meus = [c for c in aprovados if c["fonte"] == fonte]
+        en = energias.get(fonte)
+        if isinstance(en, escuta.Perfil):
+            # as bordas saem do som de cada palavra, com o respiro do ritmo (cortes.plano_pelo_som)
+            rem, wb = plano_pelo_som(ws, en, ritmo, i.dur, [_no_corte(w, meus) for w in ws],
+                                     [(c["ini"], c["fim"]) for c in meus])
+            remocoes += [(fonte, a, b) for a, b, _t in rem]
+            for c in meus:  # corte aprovado que não pega nenhuma palavra (só som): vai como está, no silêncio
+                if not any(_dentro(w, c) for w in ws):
+                    ini, fim = bordas_no_silencio(c, ws, en)
+                    remocoes.append((fonte, ini, fim))
+            mantidas += [w for w in wb if not w["sai"]]
+            com_som[fonte] = wb
+            continue
+        mantidas += [w for w in ws if not _no_corte(w, meus)]
+        for c in meus:  # as bordas dos cortes aprovados vão pro silêncio de verdade (R20.18)
+            ini, fim = bordas_no_silencio(c, ws, en)
+            ajustados.append({**c, "ini": ini, "fim": fim})
+        remocoes += [(c["fonte"], c["ini"], c["fim"]) for c in ajustados if c["fonte"] == fonte]
+        remocoes += pausas(ws, ritmo, {fonte: i.dur}, {fonte: en} if en is not None else None)
     segs = construir(fontes, remocoes, mantidas)
     if not segs:
         raise ErroBora("Os cortes tiram o vídeo inteiro. Revise os cortes aprovados.")
+    segs, conf = _conferir(p, fontes, segs, com_som, energias, aprovados)
     mapa = MapaTempo(segs, fontes)
     reduzidos = _reduzidos(ajustados, segs, fontes)
+    for x in conf.vazadas:
+        c = next((c for c in aprovados if c["fonte"] == x["fonte"] and c["ini"] - 0.05 <= x["t"] <= c["fim"]), None)
+        if c is not None and c["id"] not in reduzidos:
+            reduzidos.append(c["id"])
     for cid in reduzidos:
         print(f"Aviso: o corte {cid} saiu menor do que você aprovou, porque encosta numa palavra que fica. "
               "Ouça esse trecho no vídeo.", file=sys.stderr, flush=True)
+    avisos = _avisos_da_conferencia(conf, mapa)
+    for c in aprovados:  # certeza média: cortou, mas a pessoa confere
+        if c.get("certeza") == "media":
+            t = _emenda_do_corte(segs, fontes, c)
+            onde = f"em {_tempo_fino(t)} do vídeo cortado" if t is not None else "no vídeo cortado"
+            avisos.append(f"O corte {c['id']} (\"{c.get('texto', '')}\") eu fiz sem certeza total: ouça a emenda {onde}.")
+    for a in avisos:
+        print(f"Aviso: {a}", file=sys.stderr, flush=True)
     wavs = {f.id: p.caminho(f"trabalho/audio-{f.id}.wav") for f in p.fontes}
     invalidar(p)  # legenda, zoom, som e prévia do corte anterior não valem mais (I3)
     print("Cortando a voz...", file=sys.stderr, flush=True)
     voz = cortar_audio(segs, wavs, fontes, p.caminho("trabalho/voz.wav"))
+    fps0 = next(iter(fontes.values()))
+    numeros = conf.numeros(fps0.fps_num / fps0.fps_den)
     edl = {"versao": VERSAO, "fps": {k: [i.fps_num, i.fps_den] for k, i in fontes.items()},
            "segmentos": [dataclasses.asdict(s) for s in segs],
-           "cortes_reduzidos": reduzidos}
+           "cortes_reduzidos": reduzidos, "conferencia": numeros}
     escrever_texto(p.caminho("trabalho/edl.json"), json.dumps(edl, ensure_ascii=False, indent=2) + "\n")
-    saida = retemporizar(mantidas, mapa)
+    saida = retemporizar([{k: v for k, v in w.items() if k not in _CAMPOS_DO_SOM} for w in mantidas], mapa)
     escrever_texto(p.caminho("trabalho/palavras-saida.json"), json.dumps(saida, ensure_ascii=False, indent=2) + "\n")
     p.marcar("cortes_aplicados")
     antes = sum(i.dur for i in fontes.values())
     juncoes = len(mapa.juncoes())  # N = quantas emendas tem o vídeo cortado
     return {"de_s": round(antes, 1), "para_s": round(mapa.duracao(), 1), "cortes": juncoes, "cortes_reduzidos": reduzidos,
-            "voz": str(voz), "edl": str(p.caminho("trabalho/edl.json")),
-            "texto": f"de {_tempo(antes)} para {_tempo(mapa.duracao())}, {juncoes} cortes"}
+            "voz": str(voz), "edl": str(p.caminho("trabalho/edl.json")), "conferencia": numeros, "avisos": avisos,
+            "texto": f"de {_tempo(antes)} para {_tempo(mapa.duracao())}, {juncoes} cortes"
+                     + (f" ({len(avisos)} aviso(s) da conferência)" if avisos else "")}
+
+
+_CAMPOS_DO_SOM = ("ini_som", "fim_som", "colada_antes", "colada_depois", "sai")
 
 
 def _cmd_cortar(args):

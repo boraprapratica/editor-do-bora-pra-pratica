@@ -157,8 +157,9 @@ def janelas(p: Projeto) -> list[tuple[float, float]]:
 
 
 def sons_do_video(p: Projeto) -> list[dict]:
-    """Os sons das cenas aprovadas, no tempo do vídeo inteiro."""
-    return [dict(s, t=s["t"] + c["de"]) for c in aprovadas(p) for s in c.get("sons", [])]
+    """Os sons das cenas aprovadas, no tempo do vídeo inteiro, cada um com o nome da cena (a passada anti-forçado
+    troca o timbre do pop e conta o brilho por cena)."""
+    return [dict(s, t=s["t"] + c["de"], cena=c["nome"]) for c in aprovadas(p) for s in c.get("sons", [])]
 
 
 # ---------------- legenda do vídeo só de voz ----------------
@@ -170,6 +171,17 @@ def legendas(pasta: Path, c: dict) -> tuple[list[str], list[tuple[float, float]]
     if not linhas:
         raise ErroBora(f"O {arq} está vazio. Escreva uma legenda por linha, ou apague o arquivo pra ter um rascunho novo.")
     ts = frases.tempos(linhas, c["palavras"], c["dur"])
+    voz = pasta / ("voz-ia.wav" if (pasta / "voz-ia.wav").exists() else "voz.wav")
+    if voz.exists():  # a legenda entra junto com o som da fala, não antes
+        db, limiar = som.volume_da_fala(voz)
+        if len(db):
+            novos = []
+            for i, (a, b) in enumerate(ts):
+                a2 = som.comeco_real(a, db, limiar, min(a + 0.6, b - 0.15))
+                if novos and abs(novos[-1][1] - a) < 1e-6:
+                    novos[-1] = (novos[-1][0], a2)  # a de antes ficava até esta começar: continua emendando
+                novos.append((a2, b))
+            ts = novos
     return linhas, ts, frases.avisos(linhas, ts, c["palavras"], em_pe)
 
 
@@ -327,6 +339,8 @@ def nova_so_voz(nome: str, voz: Path, canal: str | None, formato: str, cores: tu
                 palavras: Path | None = None, permitir_download: bool = False, legenda: bool | None = None, fps: int = 60, fonte: str | None = None, visual: str | None = None,
                 filme: str | None = None) -> dict:
     """Vídeo só com a voz: o áudio inteiro vira uma animação, em pé (9:16) ou deitada (16:9)."""
+    if filme and not fonte:  # cada estilo de filme tem a fonte dele (estilos-filme/numeros.json)
+        fonte = numeros_de_filme().get(estilo_de_filme(filme), {}).get("fonte")
     voz = Path(voz)
     if not voz.exists():
         raise ErroBora(f"Não achei o áudio: {voz}")
@@ -617,20 +631,23 @@ def montar(pasta: Path, musica: Path | None = None, *, legenda: bool | None = No
     if not reusar:
         _gerar_imagem(pasta, c)
     n = round(c["dur"] * sons.SR)
-    sons.faixa(r["sons"], n, pasta / "sons.wav")
+    afinados, _ = sons.afinar(r["sons"])  # a passada anti-forçado (o resumo sai no aviso_sem_som)
+    sons.faixa(afinados, n, pasta / "sons.wav")
     voz = voz_da_cena(pasta)
-    lufs_voz, _ = medir_lufs(voz)
-    ganho = max(-20.0, min(24.0, sons.REFERENCIA_LUFS - lufs_voz))
-    entradas = ["-i", imagem_da_cena(pasta), "-i", voz, "-i", pasta / "sons.wav"]
     st = "aformat=channel_layouts=stereo"
     chiado, fez = ("", "limpei o fundo com IA") if voz.name == "voz-ia.wav" else som.filtro_de_chiado(voz)
     print(f"Voz: {fez}.", file=sys.stderr, flush=True)
-    f = f"[1:a]{chiado + ',' if chiado else ''}volume={ganho:.2f}dB,alimiter=limit=0.8:level=0,{st},asplit[v][k];[2:a]{st}[s];"
+    cheia, trilha = pasta / "voz-cheia.wav", pasta / "trilha.wav"  # temporários: saem no fim
+    som.voz_cheia(voz, cheia, antes=chiado, canais=1, amostras=round(_dur(voz) * sons.SR))
+    lufs_voz, _ = medir_lufs(cheia)
+    ganho = max(-20.0, min(24.0, sons.REFERENCIA_LUFS - lufs_voz))
+    entradas = ["-i", imagem_da_cena(pasta), "-i", cheia, "-i", pasta / "sons.wav"]
+    f = f"[1:a]volume={ganho:.2f}dB,alimiter=limit=0.8:level=0,{st},asplit[v][k];[2:a]{st}[s];"
     if musica:
-        lufs_mus, _ = medir_lufs(Path(musica))
-        entradas += ["-ss", f"{som.inicio_da_musica(Path(musica)):.3f}", "-stream_loop", "-1", "-i", musica]
-        f += (f"[3:a]aresample={sons.SR},atrim=duration={c['dur']},volume={sons.REFERENCIA_LUFS - 12 - lufs_mus:.2f}dB,afade=t=in:d=0.05,"
-              f"afade=t=out:st={max(0, c['dur'] - .8):.2f}:d=0.8,{st}[m];"
+        plano = som.trilha(Path(musica), c["dur"], trilha, lufs_alvo=sons.REFERENCIA_LUFS - som.DISTANCIA_PADRAO)
+        print(som.texto_trilha(plano), file=sys.stderr, flush=True)
+        entradas += ["-i", trilha]
+        f += (f"[3:a]{st}[m];"
               "[m][k]sidechaincompress=threshold=0.1:ratio=2:attack=20:release=300[d];[v][s][d]amix=inputs=3")
     else:
         f += "[k]anullsink;[v][s]amix=inputs=2"
@@ -640,9 +657,13 @@ def montar(pasta: Path, musica: Path | None = None, *, legenda: bool | None = No
         ass = legenda_da_cena(pasta, c)
         f += f";[0:v]subtitles={escapar_caminho_filtro(ass)}:fontsdir={escapar_caminho_filtro(pasta / 'fonte-da-legenda')}[v0]"
     parcial = pasta / "cena.parcial.mp4"
-    rodar(["ffmpeg", "-v", "error", "-y", *entradas, "-filter_complex", f, "-map", "[v0]" if leg else "0:v", "-map", "[a]", "-t", c["dur"],
-           "-r", f"{c['fps'][0]}/{c['fps'][1]}", "-c:v", "libx264", "-preset", "medium", "-crf", "18", "-pix_fmt", "yuv420p",
-           "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", parcial])
+    try:
+        rodar(["ffmpeg", "-v", "error", "-y", *entradas, "-filter_complex", f, "-map", "[v0]" if leg else "0:v", "-map", "[a]", "-t", c["dur"],
+               "-r", f"{c['fps'][0]}/{c['fps'][1]}", "-c:v", "libx264", "-preset", "medium", *(["-crf", "20", "-maxrate", "8M", "-bufsize", "16M"] if c.get("filme") else ["-crf", "18"]), "-pix_fmt", "yuv420p",
+               "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", parcial])
+    finally:
+        cheia.unlink(missing_ok=True)
+        trilha.unlink(missing_ok=True)
     trocar(parcial, pasta / "cena.mp4")
     c["sons"] = r["sons"]
     c["aprovada"] = False  # desenho novo pede aprovação nova
@@ -683,9 +704,14 @@ SOM_REPETIDO = 0.6  # o mesmo som em mais que isso dos sons soa forçado (teste 
 
 
 def aviso_sem_som(r: dict, c: dict) -> str:
-    """Avisos sobre os efeitos sonoros: cena quase muda, sons colados e o mesmo som repetido demais."""
-    ss, dur = sorted(r["sons"], key=lambda s: s["t"]), float(c["dur"])
-    n, out = len(ss), ""
+    """Avisos sobre os efeitos sonoros: cena quase muda, sons colados, o mesmo som repetido demais e o que a passada
+    anti-forçado tirou."""
+    ss, resumo = sons.afinar(r["sons"])  # os avisos olham o que vai tocar de verdade, depois da passada anti-forçado
+    dur, out = float(c["dur"]), ""
+    n = len(ss)
+    if sons.texto_afinar(resumo):
+        out += ("\n" + sons.texto_afinar(resumo) + " A passada roda sozinha antes de mixar; se faltou som onde importa, "
+                "mude o desenho.")
     if dur >= SEGUNDOS_POR_SOM and n < dur / SEGUNDOS_POR_SOM:
         out += (f"\nA cena tem só {n} efeito(s) sonoro(s) em {dur:.0f} s: ficou quase muda. Ponha pelo menos um a cada "
                 f"{SEGUNDOS_POR_SOM:.0f} s, onde algo entra, bate ou cai (B.surge, B.bate, B.impacto, B.voa ou B.som; veja a "

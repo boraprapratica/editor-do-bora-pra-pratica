@@ -51,6 +51,13 @@ O texto do estilo foi feito pra um roteiro escrito, de 10 a 16 segundos. Aqui a 
    cena.
 10. **Sons que combinam.** Nos estilos de fita e tela antiga, use os da biblioteca `rewind` e `glitch` (precisam do
    `efeitos baixar` uma vez), além de impacto, pop e tique.
+11. **A cena muda a cada ideia.** Cada ideia da fala vai pra outro lugar ou outra câmera: a rua, a padaria, o quarto,
+   um close no celular, o céu. Troque com um movimento contínuo (a câmera anda, sobe, entra), como o estilo ensina.
+   Um cenário fixo com objetos trocando no meio não serve (teste de 16/12: "ficou só naquilo").
+12. **Nada encosta.** Placas e nomes ficam longe dos personagens e uns dos outros, e nada importante fica atrás da legenda
+   (a faixa de baixo). No Short, confira de novo depois de recompor: o teste de 16/12 teve placa encostando em robô.
+13. **Os personagens atuam.** Eles andam, apontam, levam susto, pegam o celular, correm, comemoram, sempre no tempo da
+   palavra. Personagem parado acenando o vídeo inteiro não vale.
 
 ## 4. Gere e confira
 
@@ -58,6 +65,7 @@ O texto do estilo foi feito pra um roteiro escrito, de 10 a 16 segundos. Aqui a 
 "<python do venv>" "<pasta da skill>/scripts/bora.py" cena montar --nome "<nome>"
 ```
 
-Olhe a folha de quadros (uma imagem só). Se der erro "o filme não abriu", abra o `filme.html` no navegador com
+Olhe a folha de quadros (uma imagem só). **Se o mesmo enquadramento aparece em mais da metade dos quadros, o filme
+está parado: refaça antes de mandar** (regras 11 e 13). Se der erro "o filme não abriu", abra o `filme.html` no navegador com
 `window.C` de teste, procure o erro no console e corrija. Mande o `cena.mp4` pra pessoa e lembre do crédito na
 descrição.

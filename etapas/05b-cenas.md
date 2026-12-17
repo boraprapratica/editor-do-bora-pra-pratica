@@ -248,7 +248,7 @@ Peça dentro de peça: `{ em: cartao }` usa posições contadas do canto de cima
 | Palavra de ênfase, com impacto | `B.enfase("COMIGO", t, ate)` |
 | Palavra gigante que escurece o resto por 1 segundo | `B.impacto("RETENÇÃO", t, { cor: "destaque", dur: 1 })` |
 | Um som sozinho | `B.som("impacto", t, 0.5)` (impacto, pop, moeda, tique) |
-| Efeito da biblioteca | `B.som("risada", t, 0.6)`: aplausos, risada, porta, dinheiro, acerto, erro, digitacao, camera, notificacao, carimbo, papel, coracao, trovao, suspense, glitch, rewind, clique, batida, estouro, whoosh. `"risada3"` é a terceira. Precisa do `efeitos baixar` uma vez. Whoosh nunca na troca de cena |
+| Efeito da biblioteca | `B.som("risada", t, 0.6)`: aplausos, risada, porta, dinheiro, acerto, erro, digitacao, camera, notificacao, carimbo, papel, coracao, trovao, suspense, glitch, rewind, clique, batida, estouro, whoosh. `"risada3"` é a terceira. Precisa do `efeitos baixar` uma vez. Whoosh nunca na troca de cena. Whoosh de peça saindo: `B.som("whoosh", t, 0.5, { saida: true })`, e aí o editor não deixa outro whoosh colar logo depois |
 
 - Peça sem movimento de entrada já está na tela desde o começo. `surge`, `bate`, `entra` e `aparece` escondem a peça até
   a hora deles. `fio`, `grafico` e `enfase` já nascem escondidos e entram no `t` que você passa.
@@ -259,6 +259,10 @@ Peça dentro de peça: `{ em: cartao }` usa posições contadas do canto de cima
 - `B.em("muito", 3)` é a terceira vez que "muito" aparece na cena: a linha "Fala:" já mostra a vez, assim: `muito(3)`. Se a palavra não existir, o `cena montar` avisa.
 - Não use dois movimentos do mesmo tipo na mesma peça ao mesmo tempo (dois `move`, ou `surge` com `pulsa`).
 - `pulo`, `treme`, `move` e `voa` mexem na posição; `surge`, `bate` e `pulsa` mexem no tamanho.
+- **Curvas com nome.** O que entra freia no fim (`chegada`), o que sai começa devagar e acelera (`partida`), o que
+  atravessa a tela vai reto (`reto`), e o que vai de um lugar a outro dentro da tela usa o `suave` (em S). As peças já
+  vêm assim. Pra trocar, passe a curva: `B.move(peca, x, y, t, 0.6, { ease: B.curva("estalo") })`. Existem: chegada,
+  chegadaForte, freada, partida, partidaForte, arrancada, suave, suave5050, voo, estalo, camera, mao e reto.
 
 ## 5. Olhe antes de gerar (sempre)
 

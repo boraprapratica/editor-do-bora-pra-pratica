@@ -111,6 +111,20 @@ def escrever_rascunho(arq: Path, palavras: list[dict], em_pe: bool) -> list[str]
 PULINHO = "\\fscx86\\fscy86\\t(0,90,\\fscx104\\fscy104)\\t(90,160,\\fscx100\\fscy100)"  # a linha entra crescendo, em 0,16 s
 
 
+MARGEM_LADO = 0.09  # sobra dos lados da legenda (fração da largura): nenhuma letra encosta na borda (16/12)
+
+
+def _cabe(texto: str, tam: int, w: int, em_pe: bool, fonte: dict) -> str:
+    """Tag \\fs que diminui a linha que passaria da margem dos lados; vazio se cabe. A largura de cada letra vem da
+    escala da fonte (escala_legenda: no tamanho base, uma linha cheia de LETRAS_REF letras ocupa 90% da tela)."""
+    ref_letras, ref_tam = (34, 98) if em_pe else (54, 92)
+    por_letra = (w * 0.9) / (ref_letras * ref_tam * fonte["escala_legenda"])  # largura de uma letra por ponto de tamanho
+    maiusculas = sum(ch.isupper() for ch in texto) > len(texto) * 0.5
+    largura = len(texto) * tam * por_letra * (1.12 if maiusculas else 1.0) * 1.04 + 2 * 9  # pulinho e contorno
+    limite = w * (1 - 2 * MARGEM_LADO)
+    return "" if largura <= limite else f"\\fs{max(20, int(tam * limite / largura))}"
+
+
 def ass(linhas: list[str], ts: list[tuple[float, float]], w: int, h: int, cor: str, saida: Path, fonte: dict) -> Path:
     """Branca, embaixo, com contorno preto grosso e uma sombra suave (sem faixa atrás); cada linha entra com um
     pulinho, como as legendas automáticas. A pessoa achou a de só contorno simples demais (16/12)."""
@@ -129,6 +143,6 @@ def ass(linhas: list[str], ts: list[tuple[float, float]], w: int, h: int, cor: s
         def troca(_: re.Match) -> str:
             pinta[0] ^= 1
             return f"{{\\c{cor}&}}" if pinta[0] else "{\\c&H00FFFFFF&}"
-        out.append(f"Dialogue: 1,{_tempo(a)},{_tempo(b)},Fala,{{{pos}{PULINHO}}}{re.sub(r'[*]', troca, partes).replace(ASTERISCO, '*')}")
+        out.append(f"Dialogue: 1,{_tempo(a)},{_tempo(b)},Fala,{{{pos}{PULINHO}{_cabe(limpa(l), tam, w, em_pe, fonte)}}}{re.sub(r'[*]', troca, partes).replace(ASTERISCO, '*')}")
     escrever_texto(saida, "\n".join(out) + "\n")
     return saida

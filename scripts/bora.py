@@ -7,11 +7,11 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from bora_lib import banco, biblioteca, cenas, cortes, edl, estilo, fontes, legenda, projeto, publicar, qa, render, sincronia, shorts, sistema, som, thumb, transcricao, visuais, zoom  # noqa: E402
+from bora_lib import banco, biblioteca, cenas, cortes, destaque, edl, estilo, fontes, legenda, projeto, publicar, qa, render, sincronia, shorts, sistema, som, thumb, transcricao, visuais, zoom  # noqa: E402
 from bora_lib.caminhos import ErroBora  # noqa: E402
 
 # Cada módulo de comandos expõe registrar(subparsers). Entram aqui conforme forem criados.
-MODULOS: list = [sistema, estilo, fontes, visuais, projeto, sincronia, transcricao, cortes, edl, legenda, zoom, som, render, qa, thumb, cenas, shorts, biblioteca, publicar, banco]
+MODULOS: list = [sistema, estilo, fontes, visuais, projeto, sincronia, transcricao, cortes, edl, legenda, zoom, som, render, qa, thumb, cenas, shorts, biblioteca, publicar, banco, destaque]
 
 
 def mensagem_de_arquivo(e: OSError) -> str:

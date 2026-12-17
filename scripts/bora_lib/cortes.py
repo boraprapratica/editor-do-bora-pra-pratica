@@ -43,7 +43,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
 
-from . import estilo, revisao_html
+from . import escuta, estilo, revisao_html
 from .caminhos import ErroBora, pasta_projeto
 from .estilo import RITMOS
 from .projeto import Projeto, carregar, invalidar, so_campos
@@ -76,7 +76,7 @@ MULETA_SILENCIO_S = 0.10
 CORTE_MIN_S = 0.02  # tempos iguais no Whisper geram corte vazio: descarta
 FOLGA_FIM_S = 0.05  # o corte acaba até 50 ms antes da palavra que fica (no silêncio)
 CABECA_S = 0.08  # silêncio mantido antes da primeira palavra: o vídeo não pode abrir mudo (16/12)
-RABO_S = 0.50  # silêncio mantido depois da última palavra
+RABO_S = 1.0  # silêncio mantido depois da última palavra: o vídeo não acaba seco (notas da decupagem: ~1 s)
 
 ENFASE = {"muito", "nao", "sim", "nunca", "bem", "mais", "super", "tao", "ja", "logo", "tchau", "oi", "isso",
           "vai", "bora", "pronto", "calma", "corre"}
@@ -106,6 +106,8 @@ class Corte:
     texto: str
     motivo: str
     padrao: Literal["cortar", "marcar"]
+    # certeza decide a ação: alta corta; média corta e avisa pra conferir; baixa não corta, só marca
+    certeza: Literal["alta", "media", "baixa"] = "alta"
 
 
 def _por_fonte(palavras: list[dict]) -> list[tuple[str, list[dict]]]:
@@ -113,6 +115,15 @@ def _por_fonte(palavras: list[dict]) -> list[tuple[str, list[dict]]]:
     for w in palavras:
         grupos.setdefault(w.get("fonte", ""), []).append(w)
     return [(f, sorted(ws, key=lambda w: (w["ini"], w["fim"]))) for f, ws in grupos.items()]
+
+
+def _com_certeza(c: Corte, certeza: str) -> Corte:
+    """Põe a certeza e a ação que vem dela: alta corta, média corta e pede pra conferir, baixa só marca."""
+    c.certeza = certeza
+    c.padrao = "marcar" if certeza == "baixa" else "cortar"
+    if certeza == "media" and "confira" not in c.motivo:
+        c.motivo += "; corto, mas confira a emenda"
+    return c
 
 
 def _numerar(cortes: list[Corte]) -> list[Corte]:
@@ -219,7 +230,20 @@ def _texto(ws: list[dict]) -> str:
     return " ".join(w["palavra"] for w in ws)
 
 
-def _repeticoes_coladas(fonte: str, W: list[dict]) -> list[Corte]:
+REGULAR_MAX = 2.0  # repetição com 3 ou mais vezes e vãos parecidos (o maior até 2x o menor) é ênfase ("nunca, nunca, nunca")
+
+
+def _lados_colados(pf, W: list[dict], i: int, j: int) -> tuple[bool, bool]:
+    """(colada antes, colada depois) das palavras W[i:j] que sairiam, medido no som (sem silêncio de 30 ms entre
+    elas e a vizinha). Sem o som, nada é colado."""
+    if pf is None:
+        return False, False
+    antes = i > 0 and escuta.fronteira(pf, W[i - 1], W[i], fica_esq=True)[2]
+    depois = j < len(W) and escuta.fronteira(pf, W[j - 1], W[j], fica_esq=False)[2]
+    return bool(antes), bool(depois)
+
+
+def _repeticoes_coladas(fonte: str, W: list[dict], pf=None) -> list[Corte]:
     saida = []
     toks = [w["_t"] for w in W]
     i = 0
@@ -251,8 +275,12 @@ def _repeticoes_coladas(fonte: str, W: list[dict]) -> list[Corte]:
         n, vezes = achou
         fica = i + (vezes - 1) * n
         sai = W[i:fica]
-        # vírgula ou exclamação no fim da 1ª vez ("não, não", "e aí, e aí") parece de propósito
-        enfase = bool(re.search(r"[,!]$", W[i + n - 1]["palavra"].strip())) or (n == 1 and toks[i] in ENFASE)
+        # vírgula ou exclamação no fim da 1ª vez ("não, não", "e aí, e aí") parece de propósito; repetição regular
+        # (3 vezes ou mais, vãos parecidos, sem pergunta) também: gaguejo é rápido e irregular
+        vaos = [W[i + k * n]["ini"] - W[i + k * n - 1]["fim"] for k in range(1, vezes)]
+        regular = (vezes >= 3 and min(vaos) >= 0.05 and max(vaos) <= REGULAR_MAX * min(vaos)
+                   and "?" not in _texto(W[i:i + vezes * n]))
+        enfase = bool(re.search(r"[,!]$", W[i + n - 1]["palavra"].strip())) or (n == 1 and toks[i] in ENFASE) or regular
         padrao = "marcar" if enfase else "cortar"
         if n == 1:
             tipo = "gaguejo"
@@ -263,8 +291,17 @@ def _repeticoes_coladas(fonte: str, W: list[dict]) -> list[Corte]:
         if enfase:
             motivo += "; pode ser ênfase, por isso só marquei"
         ini, fim = _bordas(W, i, fica)
-        saida.append(Corte(id="", tipo=tipo, fonte=fonte, ini=ini, fim=fim,
-                           texto=_texto(sai), motivo=motivo, padrao=padrao))
+        c = Corte(id="", tipo=tipo, fonte=fonte, ini=ini, fim=fim, texto=_texto(sai), motivo=motivo, padrao=padrao)
+        if enfase:
+            c.certeza = "baixa"
+        else:
+            colada_antes, colada_depois = _lados_colados(pf, W, i, fica)
+            if colada_antes and colada_depois:  # sem pausa dos dois lados: cortar deixa meia palavra
+                c.motivo += "; está grudado nas palavras dos dois lados e cortar deixaria meia palavra, por isso só marquei"
+                _com_certeza(c, "baixa")
+            elif colada_antes or colada_depois:
+                _com_certeza(c, "media")
+        saida.append(c)
         i = fica
     return saida
 
@@ -326,18 +363,24 @@ def _retakes(fonte: str, W: list[dict]) -> list[Corte]:
         if not cortar:
             motivo += "; não tenho certeza, por isso só marquei"
         ini, fim = _bordas(W, ai, aj)
-        saida.append(Corte(id="", tipo="comeco_falso" if falso else "repeticao", fonte=fonte, ini=ini, fim=fim,
-                           texto=_texto(W[ai:aj]), motivo=motivo, padrao="cortar" if cortar else "marcar"))
+        c = Corte(id="", tipo="comeco_falso" if falso else "repeticao", fonte=fonte, ini=ini, fim=fim,
+                  texto=_texto(W[ai:aj]), motivo=motivo, padrao="cortar" if cortar else "marcar")
+        # alta: começo falso ou frase quase igual; média: cortável mas com mais diferença (corta e avisa)
+        saida.append(_com_certeza(c, "baixa" if not cortar else "alta" if falso or r["jaccard"] >= J_CORTAR else "media"))
     return saida
 
 
-def propor_repeticoes(palavras: list[dict]) -> list[Corte]:
-    """Gaguejo, repetição e começo falso. Fica sempre a última tentativa completa."""
+def propor_repeticoes(palavras: list[dict], perfis: dict | None = None) -> list[Corte]:
+    """Gaguejo, repetição e começo falso. Fica sempre a última tentativa completa. perfis (o som de cada fonte,
+    de energias_do_projeto): gaguejo grudado nas palavras dos dois lados só é marcado."""
     saida: list[Corte] = []
+    perfis = perfis or {}
     for fonte, ws in _por_fonte(palavras):
         W = [dict(w, _t=normalizar(w["palavra"])) for w in ws]
         W = [w for w in W if w["_t"]]
-        achados = sorted(_repeticoes_coladas(fonte, W) + _retakes(fonte, W), key=lambda c: (c.ini, c.fim))
+        pf = perfis.get(fonte)
+        pf = pf if isinstance(pf, escuta.Perfil) else None
+        achados = sorted(_repeticoes_coladas(fonte, W, pf) + _retakes(fonte, W), key=lambda c: (c.ini, c.fim))
         saida += _sem_contidos([c for c in achados if c.fim - c.ini >= CORTE_MIN_S])
     return _numerar(saida)
 
@@ -369,7 +412,9 @@ def recados(palavras: list[dict]) -> list[dict]:
 def ler_leitura(texto: str, palavras: list[dict]) -> list[Corte]:
     """Cortes que o Claude achou lendo a fala, um por linha: "41.62 > 59.18 : errou e refez".
 
-    O 1º tempo é o começo da primeira palavra que sai e o 2º, o da primeira palavra que fica ("fim" = até o final).
+    O 1º tempo é o começo da primeira palavra que sai ("0" ou "inicio" = desde o começo) e o 2º, o da primeira palavra
+    que fica ("fim" = até o final).
+    Com "?" no lugar do ":" ("41.62 > 59.18 ? parece retake"), a certeza é média: corta e pede pra conferir.
     Com mais de um arquivo, a linha começa com o nome dele: "f2 41.62 > 59.18 : ..."."""
     from .transcricao import ler_tempo
     fontes = dict(_por_fonte(palavras))
@@ -377,16 +422,21 @@ def ler_leitura(texto: str, palavras: list[dict]) -> list[Corte]:
     for n, linha in enumerate(texto.splitlines(), 1):
         if not linha.strip() or linha.strip().startswith("#"):
             continue
-        m = re.fullmatch(r"\s*(?:(f\d+)\s+)?([\d:.,]+)\s*>\s*([\d:.,]+|fim)\s*:\s*(.+?)\s*", linha)
+        m = re.fullmatch(r"\s*(?:(f\d+)\s+)?([\d:.,]+|in[ií]cio)\s*>\s*([\d:.,]+|fim)\s*([:?])\s*(.+?)\s*", linha)
         if not m:
-            raise ErroBora(f"Não entendi a linha {n} da leitura: '{linha.strip()}'. O formato é: 41.62 > 59.18 : motivo.")
+            raise ErroBora(f"Não entendi a linha {n} da leitura: '{linha.strip()}'. O formato é: 41.62 > 59.18 : motivo "
+                           "(ou com ? no lugar do : quando não tem certeza).")
         fonte = m[1] or next(iter(fontes))
         if fonte not in fontes:
             raise ErroBora(f"A linha {n} da leitura fala do arquivo {fonte}, que não existe neste projeto.")
         W = fontes[fonte]
 
         def acha(s: str) -> int:
+            if s.lower() in ("inicio", "início"):
+                return 0
             t = ler_tempo(s.replace(",", "."))
+            if t <= W[0]["ini"] + .06:  # "0" (ou antes da 1ª palavra): desde o começo do áudio
+                return 0
             k = min(range(len(W)), key=lambda i: abs(W[i]["ini"] - t))
             if abs(W[k]["ini"] - t) > .06:
                 raise ErroBora(f"Na linha {n} da leitura, nenhuma palavra começa em {s}. A mais perto é \"{W[k]['palavra']}\", em "
@@ -400,7 +450,8 @@ def ler_leitura(texto: str, palavras: list[dict]) -> list[Corte]:
             ini, fim = _bordas(W, a, b)
         else:
             ini, fim = round((W[a - 1]["fim"] + W[a]["ini"]) / 2 if a else W[a]["ini"], 3), round(W[-1]["fim"], 3)
-        saida.append(Corte(id="", tipo="leitura", fonte=fonte, ini=ini, fim=fim, texto=_texto(W[a:b]), motivo=m[4], padrao="cortar"))
+        c = Corte(id="", tipo="leitura", fonte=fonte, ini=ini, fim=fim, texto=_texto(W[a:b]), motivo=m[5], padrao="cortar")
+        saida.append(_com_certeza(c, "media" if m[4] == "?" else "alta"))
     return saida
 
 
@@ -558,17 +609,189 @@ def bordas_no_silencio(c: dict, ws: list[dict], en: Energia | None) -> tuple[flo
     return novo_ini, novo_fim
 
 
+# ---------------- cortes pelo som (escuta) ----------------
+
+# Respiro por corte: o silêncio que fica numa emenda (depois da fala + antes da próxima fala). Referência das notas
+# (3 rodadas de revisão de um editor): com tela ou legenda na frente, 4 a 5 quadros a 24 fps (0,17 a 0,21 s); com a
+# câmera cheia, 2 a 3; nunca mais de 8 (0,33 s). O nosso vídeo gravado sempre sai com legenda queimada, então vale a
+# conta "com tela": o respiro é o "mantida" do ritmo do canal (enxuto 0,20 s, médio 0,24 s), com teto de 8 quadros.
+RESPIRO_MAX_S = 8 / 24
+RESPIRO_ANTES_S = 0.05  # do respiro, o que fica antes da próxima fala (o resto fica depois da fala)
+PAUSA_MEIO_FRASE_S = 0.40  # pausa no meio da frase é ritmo de propósito: só sai se tiver 0,40 s ou mais
+ECONOMIA_MIN_S = 0.08  # corte de pausa que economiza menos que isso não vale a emenda
+PAUSA_DRAMATICA_MAX_S = 0.8  # pausa até 0,8 s antes de um número fica (é suspense)
+# trechos picotados: em vez de virar uma sequência de emendas, a pausa fica (corte editorial nunca é desfeito)
+TRECHO_CURTO_S, TRECHO_CURTO_PAUSA_S = 0.9, 0.35
+FRAGMENTO_S, FRAGMENTO_PAUSA_S = 0.4, 0.6
+DOIS_CURTOS_PAUSA_S = 0.45
+_FIM_DE_FRASE = re.compile(r"[.!?…:;][\"'”»)\]]*$")
+_NUMEROS = set(("dois tres quatro cinco seis sete oito nove dez onze doze treze catorze quatorze quinze dezesseis "
+                "dezessete dezoito dezenove vinte trinta quarenta cinquenta sessenta setenta oitenta noventa cem cento "
+                "duzentos trezentos quatrocentos quinhentos mil milhao milhoes bilhao bilhoes trilhao metade dobro "
+                "triplo").split())
+
+
+def _e_numero(palavra: str) -> bool:
+    n = normalizar(palavra)
+    return bool(re.search(r"\d", palavra)) or n in _NUMEROS
+
+
+def respiro_do_ritmo(ritmo: str) -> tuple[float, float]:
+    """(depois da fala, antes da próxima fala) que ficam em cada corte, em segundos."""
+    total = min(RITMOS[ritmo][0], RESPIRO_MAX_S)
+    antes = min(RESPIRO_ANTES_S, total / 2)
+    return total - antes, antes
+
+
+def plano_pelo_som(ws: list[dict], pf: escuta.Perfil, ritmo: str, dur: float | None, sai: list[bool],
+                   aprovados: list[tuple[float, float]] | None = None) -> tuple[list[tuple[float, float, str]], list[dict]]:
+    """O que sai de uma fonte, com as bordas decididas pelo som: [(ini, fim, tipo)] e as palavras com ini_som e
+    fim_som (e "sai").
+
+    ws: as palavras da fonte em ordem; sai[k]: a palavra k foi cortada (corte aprovado). Tipos: "cabeca", "rabo",
+    "pausa" e "corte" (emenda de corte aprovado). Em cada emenda fica o respiro do ritmo (depois + antes da fala);
+    se um lado não tem silêncio (palavra grudada na que sai), o corte vai pro vale de volume entre as duas e o
+    outro lado compensa o respiro. aprovados: (ini, fim) dos cortes aprovados desta fonte. Fala firme que não é de
+    nenhuma palavra que sai nem está dentro de um corte aprovado (som que a transcrição não pegou) nunca é cortada."""
+    if ritmo not in RITMOS:
+        raise ErroBora(f"Ritmo '{ritmo}' não existe. Use um destes: {', '.join(RITMOS)}.")
+    _, maxima = RITMOS[ritmo]
+    depois, antes = respiro_do_ritmo(ritmo)
+    total = depois + antes
+    wb = escuta.bordas_das_palavras(pf, ws, dur)
+    for w, s in zip(wb, sai):
+        w["sai"] = bool(s)
+    fica = [k for k, s in enumerate(sai) if not s]
+    if not fica:
+        return ([(0.0, dur, "corte")] if dur else []), wb
+    rem: list[tuple[float, float, str]] = []
+
+    def lado_esquerdo(a: dict, x: dict) -> tuple[float, float]:
+        """(onde a fala que fica acaba, silêncio livre depois dela) antes da palavra x, que sai."""
+        fim, ini_x, _colada = escuta.fronteira(pf, a, x, fica_esq=True)
+        a["fim_som"], x["ini_som"] = fim, max(ini_x, fim)
+        return fim, x["ini_som"] - fim
+
+    def lado_direito(b: dict, y: dict) -> tuple[float, float]:
+        """(onde a fala que fica começa, silêncio livre antes dela) depois da palavra y, que sai."""
+        fim_y, ini, _colada = escuta.fronteira(pf, y, b, fica_esq=False, desde=y["ini_som"])
+        y["fim_som"], b["ini_som"] = min(fim_y, ini), ini
+        return ini, ini - y["fim_som"]
+
+    # começo do arquivo
+    prim = wb[fica[0]]
+    if fica[0] > 0:
+        ini, livre = lado_direito(prim, wb[fica[0] - 1])
+        rem.append((0.0, ini - min(CABECA_S, livre), "corte"))
+    elif prim["ini_som"] - CABECA_S > 0.05:
+        rem.append((0.0, prim["ini_som"] - CABECA_S, "cabeca"))
+    # entre as palavras que ficam
+    for i, j in zip(fica, fica[1:]):
+        a, b = wb[i], wb[j]
+        if j > i + 1:  # emenda de corte aprovado
+            fim_a, livre_a = lado_esquerdo(a, wb[i + 1])
+            ini_b, livre_b = lado_direito(b, wb[j - 1])
+            cauda, cabeca = min(depois, livre_a), min(antes, livre_b)
+            falta = total - cauda - cabeca
+            extra = min(falta, livre_a - cauda)
+            cauda, falta = cauda + extra, falta - extra
+            cabeca += min(falta, livre_b - cabeca)
+            if ini_b - cabeca > fim_a + cauda:
+                rem.append((fim_a + cauda, ini_b - cabeca, "corte"))
+            continue
+        vao = b["ini_som"] - a["fim_som"]
+        limite = maxima if _FIM_DE_FRASE.search(a["palavra"].strip()) else max(maxima, PAUSA_MEIO_FRASE_S)
+        if _e_numero(b["palavra"]) and vao <= PAUSA_DRAMATICA_MAX_S:
+            continue
+        if vao > limite + 1e-6 and vao - total >= ECONOMIA_MIN_S - 1e-6:
+            rem.append((a["fim_som"] + depois, b["ini_som"] - antes, "pausa"))
+    # fim do arquivo
+    ult = wb[fica[-1]]
+    if fica[-1] < len(wb) - 1:
+        fim, livre = lado_esquerdo(ult, wb[fica[-1] + 1])
+        rem.append((fim + min(RABO_S, livre), dur if dur is not None else wb[-1]["fim_som"], "corte"))
+    elif dur is not None and dur - ult["fim_som"] - RABO_S > 1e-6:
+        rem.append((ult["fim_som"] + RABO_S, dur, "rabo"))
+    j = escuta.FRONTEIRA_JANELA_S  # o som da palavra que sai vale até 0,35 s além do tempo do Whisper
+    liberado = list(aprovados or []) + [(min(w["ini"], max(w["ini_som"], w["ini"] - j)), max(w["fim"], min(w["fim_som"], w["fim"] + j)))
+                                         for w in wb if w["sai"]]
+    rem = _sem_fala_de_fora(rem, pf, liberado, depois, antes)
+    rem = [(round(a, 3), round(b, 3), t) for a, b, t in rem if b - a > 1e-6]
+    return _sem_picotado(rem, dur, total), wb
+
+
+def _sem_fala_de_fora(rem: list[tuple[float, float, str]], pf: escuta.Perfil, liberado: list[tuple[float, float]],
+                      depois: float, antes: float) -> list[tuple[float, float, str]]:
+    """Parte o corte onde ele pegaria fala firme que não é de palavra que sai (som que a transcrição não pegou):
+    essa fala fica, com o respiro em volta. Corte de pausa que sobra com menos de 0,05 s some."""
+    saida = []
+    for a, b, tipo in rem:
+        partes = [(a, b)]
+        for s0, s1 in escuta.falas_solidas(pf, a, b):
+            fora = [(s0, s1)]  # a fala firme menos o que pode sair
+            for la, lb in liberado:
+                fora = [(x, y) for x0, y0 in fora for x, y in ((x0, min(y0, la)), (max(x0, lb), y0)) if y - x > 0.05]
+            for f0, f1 in fora:
+                novas = []
+                for x, y in partes:
+                    if f1 <= x or f0 >= y:
+                        novas.append((x, y))
+                        continue
+                    if f0 - antes > x:
+                        novas.append((x, f0 - antes))
+                    if f1 + depois < y:
+                        novas.append((f1 + depois, y))
+                partes = novas
+        minimo = 0.05 if tipo in ("pausa", "cabeca", "rabo") else 1e-6
+        saida += [(x, y, tipo) for x, y in partes if y - x > minimo]
+    return saida
+
+
+def _sem_picotado(rem: list[tuple[float, float, str]], dur: float | None,
+                  respiro: float) -> list[tuple[float, float, str]]:
+    """Tira o corte de pausa que deixaria um trecho curto demais entre duas emendas (a pausa fica inteira).
+    respiro: o que o corte de pausa deixa da pausa (então a pausa inteira é o corte mais isso)."""
+    rem = sorted(rem)
+    while True:
+        fim_total = dur if dur is not None else (rem[-1][1] if rem else 0.0)
+        pior = None
+        for k, (a, b, tipo) in enumerate(rem):
+            if tipo != "pausa":
+                continue
+            esq = a - (rem[k - 1][1] if k > 0 else 0.0)
+            dir_ = (rem[k + 1][0] if k + 1 < len(rem) else fim_total) - b
+            vao = b - a
+            pausa = vao + respiro
+            curto = min(esq, dir_)
+            if ((curto < TRECHO_CURTO_S and pausa <= TRECHO_CURTO_PAUSA_S + 1e-6)
+                    or (curto < FRAGMENTO_S and pausa <= FRAGMENTO_PAUSA_S + 1e-6)
+                    or (esq < TRECHO_CURTO_S and dir_ < TRECHO_CURTO_S and pausa <= DOIS_CURTOS_PAUSA_S + 1e-6)):
+                if pior is None or vao < pior[1]:
+                    pior = (k, vao)
+        if pior is None:
+            return rem
+        rem.pop(pior[0])
+
+
 def pausas(palavras: list[dict], ritmo: str, dur_por_fonte: dict[str, float],
            energias: dict[str, Energia] | None = None) -> list[tuple[str, float, float]]:
     """Trechos de silêncio a tirar: (fonte, ini, fim). Aplicados sozinhos, sem aprovação um a um.
 
-    energias (energia_da_fala de cada fonte): as pontas de cada corte ficam no silêncio de verdade, com a margem do
-    ritmo; pausa cujo silêncio de verdade não passa do máximo do ritmo não é cortada. Sem energia, só as palavras."""
+    energias: com o perfil da fala (escuta.Perfil, o que energias_do_projeto dá), as bordas vêm do som de cada
+    palavra (plano_pelo_som). Com a energia simples (energia_da_fala), as pontas de cada corte ficam no silêncio de
+    verdade, com a margem do ritmo. Sem nada, só as palavras."""
     if ritmo not in RITMOS:
         raise ErroBora(f"Ritmo '{ritmo}' não existe. Use um destes: {', '.join(RITMOS)}.")
     mantida, maxima = RITMOS[ritmo]
     energias = energias or {}
     saida = []
+    com_som = [f for f, en in energias.items() if isinstance(en, escuta.Perfil)]
+    for fonte in com_som:
+        ws = sorted((w for w in palavras if w.get("fonte", "") == fonte), key=lambda w: (w["ini"], w["fim"]))
+        if ws:
+            rem, _ = plano_pelo_som(ws, energias[fonte], ritmo, dur_por_fonte.get(fonte), [False] * len(ws))
+            saida += [(fonte, a, b) for a, b, _t in rem]
+    palavras = [w for w in palavras if w.get("fonte", "") not in com_som]
 
     def por(fonte: str, a: float, b: float, margem_esq: float | None, margem_dir: float | None) -> None:
         en = energias.get(fonte)
@@ -599,14 +822,14 @@ def pausas(palavras: list[dict], ritmo: str, dur_por_fonte: dict[str, float],
     return saida
 
 
-def energias_do_projeto(p: Projeto) -> dict[str, Energia]:
-    """Energia da fala de cada fonte que já tem trabalho/fala-<id>.wav (feito no transcrever). Sem o arquivo, avisa:
-    os cortes de pausa dessa fonte ficam só com o tempo das palavras."""
+def energias_do_projeto(p: Projeto) -> dict[str, escuta.Perfil]:
+    """O som da fala (escuta.Perfil) de cada fonte que já tem trabalho/fala-<id>.wav (feito no transcrever). Sem o
+    arquivo, avisa: os cortes dessa fonte ficam só com o tempo das palavras."""
     saida = {}
     for f in p.fontes:
         wav = p.caminho(f"trabalho/fala-{f.id}.wav")
         if wav.exists():
-            saida[f.id] = energia_da_fala(wav)
+            saida[f.id] = escuta.perfil_da_fala(wav)
         else:
             print(f"Aviso: não achei o arquivo trabalho/fala-{f.id}.wav, então os cortes de pausa de {f.id} usam só o "
                   "tempo das palavras e podem comer o começo de alguma palavra. Para refazer esse arquivo, rode o "
@@ -667,11 +890,13 @@ def _propor(p: Projeto, muletas_opcionais: bool = False, leitura: str = "") -> t
     palavras = _ler_palavras(p)
     ritmo = _ritmo(p)
     ordem = {f.id: k for k, f in enumerate(p.fontes)}
-    achados = propor_repeticoes(palavras) + propor_muletas(palavras, muletas_opcionais) + ler_leitura(leitura, palavras)
+    perfis = energias_do_projeto(p)
+    achados = (propor_repeticoes(palavras, perfis) + propor_muletas(palavras, muletas_opcionais)
+               + ler_leitura(leitura, palavras))
     achados.sort(key=lambda c: (ordem.get(c.fonte, len(ordem)), c.fonte, c.ini, c.fim))
     cortes = _numerar(_sem_contidos(achados))
 
-    pz = pausas(palavras, ritmo, {f.id: (f.info or {}).get("dur") for f in p.fontes}, energias_do_projeto(p))
+    pz = pausas(palavras, ritmo, {f.id: (f.info or {}).get("dur") for f in p.fontes}, perfis)
     resumo_pausas = {"quantidade": len(pz), "segundos": round(sum(b - a for _, a, b in pz), 1)}
     linha = _linha_pausas(ritmo, resumo_pausas["quantidade"], resumo_pausas["segundos"])
 

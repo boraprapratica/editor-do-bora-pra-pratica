@@ -153,7 +153,7 @@ O roteiro completo está em `modos/video-gravado.md`. Abra cada etapa só quando
 | Projeto e transcrição | `etapas/02-transcrever.md` | `novo`, `inventario`, `sincronizar`, `transcrever` |
 | Cortes | `etapas/03-cortes.md` | `propor-cortes`, `texto`, `aprovar`, `cortar` |
 | Legenda | `etapas/04-legenda.md` | `legendar` |
-| Zoom e prévia | `etapas/05-motion.md` | `zoom`, `previa` |
+| Zoom, destaques e prévia | `etapas/05-motion.md` | `zoom`, `destaque`, `previa` |
 | Cenas animadas (o que mais melhora o vídeo) | `etapas/05b-cenas.md` | `cena nova`, `cena montar`, `cena aprovar` |
 | Estilos de animação 13 a 26 (só quando a pessoa escolheu um deles) | `etapas/05c-estilos-de-animacao.md` | os mesmos da 05b |
 | Estilos de filme (vaporwave, gibi, mangá...: pasta `estilos-filme/`) | `etapas/05d-estilos-de-filme.md` | `cena nova --filme`, `cena montar` |

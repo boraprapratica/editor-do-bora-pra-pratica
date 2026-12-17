@@ -151,3 +151,58 @@ def test_cli_zoom(bora_home_tmp, tmp_path):
     assert (z["w"], z["h"]) == (1280, 720) and z["fps"] == [60, 1]
     assert [i["z"] for i in z["plano"]] == [1.0, 1.25, 1.18]
     assert bora.main(["zoom", "--projeto", "meu", "--enfase", "abc"]) == 2
+
+
+# ---------------- rosto e zoom sob o texto ----------------
+
+def test_zoom_sob_o_texto_sobe_deriva_e_volta():
+    a, b = 2.0, 5.0
+    assert zoom.zoom_texto_em(a, b, 1.9) == 0.0 and zoom.zoom_texto_em(a, b, 5.0) == 0.0
+    assert zoom.zoom_texto_em(a, b, a + zoom.TEXTO_SOBE_S) == pytest.approx(0.15, abs=0.002)  # chegou em 1,15
+    assert zoom.zoom_texto_em(a, b, 0.5 * a + 0.1) == 0.0
+    meio_subida = zoom.zoom_texto_em(a, b, a + zoom.TEXTO_SOBE_S / 2)
+    assert meio_subida > 0.15 * 0.8  # saída cúbica: arranca rápido e chega macio
+    antes_de_descer = zoom.zoom_texto_em(a, b, b - zoom.TEXTO_DESCE_S)
+    assert antes_de_descer == pytest.approx(0.17, abs=0.002)  # deriva devagar até 1,17
+    assert zoom.zoom_texto_em(a, b, b - 0.01) < 0.005  # e volta a 1
+    # janela curta: subida e descida com no máximo 1/3 dela cada
+    assert zoom.zoom_texto_em(0, 1.2, 0.4) == pytest.approx(0.15, abs=0.002)
+
+
+def test_textos_perto_viram_uma_janela():
+    ts = [{"entra": 1.0, "ate": 3.0}, {"entra": 3.5, "ate": 5.0}, {"entra": 9.0, "ate": 11.0, "lado": "esquerda"}]
+    assert zoom.janelas_texto(ts) == [(1.0, 5.0, 1), (9.0, 11.0, -1)]
+
+
+def test_texto_empurra_a_pessoa_pro_outro_lado():
+    pts = {"px": [(0.0, 0.47)], "py": [(0.0, 0.0)]}
+    z0, x0, _ = zoom.enquadramento([], 3.0, pts, [])
+    assert z0 == 1.0
+    z, x, y = zoom.enquadramento([], 3.0, pts, [{"entra": 2.0, "ate": 6.0, "lado": "direita"}])
+    assert z == pytest.approx(1.15 + 0.02 * zoom._suave((3.0 - 2.75) / (4 - 0.75 - 0.58)), abs=1e-6)
+    tela_rosto = (0.47 - x) * z  # onde o meio do rosto aparece na tela
+    assert tela_rosto == pytest.approx(0.47 - zoom.DESLOCA * (z - 1), abs=1e-6)  # foi pra esquerda, longe do texto
+    z, x, _ = zoom.enquadramento([], 3.0, pts, [{"entra": 2.0, "ate": 6.0, "lado": "esquerda"}])
+    assert (0.47 - x) * z > 0.47
+
+
+def test_filtro_com_rosto_e_texto_igual_ao_enquadramento(tmp_path):
+    entrada = gerar_clipe(tmp_path / "e.mp4", fps="30/1", dur=4, faixas_audio=0)
+    plano = [{"ini": 0.0, "fim": 1.0, "z": 1.0}, {"ini": 1.0, "fim": 4.0, "z": 1.12}]
+    pts = {"px": [(0.0, 0.3), (4.0, 0.36)], "py": [(0.0, 0.1)]}
+    textos = [{"entra": 1.5, "ate": 3.8, "lado": "direita"}]
+    f = zoom.filtro_zoompan(plano, 1280, 720, 30, 1, pts, textos)
+    assert zoom.filtro_zoompan([], 1280, 720, 30, 1, pts, []) == ""
+    assert zoom.filtro_zoompan([], 1280, 720, 30, 1, None, textos) != ""  # o texto sozinho já dá zoom
+
+    def quadro(vf, n):
+        r = subprocess.run(["ffmpeg", "-loglevel", "error", "-i", str(entrada), "-vf", f"{vf},select=eq(n\\,{n})",
+                            "-frames:v", "1", "-f", "rawvideo", "-pix_fmt", "gray", "-"], capture_output=True, check=True)
+        return np.frombuffer(r.stdout, dtype=np.uint8).astype(int)
+
+    for n in (45, 75, 100):  # subindo, no alto, quase no fim
+        z, x, y = zoom.enquadramento(plano, n / 30, pts, textos)
+        a = quadro(f, n)
+        b = quadro(",".join(zoom.recorte_zoom(z, 1280, 720, x, y)), n)
+        errado = quadro(",".join(zoom.recorte_zoom(z, 1280, 720)), n)
+        assert np.abs(a - b).mean() < np.abs(a - errado).mean() / 3, n

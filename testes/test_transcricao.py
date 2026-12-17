@@ -116,6 +116,22 @@ def test_buracos_com_voz(tmp_path):
     assert transcricao.buracos_com_voz(cobertas, wav) == []
 
 
+def test_respiracao_e_ruido_nao_sao_buraco_com_voz(tmp_path):
+    # sala barulhenta (ruído a -45 dB em toda parte) e uma respiração forte (ruído grave, sem voz, a -30 dB) sem
+    # palavra: não é fala, não volta pro Whisper. A fala de verdade (tom de 150 Hz) sem palavra é buraco
+    rng = np.random.default_rng(4)
+    t = np.arange(SR * 6) / SR
+    x = rng.normal(0, 10 ** (-45 / 20), len(t))
+    resp = (t >= 1.0) & (t < 1.8)
+    grave = np.convolve(rng.normal(0, 1, len(t)), np.ones(40) / 40, mode="same")
+    x[resp] += grave[resp] / np.std(grave[resp]) * 10 ** (-30 / 20)
+    voz = (t >= 3.0) & (t < 4.0)
+    x[voz] += 0.3 * np.sin(2 * np.pi * 150 * t[voz])
+    wav = _wav(tmp_path / "f.wav", x)
+    b = transcricao.buracos_com_voz([], wav)
+    assert len(b) == 1 and b[0][0] == pytest.approx(3.0, abs=0.1) and b[0][1] == pytest.approx(4.0, abs=0.1)
+
+
 def test_buraco_e_retranscrito(falso, tmp_path):
     t = np.arange(SR * 4) / SR
     x = np.where((t >= 2.0) & (t < 3.0), 0.3 * np.sin(2 * np.pi * 300 * t), 0.0)

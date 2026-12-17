@@ -578,3 +578,15 @@ def test_render_converte_cor_bt601_e_faixa_cheia(bora_home_tmp, tmp_path, matriz
                         "-of", "csv=p=0", str(saida)], capture_output=True, text=True, check=True)
     assert r.stdout.strip() == "tv"
     assert np.abs(_rgb_do_meio(saida) - fonte).max() <= 3, (_rgb_do_meio(saida), fonte)
+
+
+def test_legenda_some_enquanto_o_texto_grande_esta_na_tela(tmp_path):
+    from bora_lib.render import legenda_sem_os_textos
+    ass = tmp_path / "legenda.ass"
+    ass.write_text("[Events]\nDialogue: 0,0:00:01.00,0:00:02.00,Leg,,0,0,0,,ANTES\n"
+                   "Dialogue: 0,0:00:32.50,0:00:33.10,Leg,,0,0,0,,DE NOVEMBRO\n"
+                   "Dialogue: 0,0:00:36.00,0:00:37.00,Leg,,0,0,0,,DEPOIS\n", encoding="utf-8")
+    saida = legenda_sem_os_textos(ass, [(32.7, 35.2)], tmp_path / "com-textos.ass")
+    texto = saida.read_text(encoding="utf-8")
+    assert "ANTES" in texto and "DEPOIS" in texto and "NOVEMBRO" not in texto
+    assert legenda_sem_os_textos(ass, [], tmp_path / "x.ass") == ass

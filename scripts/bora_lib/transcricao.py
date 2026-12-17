@@ -150,32 +150,23 @@ def _ler_salvo(caminho: Path):
         return None
 
 
-def buracos_com_voz(palavras: list[dict], fala_wav: Path, *, limiar_db: float = -35.0,
-                    min_s: float = 0.4) -> list[tuple[float, float]]:
-    """Trechos com energia acima do limiar e sem nenhuma palavra transcrita."""
-    import numpy as np
+def buracos_com_voz(palavras: list[dict], fala_wav: Path, *, min_s: float = 0.4) -> list[tuple[float, float]]:
+    """Trechos com fala firme e sem nenhuma palavra transcrita (pra ouvir de novo).
 
-    x, sr = _ler_wav(Path(fala_wav))
-    passo = max(1, int(sr * 0.05))
-    n = len(x) // passo
-    if n == 0:
-        return []
-    quadros = x[: n * passo].reshape(n, passo)
-    db = 20 * np.log10(np.sqrt((quadros ** 2).mean(axis=1)) + 1e-9)
-    ativo = db > min(limiar_db, max(-50.0, float(np.percentile(db, 95)) - 20))  # microfone baixo: o limiar desce junto com a voz
-    for w in palavras:
-        a = max(0, int(w["ini"] / 0.05))
-        b = min(n, int(math.ceil(w["fim"] / 0.05)))
-        ativo[a:b] = False
-    saida, ini = [], None
-    for i in range(n + 1):
-        on = i < n and ativo[i]
-        if on and ini is None:
-            ini = i
-        elif not on and ini is not None:
-            if (i - ini) * 0.05 >= min_s:
-                saida.append((round(ini * 0.05, 3), round(i * 0.05, 3)))
-            ini = None
+    Fala firme vem da escuta (escuta.falas_solidas): voz acima do piso de ruído do arquivo, e não só volume. Assim a
+    respiração e o ruído de uma sala barulhenta não viram "buraco com voz" (o Whisper inventava palavra ali)."""
+    from . import escuta
+
+    pf = escuta.perfil_da_fala(Path(fala_wav))
+    dur = len(pf.db) * escuta.PASSO_S
+    livres = [(0.0, dur)]
+    for w in sorted(palavras, key=lambda w: w["ini"]):
+        livres = [(x, y) for a, b in livres for x, y in ((a, min(b, w["ini"])), (max(a, w["fim"]), b)) if y - x > 1e-6]
+    saida = []
+    for a, b in livres:
+        for x, y in escuta.falas_solidas(pf, a, b):
+            if y - x >= min_s - 1e-6:
+                saida.append((round(x, 3), round(y, 3)))
     return saida
 
 

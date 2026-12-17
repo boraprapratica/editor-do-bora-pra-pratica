@@ -76,7 +76,7 @@ def test_estilos_caixa_meio_tela(tmp_path):
     e2 = dataclasses.replace(e2, formato="tela")
     t2 = legenda.gerar_ass([P("a", 0, .3)], e2, 1920, 1080, tmp_path / "m.ass").read_text(encoding="utf-8")
     est2 = [l for l in t2.splitlines() if l.startswith("Style:")][0].split(",")
-    assert est2[15] == "1" and est2[16] == "4" and est2[17] == "0" and est2[18] == "2" and est2[21] == "65"
+    assert est2[15] == "1" and est2[16] == "5" and est2[17] == "0" and est2[18] == "2" and est2[21] == "65"
 
 
 def test_lista_vazia_gera_ass_valido(tmp_path):
@@ -177,3 +177,52 @@ def test_legendar_recusa_cor_fora_do_formato(bora_home_tmp, tmp_path, capsys):
     assert bora.main(["legendar", "--projeto", "cor"]) == 2
     assert "#RRGGBB" in capsys.readouterr().out
     assert not p.caminho("trabalho/legenda.ass").exists()
+
+
+def _estilo_linha(t):
+    return [l for l in t.splitlines() if l.startswith("Style:")][0].split(",")
+
+
+def test_legenda_do_video_gravado_maior(tmp_path):
+    # o dono achou a legenda pequena (16/12): 20% maior que o tamanho do estilo
+    t = legenda.gerar_ass([P("a", 0, .3)], _estilo(), 1920, 1080, tmp_path / "l.ass").read_text(encoding="utf-8")
+    assert int(_estilo_linha(t)[2]) == round(carregar_preset("bora").legenda.tamanho * 1.2)
+
+
+def test_linha_comprida_diminui_e_nao_encosta_na_borda(tmp_path):
+    ps = [P("inconstitucionalissimamente", 0, .5), P("extraordinariamente", .5, 1.0)]
+    t = legenda.gerar_ass(ps, _estilo(palavras_por_vez=2), 1920, 1080, tmp_path / "l.ass").read_text(encoding="utf-8")
+    tam = int(_estilo_linha(t)[2])
+    d = [l for l in t.splitlines() if l.startswith("Dialogue:")]
+    menor = [int(x) for x in __import__("re").findall(r"\\fs(\d+)", d[0])]
+    assert menor and menor[0] < tam
+    texto = "INCONSTITUCIONALISSIMAMENTE EXTRAORDINARIAMENTE"
+    assert len(texto) * menor[0] * legenda.LETRA[0] <= 1920 * (1 - 2 * legenda.MARGEM_LADO)
+    curta = legenda.gerar_ass([P("oi", 0, .3)], _estilo(), 1920, 1080, tmp_path / "m.ass").read_text(encoding="utf-8")
+    assert "\\fs" not in curta  # a que cabe fica no tamanho do estilo
+
+
+def test_short_em_pe_fica_na_area_segura(tmp_path):
+    t = legenda.gerar_ass([P("a", 0, .3)], _estilo(), 1080, 1920, tmp_path / "l.ass").read_text(encoding="utf-8")
+    e = _estilo_linha(t)
+    assert int(e[21]) >= 0.2 * 1920  # acima do título e do nome do canal que o YouTube põe embaixo
+    assert int(e[20]) >= 0.12 * 1080  # longe dos botões da direita
+
+
+def test_legenda_entra_com_o_som(tmp_path):
+    # voz: silêncio até 1,0 s, fala de 1,0 a 2,0 s; o reconhecimento marcou a palavra em 0,7 s
+    import numpy as np
+    import wave
+    sr = 16000
+    a = np.zeros(int(2.5 * sr), np.float32)
+    tt = np.arange(int(1.0 * sr)) / sr
+    a[sr:2 * sr] = 0.5 * np.sin(2 * np.pi * 220 * tt)
+    voz = tmp_path / "voz.wav"
+    with wave.open(str(voz), "wb") as f:
+        f.setnchannels(1); f.setsampwidth(2); f.setframerate(sr)
+        f.writeframes((a * 32767).astype("<i2").tobytes())
+    t = legenda.gerar_ass([P("agora", 0.7, 1.6)], _estilo(), 1920, 1080, tmp_path / "l.ass", voz).read_text(encoding="utf-8")
+    ini = [l for l in t.splitlines() if l.startswith("Dialogue:")][0].split(",")[1]
+    assert ini in ("0:00:00.98", "0:00:00.99", "0:00:01.00")
+    sem = legenda.gerar_ass([P("agora", 0.7, 1.6)], _estilo(), 1920, 1080, tmp_path / "m.ass").read_text(encoding="utf-8")
+    assert "Dialogue: 0,0:00:00.70," in sem

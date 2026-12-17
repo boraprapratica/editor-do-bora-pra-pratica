@@ -2,146 +2,175 @@
  "aero-glass-desktop": {
   "numero": 27,
   "nome": "Vidro Windows 7",
-  "pra_que": "janelas de vidro e luz de aurora"
+  "pra_que": "janelas de vidro e luz de aurora",
+  "fonte": "Inter"
  },
  "bitmap-paint-doodle": {
   "numero": 28,
   "nome": "Paint antigo",
-  "pra_que": "desenho ao vivo no Paint"
+  "pra_que": "desenho ao vivo no Paint",
+  "fonte": "Pixelify Sans"
  },
  "clockwork-orbits": {
   "numero": 29,
   "nome": "Engrenagens de latão",
-  "pra_que": "planetário de relógio antigo"
+  "pra_que": "planetário de relógio antigo",
+  "fonte": "Cinzel"
  },
  "crayon-fridge": {
   "numero": 30,
   "nome": "Giz de cera",
-  "pra_que": "desenho de criança na geladeira"
+  "pra_que": "desenho de criança na geladeira",
+  "fonte": "Caveat Brush"
  },
  "flat-folks": {
   "numero": 31,
   "nome": "Gente em flat",
-  "pra_que": "pessoas geométricas, vetor"
+  "pra_que": "pessoas geométricas, vetor",
+  "fonte": "Poppins"
  },
  "four-color-heroes": {
   "numero": 32,
   "nome": "Quadrinho de herói",
-  "pra_que": "retícula e cores de gibi"
+  "pra_que": "retícula e cores de gibi",
+  "fonte": "Bangers"
  },
  "gibi-da-rua": {
   "numero": 33,
   "nome": "Gibi da rua",
-  "pra_que": "turminha de bairro brasileiro"
+  "pra_que": "turminha de bairro brasileiro",
+  "fonte": "Lilita One"
  },
  "glow-grove": {
   "numero": 34,
   "nome": "Bosque que brilha",
-  "pra_que": "miniatura de massinha ao anoitecer"
+  "pra_que": "miniatura de massinha ao anoitecer",
+  "fonte": "Fredoka"
  },
  "impact-frame": {
   "numero": 35,
   "nome": "Mangá de ação",
-  "pra_que": "página que leva o golpe"
+  "pra_que": "página que leva o golpe",
+  "fonte": "Bangers"
  },
  "ink-diorama": {
   "numero": 36,
   "nome": "Diorama de nanquim",
-  "pra_que": "bonecos de papel num mundo de brinquedo"
+  "pra_que": "bonecos de papel num mundo de brinquedo",
+  "fonte": "Permanent Marker"
  },
  "lightbox-test": {
   "numero": 37,
   "nome": "Mesa de luz",
-  "pra_que": "rascunho de animador a lápis"
+  "pra_que": "rascunho de animador a lápis",
+  "fonte": "Caveat"
  },
  "macpaint-1984": {
   "numero": 38,
   "nome": "MacPaint 1984",
-  "pra_que": "preto e branco de 1 bit"
+  "pra_que": "preto e branco de 1 bit",
+  "fonte": "Silkscreen"
  },
  "palma-deco": {
   "numero": 39,
   "nome": "Art Déco",
-  "pra_que": "silhuetas e contorno de neon"
+  "pra_que": "silhuetas e contorno de neon",
+  "fonte": "Limelight"
  },
  "palma-estuario": {
   "numero": 40,
   "nome": "Gravura de litoral",
-  "pra_que": "gravura em metal que se revela"
+  "pra_que": "gravura em metal que se revela",
+  "fonte": "Cormorant Garamond"
  },
  "tankobon-story": {
   "numero": 41,
   "nome": "Mangá impresso",
-  "pra_que": "preto e branco com retícula"
+  "pra_que": "preto e branco com retícula",
+  "fonte": "Anton"
  },
  "textbook-cutaway": {
   "numero": 42,
   "nome": "Livro de ciências",
-  "pra_que": "bloco em corte com legendas"
+  "pra_que": "bloco em corte com legendas",
+  "fonte": "Libre Baskerville"
  },
  "topographic-survey": {
   "numero": 43,
   "nome": "Mapa topográfico",
-  "pra_que": "curvas de nível e trilha"
+  "pra_que": "curvas de nível e trilha",
+  "fonte": "Playfair Display"
  },
  "transit-map": {
   "numero": 44,
   "nome": "Mapa de metrô",
-  "pra_que": "linhas coloridas e estações"
+  "pra_que": "linhas coloridas e estações",
+  "fonte": "Inter"
  },
  "ukiyo-e-woodblock": {
   "numero": 45,
   "nome": "Ukiyo-e",
-  "pra_que": "gravura japonesa em rolo"
+  "pra_que": "gravura japonesa em rolo",
+  "fonte": "Prata"
  },
  "vaporwave": {
   "numero": 46,
   "nome": "Vaporwave",
-  "pra_que": "pôr do sol, neon e fita VHS"
+  "pra_que": "pôr do sol, neon e fita VHS",
+  "fonte": "Righteous"
  },
  "vector-arcade-1980": {
   "numero": 47,
   "nome": "Fliperama vetorial",
-  "pra_que": "traços de luz anos 80"
+  "pra_que": "traços de luz anos 80",
+  "fonte": "Audiowide"
  },
  "vhs-camcorder": {
   "numero": 48,
   "nome": "Filmadora VHS",
-  "pra_que": "fita caseira dos anos 90"
+  "pra_que": "fita caseira dos anos 90",
+  "fonte": "VT323"
  },
  "vintage-newsprint": {
   "numero": 49,
   "nome": "Jornal antigo",
-  "pra_que": "papel amarelado anos 50"
+  "pra_que": "papel amarelado anos 50",
+  "fonte": "Playfair Display"
  },
  "voxel-diorama": {
   "numero": 50,
   "nome": "Ilha de blocos",
-  "pra_que": "mundo voxel 3D flutuante"
+  "pra_que": "mundo voxel 3D flutuante",
+  "fonte": "Plus Jakarta Sans"
  },
  "watercolor-wash-motion": {
   "numero": 51,
   "nome": "Aquarela",
-  "pra_que": "tinta transparente no papel"
+  "pra_que": "tinta transparente no papel",
+  "fonte": "Caveat"
  },
  "whiteboard-explainer-motion": {
   "numero": 52,
   "nome": "Quadro branco ao vivo",
-  "pra_que": "marcador que desenha e apaga"
+  "pra_que": "marcador que desenha e apaga",
+  "fonte": "Permanent Marker"
  },
  "win95-desktop": {
   "numero": 53,
   "nome": "Windows 95",
-  "pra_que": "janelas cinza e pixels"
+  "pra_que": "janelas cinza e pixels",
+  "fonte": "Pixelify Sans"
  },
  "wood-type-letterpress": {
   "numero": 54,
   "nome": "Tipografia de madeira",
-  "pra_que": "cartaz carimbado preto e vermelho"
+  "pra_que": "cartaz carimbado preto e vermelho",
+  "fonte": "Alfa Slab One"
  },
  "y2k-liquid-chrome": {
   "numero": 55,
   "nome": "Cromo Y2K",
-  "pra_que": "mercúrio líquido anos 2000"
+  "pra_que": "mercúrio líquido anos 2000",
+  "fonte": "Unbounded"
  }
 }

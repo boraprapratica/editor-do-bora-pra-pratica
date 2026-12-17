@@ -224,7 +224,9 @@ def test_cli_cortar_pausa_respeita_o_som_da_fala(bora_home_tmp, capsys):
     mantidos = set()
     for s in segs:
         mantidos.update(range(s["q_ini"], s["q_fim"]))
-    com_som = set(range(30, 93)) | set(range(120, 720))  # 0,5–1,55 s e 2,0–12,0 s (o c001 aprovado tira 1,55–2,0)
+    # 0,5–1,55 s e 2,4–12,0 s (o c001 aprovado tira 1,55–2,0; o som colado logo depois da palavra que sai, até
+    # 0,35 s, conta como dela: o Whisper erra o fim da palavra)
+    com_som = set(range(30, 93)) | set(range(144, 720))
     assert com_som <= mantidos
     assert 0 not in mantidos and 19 * 60 not in mantidos  # o silêncio do começo e do fim continua saindo
 
@@ -350,3 +352,22 @@ def test_borda_no_silencio_sem_entrar_na_palavra_que_fica():
     assert 1.55 < ini < 1.7  # andou para o silêncio de verdade, depois do fim real do "fui"
     assert fim == pytest.approx(2.25)  # já estava no silêncio, longe do "mercado": fica
     assert cortes.bordas_no_silencio(c, ws, None) == (1.5, 2.25)  # sem a energia da fala: só as palavras
+
+
+def test_cortar_confere_o_corte_e_avisa_sem_o_modelo(bora_home_tmp, capsys):
+    # depois de cortar, a conferência roda sempre: números no resultado e, sem o modelo de transcrição no
+    # computador, o aviso de que as emendas dos cortes aprovados não foram ouvidas de novo
+    import bora
+    p = _projeto_cli(bora_home_tmp)
+    _fala_wav(p.pasta / "trabalho" / "fala-f1.wav", 20.0, [(1.0, 1.5), (1.6, 2.0), (10.0, 10.5)])
+    assert bora.main(["--json", "cortar", "--projeto", "Cortar Zé"]) == 0
+    r = json.loads(capsys.readouterr().out)
+    conf = r["conferencia"]
+    assert conf["palavras_perdidas"] == 0 and conf["inicios_com_respiracao"] == 0
+    assert conf["respiro_mediana_ms"] > 0 and conf["respiros_acima_de_8_quadros_24fps"] == 0
+    assert any("Não ouvi de novo" in a for a in r["avisos"])
+    edl_json = json.loads((p.pasta / "trabalho" / "edl.json").read_text(encoding="utf-8"))
+    assert edl_json["conferencia"] == conf
+    # o vídeo acaba 1 s depois da última palavra
+    segs = edl_json["segmentos"]
+    assert segs[-1]["q_fim"] == pytest.approx(11.5 * 60, abs=2)

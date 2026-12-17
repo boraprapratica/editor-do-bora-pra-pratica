@@ -7,6 +7,36 @@ function criarBora(C, gsap, tl, doc) {
 
   function comAcento(p) { return String(p).toLowerCase().normalize("NFC").replace(/[^a-z0-9\u00e0-\u00ff]/g, ""); }
 
+  // ---------- curvas de movimento com nome (Bézier x1, y1, x2, y2, do jeito do CSS) ----------
+  // Regra: o que ENTRA desacelera (chegada), o que SAI acelera (partida), o que ATRAVESSA a tela vai reto (B.curvas.reto).
+  // Uso: { ease: B.curva("chegada") } em qualquer movimento. As peças prontas já usam estas por padrão.
+  function bezier(x1, y1, x2, y2) {
+    return function (p) {
+      if (p <= 0) return 0; if (p >= 1) return 1; var s = p, k, x, dx;
+      for (k = 0; k < 8; k++) { x = 3 * (1 - s) * (1 - s) * s * x1 + 3 * (1 - s) * s * s * x2 + s * s * s - p; dx = 3 * (1 - s) * (1 - s) * x1 + 6 * (1 - s) * s * (x2 - x1) + 3 * s * s * (1 - x2); s = Math.min(1, Math.max(0, s - x / Math.max(dx, 1e-4))); }
+      return 3 * (1 - s) * (1 - s) * s * y1 + 3 * (1 - s) * s * s * y2 + s * s * s;
+    };
+  }
+  var CURVAS = B.CURVAS = {
+    chegada: [0, 0.7, 0.3, 1],          // entra rápido e freia até parar (a padrão das entradas)
+    chegadaForte: [0, 0.83, 0.16, 1],   // freia mais: batida curta, número que para
+    freada: [0, 0.974, 0.012, 1],       // quase pula pro fim
+    partida: [0.703, 0, 1, 0.287],      // sai devagar e acelera (a padrão das saídas)
+    partidaForte: [0.827, 0, 1, 0.177],
+    arrancada: [1, 0, 1, 0.009],
+    suave: [0.704, 0, 0.299, 1],        // "S suave" (70-70): vai de um lugar pro outro dentro da tela
+    suave5050: [0.497, 0.007, 0.497, 1],// S simétrico e calmo: revelar devagar, encher barra
+    voo: [0.725, 0, 0.209, 1],          // 70-80: arco, coisa voando
+    estalo: [1, 0, 0, 1],               // 100-100: parado nas pontas e corre no meio (troca de cena, encolher a pessoa)
+    camera: [0.7, 0, 0.14, 1],          // câmera que aproxima: arranca forte e chega macio
+    mao: [0.55, 0, 0.16, 1],            // cursor do mouse: jeito de mão
+    reto: [0, 0, 1, 1]                  // atravessar a tela: velocidade constante
+  };
+  B.curvas = {}; Object.keys(CURVAS).forEach(function (k) { B.curvas[k] = bezier.apply(null, CURVAS[k]); });
+  B.curva = function (nome) { var c = B.curvas[nome]; if (!c) throw new Error("não existe a curva '" + nome + "'. As que existem: " + Object.keys(B.curvas).join(", ")); return c; };
+  var CHEGA = B.curvas.chegada, CHEGA_FORTE = B.curvas.chegadaForte, PARTE = B.curvas.partida, PARTE_FORTE = B.curvas.partidaForte,
+    SUAVE = B.curvas.suave, SUAVE5050 = B.curvas.suave5050, ESTALO = B.curvas.estalo, MAO = B.curvas.mao;
+
   // ---------- tempo e som ----------
   // começo da palavra falada; vez = 1 pra primeira vez que ela aparece, 2 pra segunda...
   B.em = function (palavra, vez) {
@@ -14,7 +44,7 @@ function criarBora(C, gsap, tl, doc) {
     for (i = 0; i < C.palavras.length; i++) if ((igual ? comAcento(C.palavras[i].p) === com : limpa(C.palavras[i].p) === alvo) && --n === 0) return Math.max(0, C.palavras[i].t);
     throw new Error("a palavra '" + palavra + "'" + (vez > 1 ? " (vez " + vez + ")" : "") + " não existe na fala desta cena");
   };
-  B.som = function (tipo, t, vol) { B.sons.push({ tipo: tipo, t: t, vol: vol == null ? 1 : vol }); };
+  B.som = function (tipo, t, vol, o) { var s = { tipo: tipo, t: t, vol: vol == null ? 1 : vol }; if (o && o.saida) s.saida = true; B.sons.push(s); };
 
   // ---------- base ----------
   B.grupo = function () { var e = doc.createElement("div"); e.className = "g"; doc.getElementById("palco").appendChild(e); return e; };
@@ -72,7 +102,7 @@ function criarBora(C, gsap, tl, doc) {
     var tr = B.caixa(w / 2, 106, w - 100, 38, { em: e, estilo: "border-radius:19px;background:rgba(0,0,0,.5);overflow:hidden" });
     e.cheio = B.caixa((w - 100) / 2, 19, w - 100, 38, { em: tr, estilo: "border-radius:19px;background:" + fundoCor("destaque") + ";transform-origin:0 50%" }); gsap.set(e.cheio, { scaleX: 0 }); return e;
   };
-  B.enche = function (barra, ate, t, d) { tl.to(barra.cheio, { scaleX: ate, duration: d || 0.5, ease: "power3.out" }, t); };
+  B.enche = function (barra, ate, t, d) { tl.to(barra.cheio, { scaleX: ate, duration: d || 0.5, ease: CHEGA }, t); };
   B.calendario = function (x, y, w, o) { // calendário de 31 dias: B.acende(cal, dia, t, cor)
     o = o || {}; var k = w / 680, h = 750 * k, e = B.caixa(x, y, w, h, junta(o, { classe: "vidro" })), n; e.dias = {};
     B.caixa(w / 2 - 2, 60 * k - 2, w, 120 * k, { em: e, texto: o.titulo || "", tam: 48 * k, estilo: "border-radius:30px 30px 0 0;background:" + fundoCor("destaque") + ";color:var(--sobre-destaque)" });
@@ -88,18 +118,18 @@ function criarBora(C, gsap, tl, doc) {
   B.contador = function (x, y, tam, de, ate, t0, t1, o) { // número que corre e para exato em t1; o.antes / o.depois = texto junto
     o = o || {}; var e = B.grupo(), n = Math.max(1, Math.min(40, Math.abs(ate - de))), i; if (o.em) o.em.appendChild(e);
     for (i = 0; i <= n; i++) { var v = Math.round(de + ((ate - de) * i) / n), a = t0 + ((t1 - t0) * i) / n, s = B.texto((o.antes || "") + v.toLocaleString("pt-BR") + (o.depois || ""), x, y, tam, { em: e, cor: o.cor, w: o.w }); gsap.set(s, { opacity: i || !o.desdeInicio ? 0 : 1 }); tl.set(s, { opacity: 1 }, a); if (i < n) tl.set(s, { opacity: 0 }, t0 + ((t1 - t0) * (i + 1)) / n); else e.fim = s; if (i && i < n) B.som("tique", a, 0.6); }
-    e.cx = x; e.cy = y; tl.fromTo(e.fim, { scale: 1.5 }, { scale: 1, duration: 0.16, ease: "power4.out", immediateRender: false }, t1); return e;
+    e.cx = x; e.cy = y; tl.fromTo(e.fim, { scale: 1.5 }, { scale: 1, duration: 0.16, ease: CHEGA_FORTE, immediateRender: false }, t1); return e;
   };
   B.fio = function (x1, y1, x2, y2, t, o) { // linha curva que se desenha
     o = o || {}; var m = (x1 + x2) / 2, d = Math.abs(x2 - x1) > Math.abs(y2 - y1) ? "C" + m + " " + y1 + " " + m + " " + y2 : "C" + x1 + " " + (y1 + y2) / 2 + " " + x2 + " " + (y1 + y2) / 2;
     var e = B.svg(W / 2, H / 2, W, H, "0 0 " + W + " " + H, '<path pathLength="1" stroke-dasharray="1" stroke-dashoffset="1" stroke-width="' + (o.grossura || 8) + '" stroke-linecap="round" style="stroke:' + cor(o.cor)[0] + '" d="M' + x1 + " " + y1 + " " + d + " " + x2 + " " + y2 + '"/>', o);
-    tl.to(e.querySelector("path"), { attr: { "stroke-dashoffset": 0 }, duration: o.dur || 0.4, ease: "power2.out" }, t); return e;
+    tl.to(e.querySelector("path"), { attr: { "stroke-dashoffset": 0 }, duration: o.dur || 0.4, ease: CHEGA }, t); return e;
   };
   B.grafico = function (x, y, w, h, pontos, t, d, o) { // linha de gráfico SEM números; pontos de 0 a 1
     o = o || {}; var e = B.caixa(x, y, w, h, junta(o, { classe: "vidro" })), p = pontos.map(function (v, i) { return (40 + ((w - 80) * i) / (pontos.length - 1)).toFixed(1) + " " + (h - 40 - (h - 80) * v).toFixed(1); });
     var g = B.svg(w / 2, h / 2, w, h, "0 0 " + w + " " + h, '<path d="M40 ' + (h - 40) + "H" + (w - 40) + '" style="stroke:var(--linha)" stroke-width="4"/><path class="l" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1" d="M' + p.join("L") + '" style="stroke:' + cor(o.cor)[0] + '" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>', { em: e });
     gsap.set(e, { opacity: 0 }); tl.set(e, { opacity: 1 }, t); // o painel só aparece na hora da linha
-    tl.to(g.querySelector(".l"), { attr: { "stroke-dashoffset": 0 }, duration: d || 1, ease: "power1.inOut" }, t); return e;
+    tl.to(g.querySelector(".l"), { attr: { "stroke-dashoffset": 0 }, duration: d || 1, ease: SUAVE5050 }, t); return e;
   };
   var I = { // ícones 100x100; A = cor principal, Z = branco
     megafone: '<path d="M14 40h20l40-22v58L34 60H14z" A/><path d="M26 62l8 24h14l-8-24z" A/><path d="M82 34c8 8 8 20 0 28" T/>', pessoas: '<circle cx="34" cy="36" r="15" A/><path d="M8 84c0-18 11-28 26-28s26 10 26 28z" A/><circle cx="72" cy="42" r="12" Z/><path d="M64 84c0-10-2-17-6-22 4-3 9-4 14-4 13 0 22 9 22 26z" Z/>',
@@ -160,7 +190,7 @@ function criarBora(C, gsap, tl, doc) {
     o = o || {}; var k = c.k, tam = (o.tam || 34) * k, lw = c.tela.cw * 0.78, nl = linhas(texto, lw - 48 * k, tam), bh = nl * tam * 1.3 + 34 * k, meu = !!o.meu;
     var real = Math.min(lw, String(texto).length * tam * 0.56 + 60 * k), b = B.caixa(meu ? c.tela.cw - real / 2 - 18 * k : real / 2 + 18 * k, 0, real, bh, { em: c.tela, texto: texto, tam: tam,
       estilo: "border-radius:" + 22 * k + "px;" + (meu ? "border-top-right-radius:4px;background:#005C4B" : "border-top-left-radius:4px;background:#202C33") + ";color:#E9EDEF;font-weight:600;white-space:pre-wrap;line-height:1.3;padding:0 " + 24 * k + "px;justify-content:flex-start;text-align:left" });
-    var sobe = bh + 14 * k; c.bolhas.forEach(function (x) { tl.to(x, { y: "-=" + sobe, duration: 0.25, ease: "power2.out" }, t); });
+    var sobe = bh + 14 * k; c.bolhas.forEach(function (x) { tl.to(x, { y: "-=" + sobe, duration: 0.25, ease: CHEGA }, t); });
     gsap.set(b, { y: c.fundo - bh / 2, opacity: 0 }); tl.set(b, { opacity: 1 }, t); tl.fromTo(b, { scale: 0.6 }, { scale: 1, duration: 0.3, ease: "back.out(2)", immediateRender: false }, t);
     b.style.transformOrigin = meu ? "100% 100%" : "0% 100%"; c.bolhas.push(b); B.som("tique", t, 1); return b;
   };
@@ -169,7 +199,7 @@ function criarBora(C, gsap, tl, doc) {
     B.icone(o.icone || "celular", h * 0.55, h / 2, h * 0.62, { em: n }); B.caixa(h + (w - h * 1.15) / 2, h * 0.32, w - h * 1.15, tam * 1.2, { em: n, texto: titulo, tam: tam, estilo: "justify-content:flex-start;text-align:left;white-space:nowrap;color:inherit" });
     B.caixa(h + (w - h * 1.15) / 2, h * 0.68, w - h * 1.15, tam * 1.2, { em: n, texto: texto, tam: tam * 0.8, estilo: "justify-content:flex-start;text-align:left;white-space:nowrap;font-weight:600;opacity:.8;color:inherit" });
     gsap.set(n, { opacity: 0 }); tl.set(n, { opacity: 1 }, t); tl.fromTo(n, { y: -h * 1.6 }, { y: 0, duration: 0.45, ease: "back.out(1.5)", immediateRender: false }, t); B.som("tique", t, 1);
-    var d = o.dur == null ? 2.4 : o.dur; if (d) tl.to(n, { y: -h * 1.6, duration: 0.35, ease: "power3.in" }, t + d); return n;
+    var d = o.dur == null ? 2.4 : o.dur; if (d) tl.to(n, { y: -h * 1.6, duration: 0.35, ease: PARTE }, t + d); return n;
   };
   B.linhaTempo = function (x, y, w, marcos, o) { // marcos ["1906", "1914"...] na linha; B.marco(lt, i, t) acende um; o.textos embaixo
     o = o || {}; var g = B.grupoEm(x, y, o), n = marcos.length, passo = w / Math.max(1, n - 1), tam = o.tam || Math.min(54, passo * 0.32);
@@ -237,38 +267,38 @@ function criarBora(C, gsap, tl, doc) {
   };
   B.lugar = function (texto, t, ate, o) { // data e lugar, no canto de baixo: "Rio de Janeiro, 1950"
     o = o || {}; var tam = o.tam || 54, w = texto.length * tam * 0.66 + 80, e = B.caixa(o.x || 110 + w / 2, o.y || H - 250, w, tam * 1.9, { em: doc.getElementById("frente"), texto: texto, tam: tam, estilo: "border-left:12px solid " + V + ";background:linear-gradient(90deg,rgba(0,0,0,.72),rgba(0,0,0,.35));white-space:nowrap" });
-    gsap.set(e, { opacity: 0 }); tl.fromTo(e, { opacity: 0, x: -60 }, { opacity: 1, x: 0, duration: 0.35, ease: "power3.out", immediateRender: false }, t); if (ate) tl.to(e, { opacity: 0, duration: 0.3 }, ate); B.som("tique", t, 1); return e;
+    gsap.set(e, { opacity: 0 }); tl.fromTo(e, { opacity: 0, x: -60 }, { opacity: 1, x: 0, duration: 0.35, ease: CHEGA, immediateRender: false }, t); if (ate) tl.to(e, { opacity: 0, duration: 0.3 }, ate); B.som("tique", t, 1); return e;
   };
 
   // ---------- movimentos ----------
   B.surge = function (e, t, o) { o = o || {}; tl.fromTo(e, { scale: 0, rotation: o.giro || 0 }, { scale: 1, rotation: 0, duration: o.dur || 0.42, ease: "back.out(1.8)" }, t); if (o.som !== false) B.som("pop", t, o.vol); };
   B.entra = function (e, t, lado, o) { o = o || {}; var d = { esquerda: { x: -W }, direita: { x: W }, cima: { y: -H }, baixo: { y: H } }[lado || "baixo"]; d.rotation = o.giro == null ? -8 : o.giro; tl.fromTo(e, d, { x: 0, y: 0, rotation: o.fica || 0, duration: o.dur || 0.6, ease: "back.out(1.2)" }, t); gsap.set(e, { opacity: 0 }); tl.set(e, { opacity: 1 }, t); }; // fora da hora ninguém vê, nem quando o grupo anda
   B.sai = function (e, t, lado, o) { var d = { esquerda: { x: -W }, direita: { x: W }, cima: { y: -H }, baixo: { y: H } }[lado || "baixo"]; d.duration = (o && o.dur) || 0.4; d.ease = "power3.in"; d.rotation = (o && o.giro) || 0; tl.to(e, d, t); tl.set(e, { opacity: 0 }, t + d.duration); };
-  B.bate = function (e, t, o) { o = o || {}; gsap.set(e, { opacity: 0 }); tl.set(e, { opacity: 1 }, t); tl.fromTo(e, { scale: 2.4, rotation: -12 }, { scale: 1, rotation: o.fica || 0, duration: 0.15, ease: "power4.in", immediateRender: false }, t); B.som("impacto", t + 0.14, o.vol == null ? 0.7 : o.vol); };
+  B.bate = function (e, t, o) { o = o || {}; gsap.set(e, { opacity: 0 }); tl.set(e, { opacity: 1 }, t); tl.fromTo(e, { scale: 2.4, rotation: -12 }, { scale: 1, rotation: o.fica || 0, duration: 0.15, ease: PARTE_FORTE, immediateRender: false }, t); B.som("impacto", t + 0.14, o.vol == null ? 0.7 : o.vol); };
   B.aparece = function (e, t) { gsap.set(e, { opacity: 0 }); tl.to(e, { opacity: 1, duration: 0.15 }, t); };
   B.desloca = function (e, dx, dy, t, d) { tl.to(e, { x: dx, y: dy, duration: d || 0.4, ease: "back.out(1.3)" }, t); };
-  B.tamanho = function (e, escala, t, d) { tl.to(e, { scale: escala, duration: d || 0.45, ease: "power3.inOut" }, t); };
+  B.tamanho = function (e, escala, t, d) { tl.to(e, { scale: escala, duration: d || 0.45, ease: SUAVE }, t); };
   B.some = function (e, t) { tl.to(e, { scale: 0, opacity: 0, duration: 0.22, ease: "back.in(2)" }, t); };
-  B.move = function (e, x, y, t, d, o) { tl.to(e, junta(o, { x: x - e.cx, y: y - e.cy, duration: d || 0.5, ease: "power3.inOut" }), t); };
-  B.voa = function (e, x, y, t, d, o) { d = d || 0.5; var alto = Math.min(e.cy, y) - ((o && o.arco) || 70); tl.to(e, { x: x - e.cx, duration: d, ease: "power1.inOut" }, t); tl.to(e, { y: alto - e.cy, duration: d / 2, ease: "power2.out" }, t); tl.to(e, { y: y - e.cy, duration: d / 2, ease: "power2.in" }, t + d / 2); if (!o || o.som !== false) B.som("moeda", t + d, 0.8); };
+  B.move = function (e, x, y, t, d, o) { tl.to(e, junta(o, { x: x - e.cx, y: y - e.cy, duration: d || 0.5, ease: SUAVE }), t); };
+  B.voa = function (e, x, y, t, d, o) { d = d || 0.5; var alto = Math.min(e.cy, y) - ((o && o.arco) || 70); tl.to(e, { x: x - e.cx, duration: d, ease: SUAVE5050 }, t); tl.to(e, { y: alto - e.cy, duration: d / 2, ease: CHEGA }, t); tl.to(e, { y: y - e.cy, duration: d / 2, ease: PARTE }, t + d / 2); if (!o || o.som !== false) B.som("moeda", t + d, 0.8); };
   B.gira = function (e, t, d, voltas) { tl.to(e, { rotation: "+=" + (voltas || 1) * 360, duration: d || 1, ease: "none" }, t); };
   B.anda = function (e, x, y, t, d, n) { // vai pulando até um ponto
     var x0 = e.px == null ? e.cx : e.px, y0 = e.py == null ? e.cy : e.py, i; n = n || 4; for (i = 1; i <= n; i++) B.voa(e, x0 + ((x - x0) * i) / n, y0 + ((y - y0) * i) / n, t + ((i - 1) * d) / n, d / n, { arco: 60, som: false }); e.px = x; e.py = y;
   };
-  B.pulo = function (e, t, h, o) { tl.to(e, { y: "-=" + (h || 60), duration: 0.16, ease: "power2.out" }, t); tl.to(e, { y: "+=" + (h || 60), duration: 0.16, ease: "power2.in" }, t + 0.16); if (!o || o.som !== false) B.som("tique", t + 0.32, 0.6); };
+  B.pulo = function (e, t, h, o) { tl.to(e, { y: "-=" + (h || 60), duration: 0.16, ease: CHEGA }, t); tl.to(e, { y: "+=" + (h || 60), duration: 0.16, ease: PARTE }, t + 0.16); if (!o || o.som !== false) B.som("tique", t + 0.32, 0.6); };
   B.treme = function (e, t, o) { tl.to(e, { x: "+=12", duration: 0.05, yoyo: true, repeat: 5, ease: "sine.inOut" }, t); if (!o || o.som !== false) B.som("impacto", t, 0.45); };
   B.pulsa = function (e, t) { tl.fromTo(e, { scale: 1.14 }, { scale: 1, duration: 0.4, ease: "back.out(3)", immediateRender: false }, t); };
   B.flutua = function (e, t, d) { var n = Math.max(1, Math.round((d || 3) / 1.2)); if (n % 2 === 0) n++; tl.to(e, { rotation: "+=1.6", duration: 1.2, yoyo: true, repeat: n, ease: "sine.inOut" }, t); };
-  B.vira = function (a, b, t) { gsap.set(b, { opacity: 0 }); tl.to(a, { scaleX: 0, duration: 0.16, ease: "power2.in" }, t); tl.set(a, { opacity: 0 }, t + 0.16); tl.set(b, { opacity: 1 }, t + 0.16); tl.fromTo(b, { scaleX: 0 }, { scaleX: 1, duration: 0.4, ease: "back.out(2.2)", immediateRender: false }, t + 0.16); B.som("pop", t + 0.16); };
-  B.faisca = function (x, y, t, o) { if (!o || o.som !== false) B.som("pop", t, 0.9); for (var k = 0; k < 10; k++) { var a = (k / 10) * Math.PI * 2, s = B.caixa(x, y, 34, 34, junta(o, { estilo: "border-radius:50%;z-index:20;background:" + (k % 2 ? V : "#fff") })); gsap.set(s, { opacity: 0 }); tl.fromTo(s, { opacity: 1, x: 0, y: 0, scale: 1 }, { opacity: 0, x: Math.cos(a) * 430, y: Math.sin(a) * 330, scale: 0.2, duration: 0.7, ease: "power2.out", immediateRender: false }, t); } };
-  B.troca = function (a, b, t) { tl.to(a, { y: -H, duration: 0.5, ease: "expo.inOut" }, t); tl.fromTo(b, { y: H }, { y: 0, duration: 0.5, ease: "expo.inOut" }, t); tl.set(a, { opacity: 0 }, t + 0.55); };
-  B.enfase = function (texto, t, ate, o) { o = o || {}; var e = B.texto(texto, o.x || W / 2, o.y || H * 0.84, o.tam || Math.min(190, (W * 1.25) / texto.length), { cor: o.cor || "destaque", estilo: "z-index:60;letter-spacing:var(--aperto);white-space:nowrap;text-shadow:var(--sombra-texto);color:" + V, em: doc.getElementById("frente") }); gsap.set(e, { opacity: 0 }); tl.set(e, { opacity: 1 }, t); tl.fromTo(e, { scale: 1.7 }, { scale: 1, duration: 0.16, ease: "power4.out", immediateRender: false }, t); if (ate) tl.set(e, { opacity: 0 }, ate); B.som("impacto", t, 1); return e; };
+  B.vira = function (a, b, t) { gsap.set(b, { opacity: 0 }); tl.to(a, { scaleX: 0, duration: 0.16, ease: PARTE }, t); tl.set(a, { opacity: 0 }, t + 0.16); tl.set(b, { opacity: 1 }, t + 0.16); tl.fromTo(b, { scaleX: 0 }, { scaleX: 1, duration: 0.4, ease: "back.out(2.2)", immediateRender: false }, t + 0.16); B.som("pop", t + 0.16); };
+  B.faisca = function (x, y, t, o) { if (!o || o.som !== false) B.som("pop", t, 0.9); for (var k = 0; k < 10; k++) { var a = (k / 10) * Math.PI * 2, s = B.caixa(x, y, 34, 34, junta(o, { estilo: "border-radius:50%;z-index:20;background:" + (k % 2 ? V : "#fff") })); gsap.set(s, { opacity: 0 }); tl.fromTo(s, { opacity: 1, x: 0, y: 0, scale: 1 }, { opacity: 0, x: Math.cos(a) * 430, y: Math.sin(a) * 330, scale: 0.2, duration: 0.7, ease: CHEGA, immediateRender: false }, t); } };
+  B.troca = function (a, b, t) { tl.to(a, { y: -H, duration: 0.5, ease: ESTALO }, t); tl.fromTo(b, { y: H }, { y: 0, duration: 0.5, ease: ESTALO }, t); tl.set(a, { opacity: 0 }, t + 0.55); };
+  B.enfase = function (texto, t, ate, o) { o = o || {}; var e = B.texto(texto, o.x || W / 2, o.y || H * 0.84, o.tam || Math.min(190, (W * 1.25) / texto.length), { cor: o.cor || "destaque", estilo: "z-index:60;letter-spacing:var(--aperto);white-space:nowrap;text-shadow:var(--sombra-texto);color:" + V, em: doc.getElementById("frente") }); gsap.set(e, { opacity: 0 }); tl.set(e, { opacity: 1 }, t); tl.fromTo(e, { scale: 1.7 }, { scale: 1, duration: 0.16, ease: CHEGA_FORTE, immediateRender: false }, t); if (ate) tl.set(e, { opacity: 0 }, ate); B.som("impacto", t, 1); return e; };
 
   B.impacto = function (texto, t, o) { // palavra gigante que bate no meio da tela e vai embora; o resto escurece por um instante
     o = o || {}; var d = o.dur || 0.95, y = o.y || H * 0.44, f = doc.getElementById("frente"), tam = o.tam || Math.min(H * 0.3, (W * 1.36) / Math.max(4, texto.length));
     var v = B.caixa(W / 2, H / 2, W, H, { em: f, estilo: "background:rgba(0,0,0,.66);opacity:0" }), e = B.caixa(W / 2, y, W, tam * 1.3, { em: f, texto: texto, tam: tam, estilo: "opacity:0;letter-spacing:-.03em;white-space:nowrap;text-shadow:0 14px 50px rgba(0,0,0,.9);color:" + (o.cor === "destaque" ? V : o.cor === "segunda" ? S : "#fff") });
     tl.to(v, { opacity: 1, duration: 0.08 }, t); tl.to(v, { opacity: 0, duration: 0.16 }, t + d - 0.14);
-    tl.set(e, { opacity: 1 }, t); tl.fromTo(e, { scale: 1.9 }, { scale: 1, duration: 0.14, ease: "power4.out", immediateRender: false }, t); tl.to(e, { scale: 1.06, duration: d - 0.3, ease: "none" }, t + 0.14); tl.to(e, { scale: 1.25, opacity: 0, duration: 0.14, ease: "power2.in" }, t + d - 0.14);
+    tl.set(e, { opacity: 1 }, t); tl.fromTo(e, { scale: 1.9 }, { scale: 1, duration: 0.14, ease: CHEGA_FORTE, immediateRender: false }, t); tl.to(e, { scale: 1.06, duration: d - 0.3, ease: "none" }, t + 0.14); tl.to(e, { scale: 1.25, opacity: 0, duration: 0.14, ease: PARTE }, t + d - 0.14);
     B.som("impacto", t, o.vol == null ? 0.6 : o.vol); (B.impactos = B.impactos || []).push(t); return e;
   };
 
@@ -298,8 +328,8 @@ function criarBora(C, gsap, tl, doc) {
   };
   // o gravador do B.celular começa a gravar em t: a onda mexe e o relógio anda até 'ate'
   B.grava = function (c, t, ate) {
-    [].forEach.call(c.onda.children, function (b, i) { tl.to(b, { scaleY: 1, duration: 0.18, ease: "power2.out" }, t + i * 0.03); tl.to(b, { scaleY: 0.35, duration: 0.25, yoyo: true, repeat: Math.max(1, Math.round(((ate || t + 2) - t) / 0.5)), ease: "sine.inOut" }, t + 0.2 + i * 0.03); });
-    tl.fromTo(c.botao, { scale: 1 }, { scale: 0.8, duration: 0.15, ease: "power2.out", immediateRender: false }, t); B.som("pop", t, 0.7);
+    [].forEach.call(c.onda.children, function (b, i) { tl.to(b, { scaleY: 1, duration: 0.18, ease: CHEGA }, t + i * 0.03); tl.to(b, { scaleY: 0.35, duration: 0.25, yoyo: true, repeat: Math.max(1, Math.round(((ate || t + 2) - t) / 0.5)), ease: "sine.inOut" }, t + 0.2 + i * 0.03); });
+    tl.fromTo(c.botao, { scale: 1 }, { scale: 0.8, duration: 0.15, ease: CHEGA, immediateRender: false }, t); B.som("pop", t, 0.7);
     var n = Math.min(9, Math.max(1, Math.round((ate || t + 2) - t))), k, rel;
     gsap.set(c.tempo, { opacity: 1 });
     for (k = 1; k <= n; k++) { rel = B.caixa(c.tempo.cx, c.tempo.cy, c.tempo.cw, c.tempo.ch, { em: c.tela, texto: "00:0" + k, tam: parseFloat(c.tempo.style.fontSize), estilo: "color:#fff;opacity:0" });
@@ -311,10 +341,10 @@ function criarBora(C, gsap, tl, doc) {
     e.px = x; e.py = y; return e;
   };
   B.clica = function (cur, x, y, t, o) {
-    var d = (o && o.dur) || 0.5; tl.to(cur, { x: x - cur.px, y: y - cur.py, duration: d, ease: "power2.inOut" }, t - d);
+    var d = (o && o.dur) || 0.5; tl.to(cur, { x: x - cur.px, y: y - cur.py, duration: d, ease: MAO }, t - d);
     tl.to(cur, { scale: 0.82, duration: 0.07, yoyo: true, repeat: 1 }, t); B.som("tique", t, 0.9);
     var r = B.caixa(x, y, 90, 90, { em: doc.getElementById("frente"), estilo: "border-radius:50%;border:5px solid " + V });
-    gsap.set(r, { opacity: 0 }); tl.fromTo(r, { opacity: 0.9, scale: 0.2 }, { opacity: 0, scale: 1.3, duration: 0.45, ease: "power2.out", immediateRender: false }, t);
+    gsap.set(r, { opacity: 0 }); tl.fromTo(r, { opacity: 0.9, scale: 0.2 }, { opacity: 0, scale: 1.3, duration: 0.45, ease: CHEGA, immediateRender: false }, t);
     cur.px = x; cur.py = y;
   };
   // texto que vai sendo digitado dentro de uma peça (letra por letra) de t até t + d
@@ -331,7 +361,7 @@ function criarBora(C, gsap, tl, doc) {
   B.cabecalho = function (texto, t, o) {
     o = o || {}; var tam = o.tam || Math.min(70, W * 0.034), e = B.caixa(W * 0.06 + W * 0.44, o.y || H * 0.11, W * 0.88, tam * 1.3, { texto: texto, tam: tam, estilo: "justify-content:flex-start;text-align:left;white-space:nowrap;color:var(--texto);letter-spacing:var(--aperto)" });
     var r = B.caixa(W * 0.06 + W * 0.06, (o.y || H * 0.11) + tam * 0.85, W * 0.12, tam * 0.16, { estilo: "border-radius:9px;background:" + V + ";transform-origin:0 50%" });
-    B.aparece(e, t); gsap.set(r, { scaleX: 0 }); tl.to(r, { scaleX: 1, duration: 0.4, ease: "power3.out" }, t + 0.1); return e;
+    B.aparece(e, t); gsap.set(r, { scaleX: 0 }); tl.to(r, { scaleX: 1, duration: 0.4, ease: CHEGA }, t + 0.1); return e;
   };
   // etapa do infográfico: círculo com ícone, número e rótulo embaixo. B.surge(etapa, t) faz entrar
   B.etapa = function (x, y, w, icone, rotulo, numero, o) {
@@ -348,7 +378,7 @@ function criarBora(C, gsap, tl, doc) {
     o = o || {}; var ang = Math.atan2(y2 - y1, x2 - x1), c = cor(o.cor || "destaque")[0], gr = o.grossura || 8, cab = gr * 3.2;
     var e = B.svg(W / 2, H / 2, W, H, "0 0 " + W + " " + H, '<path pathLength="1" stroke-dasharray="1" stroke-dashoffset="1" stroke-linecap="round" stroke-width="' + gr + '" style="stroke:' + c + '" d="M' + x1 + " " + y1 + "L" + x2 + " " + y2 + '"/>' +
       '<path class="cab" style="fill:' + c + '" d="M' + x2 + " " + y2 + "L" + (x2 - cab * Math.cos(ang - 0.5)) + " " + (y2 - cab * Math.sin(ang - 0.5)) + "L" + (x2 - cab * Math.cos(ang + 0.5)) + " " + (y2 - cab * Math.sin(ang + 0.5)) + 'Z"/>', o);
-    var d = o.dur || 0.45; gsap.set(e, { opacity: 0 }); tl.set(e, { opacity: 1 }, t); tl.to(e.querySelector("path"), { strokeDashoffset: 0, duration: d, ease: "power2.inOut" }, t);
+    var d = o.dur || 0.45; gsap.set(e, { opacity: 0 }); tl.set(e, { opacity: 1 }, t); tl.to(e.querySelector("path"), { strokeDashoffset: 0, duration: d, ease: SUAVE }, t);
     var cb = e.querySelector(".cab"); gsap.set(cb, { opacity: 0 }); tl.set(cb, { opacity: 1 }, t + d); if (o.som !== false) B.som("tique", t + d, 0.6); return e;
   };
 
@@ -364,7 +394,7 @@ function criarBora(C, gsap, tl, doc) {
   };
   B.cai = function (e, t, o) {
     gsap.set(e, { opacity: 0 }); tl.set(e, { opacity: 1 }, t);
-    tl.fromTo(e, { scale: 1.6, rotation: (e.giro || 0) + 14, y: -60 }, { scale: 1, rotation: e.giro || 0, y: 0, duration: 0.32, ease: "power3.out", immediateRender: false }, t);
+    tl.fromTo(e, { scale: 1.6, rotation: (e.giro || 0) + 14, y: -60 }, { scale: 1, rotation: e.giro || 0, y: 0, duration: 0.32, ease: CHEGA, immediateRender: false }, t);
     if (!o || o.som !== false) B.som("pop", t + 0.25, 0.8);
   };
   // palavra de bilhete recortado: cada letra num pedaço de papel diferente, que entram uma atrás da outra a partir de t
@@ -375,7 +405,7 @@ function criarBora(C, gsap, tl, doc) {
     letras.forEach(function (l, k) {
       if (l === " ") { cx += larg * 0.5; return; }
       var p = papeis[(k * 3 + (o.semente || 0)) % papeis.length], giro = ((k * 47) % 15) - 7, e = B.caixa(cx + larg / 2, y + ((k * 29) % 9) - 4, larg * 0.92, tam * 1.15, { em: g, texto: l, tam: tam * (0.82 + ((k * 13) % 5) * 0.04), estilo: "background:" + p[0] + ";color:" + p[1] + ";box-shadow:0 6px 14px rgba(0,0,0,.3);transform:rotate(" + giro + "deg)" });
-      cx += larg; gsap.set(e, { opacity: 0 }); tl.set(e, { opacity: 1 }, t + i * 0.05); tl.fromTo(e, { scale: 1.8 }, { scale: 1, duration: 0.14, ease: "power3.out", immediateRender: false }, t + i * 0.05); i++;
+      cx += larg; gsap.set(e, { opacity: 0 }); tl.set(e, { opacity: 1 }, t + i * 0.05); tl.fromTo(e, { scale: 1.8 }, { scale: 1, duration: 0.14, ease: CHEGA, immediateRender: false }, t + i * 0.05); i++;
     });
     if (o.som !== false) B.som("tique", t, 0.9); return g;
   };
@@ -393,7 +423,7 @@ function criarBora(C, gsap, tl, doc) {
     o = o || {}; d = d || 0.9; var cor0 = o.cor === "destaque" ? V : "var(--texto)";
     var e = B.svg(x, y, w, h, vb, tracos.replace(/<path /g, '<path pathLength="1" stroke-dasharray="1" stroke-dashoffset="1" fill="none" stroke-linecap="round" stroke-linejoin="round" '), o);
     var ps = e.querySelectorAll ? e.querySelectorAll("path") : [], n = ps.length || 1;
-    [].forEach.call(ps, function (p, i) { p.style.stroke = cor0; p.setAttribute("stroke-width", o.grossura || 4); tl.to(p, { strokeDashoffset: 0, duration: d / n, ease: "power1.inOut" }, t + (d * i) / n); });
+    [].forEach.call(ps, function (p, i) { p.style.stroke = cor0; p.setAttribute("stroke-width", o.grossura || 4); tl.to(p, { strokeDashoffset: 0, duration: d / n, ease: SUAVE5050 }, t + (d * i) / n); });
     gsap.set(e, { opacity: 0 }); tl.set(e, { opacity: 1 }, t);
     canetaVai(x - w * 0.35, y - h * 0.2, t, d * 0.3); canetaVai(x + w * 0.35, y + h * 0.25, t + d * 0.3, d * 0.7);
     if (o.som !== false) B.som(o.cor === "destaque" ? "impacto" : "pop", t, 0.45); return e;
@@ -431,7 +461,7 @@ function criarBora(C, gsap, tl, doc) {
   B.rota = function (x1, y1, x2, y2, t, d, o) {
     o = o || {}; d = d || 0.8; var mx = (x1 + x2) / 2, my = Math.min(y1, y2) - Math.abs(x2 - x1) * 0.25;
     var e = B.svg(W / 2, H / 2, W, H, "0 0 " + W + " " + H, '<path pathLength="1" stroke-dasharray="1" stroke-dashoffset="1" fill="none" stroke-linecap="round" stroke-width="7" style="stroke:' + V + '" d="M' + x1 + " " + y1 + " Q" + mx + " " + my + " " + x2 + " " + y2 + '"/>');
-    tl.to(e.querySelector("path"), { strokeDashoffset: 0, duration: d, ease: "power1.inOut" }, t);
+    tl.to(e.querySelector("path"), { strokeDashoffset: 0, duration: d, ease: SUAVE5050 }, t);
     var b = B.caixa(x1, y1, 26, 26, { estilo: "border-radius:50%;background:#fff;box-shadow:0 0 18px " + V });
     gsap.set(b, { opacity: 0 }); tl.set(b, { opacity: 1 }, t);
     var k, n = 12; for (k = 1; k <= n; k++) { var u = k / n, px = (1 - u) * (1 - u) * x1 + 2 * (1 - u) * u * mx + u * u * x2, py = (1 - u) * (1 - u) * y1 + 2 * (1 - u) * u * my + u * u * y2; tl.to(b, { x: px - x1, y: py - y1, duration: d / n, ease: "none" }, t + (d * (k - 1)) / n); }
@@ -449,8 +479,8 @@ function criarBora(C, gsap, tl, doc) {
   // texto fino e espaçado que entra fechando o espaço entre as letras; o.ate faz sumir devagar
   B.fino = function (texto, x, y, tam, t, o) {
     o = o || {}; var e = B.caixa(x, y, o.w || W * 0.9, tam * 1.6, { texto: texto, tam: tam, estilo: "white-space:nowrap;font-weight:" + (o.peso || 500) + ";color:" + (o.cor === "destaque" ? V : o.cor === "cinza" ? "var(--cinza2)" : "var(--texto)") + ";letter-spacing:.18em" });
-    gsap.set(e, { opacity: 0 }); tl.fromTo(e, { opacity: 0, letterSpacing: "0.5em", y: 14 }, { opacity: 1, letterSpacing: "0.18em", y: 0, duration: 0.8, ease: "power3.out", immediateRender: false }, t);
-    if (o.ate) tl.to(e, { opacity: 0, duration: 0.35, ease: "power2.in" }, o.ate - 0.35);
+    gsap.set(e, { opacity: 0 }); tl.fromTo(e, { opacity: 0, letterSpacing: "0.5em", y: 14 }, { opacity: 1, letterSpacing: "0.18em", y: 0, duration: 0.8, ease: CHEGA, immediateRender: false }, t);
+    if (o.ate) tl.to(e, { opacity: 0, duration: 0.35, ease: PARTE }, o.ate - 0.35);
     return e;
   };
 
@@ -500,8 +530,8 @@ function criarBora(C, gsap, tl, doc) {
     var v = B.caixa(W / 2, H / 2, W, H, { em: g, estilo: "background:rgba(0,0,0,.55)" });
     var a = B.caixa(W / 2, H / 2 - tam * 0.9, W, tam * 0.5, { em: g, texto: cima, tam: tam * 0.3, estilo: "letter-spacing:.4em;color:var(--segunda);white-space:nowrap" });
     var b = B.caixa(W / 2, H / 2 + tam * 0.1, W, tam * 1.3, { em: g, texto: texto, tam: tam, estilo: "white-space:nowrap;color:#fff" });
-    [-1, 1].forEach(function (lado) { var f = B.caixa(W / 2 + lado * (texto.length * tam * 0.3 + 160), H / 2 + tam * 0.1, 200, 2, { em: g, estilo: "background:rgba(255,255,255,.7)" }); gsap.set(f, { scaleX: 0 }); tl.to(f, { scaleX: 1, duration: 0.6, ease: "power2.out" }, t + 0.2); });
-    gsap.set(g, { opacity: 0 }); tl.to(g, { opacity: 1, duration: 0.4 }, t); tl.fromTo(b, { letterSpacing: "0.2em" }, { letterSpacing: "0.02em", duration: d, ease: "power1.out", immediateRender: false }, t);
+    [-1, 1].forEach(function (lado) { var f = B.caixa(W / 2 + lado * (texto.length * tam * 0.3 + 160), H / 2 + tam * 0.1, 200, 2, { em: g, estilo: "background:rgba(255,255,255,.7)" }); gsap.set(f, { scaleX: 0 }); tl.to(f, { scaleX: 1, duration: 0.6, ease: CHEGA }, t + 0.2); });
+    gsap.set(g, { opacity: 0 }); tl.to(g, { opacity: 1, duration: 0.4 }, t); tl.fromTo(b, { letterSpacing: "0.2em" }, { letterSpacing: "0.02em", duration: d, ease: CHEGA, immediateRender: false }, t);
     tl.to(g, { opacity: 0, duration: 0.4 }, t + d); B.som("impacto", t, 0.35); return g;
   };
 
@@ -512,8 +542,8 @@ function criarBora(C, gsap, tl, doc) {
     o = o || {}; var tam = o.tam || 44, w = Math.max(nome.length, (cargo || "").length * 0.7) * tam * 0.62 + 120, x = 90 + w / 2, y = o.y || H * 0.74, g = B.grupoEm(x, y, { em: frente() });
     var a = B.caixa(x, y, w, tam * 1.5, { em: g, texto: nome, tam: tam, estilo: "justify-content:flex-start;padding-left:34px;background:#fff;color:#111;white-space:nowrap;border-left:14px solid " + V });
     var b = cargo ? B.caixa(x - w * 0.1, y + tam * 1.25, w * 0.8, tam * 1.05, { em: g, texto: cargo, tam: tam * 0.62, estilo: "justify-content:flex-start;padding-left:34px;background:" + V + ";color:#fff;white-space:nowrap" }) : null;
-    gsap.set(g, { opacity: 0 }); tl.set(g, { opacity: 1 }, t); tl.fromTo(a, { clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0% 0 0)", duration: 0.4, ease: "power3.out", immediateRender: false }, t);
-    if (b) tl.fromTo(b, { clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0% 0 0)", duration: 0.35, ease: "power3.out", immediateRender: false }, t + 0.15);
+    gsap.set(g, { opacity: 0 }); tl.set(g, { opacity: 1 }, t); tl.fromTo(a, { clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0% 0 0)", duration: 0.4, ease: CHEGA, immediateRender: false }, t);
+    if (b) tl.fromTo(b, { clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0% 0 0)", duration: 0.35, ease: CHEGA, immediateRender: false }, t + 0.15);
     if (ate) tl.to(g, { opacity: 0, duration: 0.25 }, ate); B.som("tique", t, 0.8); return g;
   };
   // manchete: faixa "URGENTE" + texto, que fica na parte de baixo; o.selo troca o "URGENTE"
@@ -521,8 +551,8 @@ function criarBora(C, gsap, tl, doc) {
     o = o || {}; var tam = o.tam || 46, y = o.y || H * 0.82, w2 = texto.length * tam * 0.62 + 80, w1 = (o.selo || "URGENTE").length * tam * 0.7 + 60, g = B.grupoEm(W / 2, y, { em: frente() });
     var a = B.caixa(70 + w1 / 2, y, w1, tam * 1.7, { em: g, texto: o.selo || "URGENTE", tam: tam, estilo: "background:" + V + ";color:#fff;white-space:nowrap" });
     var b = B.caixa(70 + w1 + w2 / 2, y, w2, tam * 1.7, { em: g, texto: texto, tam: tam, estilo: "background:#fff;color:#111;white-space:nowrap" });
-    gsap.set(g, { opacity: 0 }); tl.set(g, { opacity: 1 }, t); tl.fromTo(a, { x: -w1 - 200 }, { x: 0, duration: 0.35, ease: "power3.out", immediateRender: false }, t);
-    tl.fromTo(b, { clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0% 0 0)", duration: 0.45, ease: "power3.out", immediateRender: false }, t + 0.2);
+    gsap.set(g, { opacity: 0 }); tl.set(g, { opacity: 1 }, t); tl.fromTo(a, { x: -w1 - 200 }, { x: 0, duration: 0.35, ease: CHEGA, immediateRender: false }, t);
+    tl.fromTo(b, { clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0% 0 0)", duration: 0.45, ease: CHEGA, immediateRender: false }, t + 0.2);
     if (ate) tl.to(g, { opacity: 0, duration: 0.25 }, ate); B.som("impacto", t, 0.5); return g;
   };
   // faixa que corre no rodapé o tempo todo, com os assuntos (palavras soltas, separadas por •)
@@ -534,11 +564,11 @@ function criarBora(C, gsap, tl, doc) {
   // 24 viral: zoom no rosto (volta em 'ate'), círculo vermelho que se desenha, seta grossa e emoji que pula
   B.zoomRosto = function (t, esc, ate) {
     if (!eu) throw new Error("o zoom no rosto é só de cena com a pessoa"); B.sobre = true; gsap.set(eu, { transformOrigin: C.rosto[0] * 100 + "% " + C.rosto[1] * 100 + "%" });
-    tl.to(eu, { scale: esc || 1.35, duration: 0.18, ease: "power3.out" }, t); if (ate) tl.to(eu, { scale: 1, duration: 0.25, ease: "power2.inOut" }, ate); B.som("impacto", t, 0.5);
+    tl.to(eu, { scale: esc || 1.35, duration: 0.18, ease: CHEGA }, t); if (ate) tl.to(eu, { scale: 1, duration: 0.25, ease: SUAVE }, ate); B.som("impacto", t, 0.5);
   };
   B.circulo = function (x, y, w, t, o) {
     o = o || {}; var h = o.h || w * 1.1, e = B.svg(x, y, w, h, "0 0 100 110", '<ellipse cx="50" cy="55" rx="44" ry="49" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1" fill="none" stroke-width="7" stroke-linecap="round" style="stroke:' + V + '"/>', junta(o, { em: frente() }));
-    gsap.set(e, { rotation: -12, opacity: 0 }); tl.set(e, { opacity: 1 }, t); tl.to(e.querySelector("ellipse"), { strokeDashoffset: 0, duration: 0.35, ease: "power2.out" }, t); B.som("pop", t, 0.6); if (o.ate) tl.to(e, { opacity: 0, duration: 0.2 }, o.ate); return e;
+    gsap.set(e, { rotation: -12, opacity: 0 }); tl.set(e, { opacity: 1 }, t); tl.to(e.querySelector("ellipse"), { strokeDashoffset: 0, duration: 0.35, ease: CHEGA }, t); B.som("pop", t, 0.6); if (o.ate) tl.to(e, { opacity: 0, duration: 0.2 }, o.ate); return e;
   };
   B.setao = function (x1, y1, x2, y2, t, o) {
     o = o || {}; var e = B.seta(x1, y1, x2, y2, t, junta(o, { grossura: 22, dur: 0.25, em: frente(), som: false })); if (o.ate) tl.to(e, { opacity: 0, duration: 0.2 }, o.ate); return e;
@@ -567,7 +597,7 @@ function criarBora(C, gsap, tl, doc) {
         var forte = fortes.indexOf(limpa(w.p)) >= 0; if (forte) forteNoGrupo = true;
         tl.set(sp, { color: forte ? amarelo : "#fff", scale: 1.12 }, Math.max(t0, w.t)); tl.to(sp, { scale: 1, duration: 0.12 }, Math.max(t0, w.t) + 0.01);
         if (!forte) tl.set(sp, { color: "#fff" }, Math.max(t0, w.f));
-        if (forte && eu) { tl.to(eu, { scale: 1.35, duration: 0.14, ease: "power3.out" }, w.t); B.som("impacto", w.t, 0.45); }
+        if (forte && eu) { tl.to(eu, { scale: 1.35, duration: 0.14, ease: CHEGA }, w.t); B.som("impacto", w.t, 0.45); }
       });
       if (eu) { zoomBase = forteNoGrupo ? 1.35 : (gi % 2 ? 1.14 : 1); if (!forteNoGrupo) tl.set(eu, { scale: zoomBase }, t0); } // corte seco: alterna o enquadramento a cada frase
     });
@@ -587,8 +617,8 @@ function criarBora(C, gsap, tl, doc) {
     var barra = B.caixa(x0 + 4, y, 8, tam * 2.3, { em: g, estilo: "background:" + V + ";transform-origin:50% 100%" });
     var a = B.caixa(x0 + 24 + w / 2, y - tam * 0.5, w, tam * 1.2, { em: g, texto: nome, tam: tam, estilo: "justify-content:flex-start;color:#fff;white-space:nowrap;text-shadow:0 3px 14px rgba(0,0,0,.7)" });
     var b = cargo ? B.caixa(x0 + 24 + w / 2, y + tam * 0.62, w, tam * 0.9, { em: g, texto: cargo, tam: tam * 0.55, estilo: "justify-content:flex-start;color:rgba(255,255,255,.85);white-space:nowrap;font-weight:600;letter-spacing:.06em;text-shadow:0 3px 14px rgba(0,0,0,.7)" }) : null;
-    gsap.set(barra, { scaleY: 0 }); tl.to(barra, { scaleY: 1, duration: 0.25, ease: "power3.out" }, t);
-    [a, b].forEach(function (e, i) { if (!e) return; gsap.set(e, { opacity: 0 }); tl.fromTo(e, { opacity: 0, x: -30 }, { opacity: 1, x: 0, duration: 0.3, ease: "power3.out", immediateRender: false }, t + 0.12 + i * 0.1); });
+    gsap.set(barra, { scaleY: 0 }); tl.to(barra, { scaleY: 1, duration: 0.25, ease: CHEGA }, t);
+    [a, b].forEach(function (e, i) { if (!e) return; gsap.set(e, { opacity: 0 }); tl.fromTo(e, { opacity: 0, x: -30 }, { opacity: 1, x: 0, duration: 0.3, ease: CHEGA, immediateRender: false }, t + 0.12 + i * 0.1); });
     if (ate) tl.to(g, { opacity: 0, duration: 0.25 }, ate); B.som("tique", t, 0.6); return g;
   };
   // print de notícia (papel, título serifado e linhas de texto) com marca-texto amarelo passando na frase 'marca' em tMarca
@@ -601,12 +631,12 @@ function criarBora(C, gsap, tl, doc) {
     var k = marca ? titulo.toLowerCase().indexOf(marca.toLowerCase()) : -1, partes = k < 0 ? [titulo] : [titulo.slice(0, k), titulo.slice(k, k + marca.length), titulo.slice(k + marca.length)];
     partes.forEach(function (txt, n) { var sp = doc.createElement("span"); sp.textContent = txt; tit.appendChild(sp);
       if (n === 1) { sp.style.cssText = "background-image:linear-gradient(transparent 12%,rgba(255,212,0,.75) 12%,rgba(255,212,0,.75) 92%,transparent 92%);background-repeat:no-repeat;background-size:0% 100%;-webkit-box-decoration-break:clone;box-decoration-break:clone";
-        tl.to(sp, { backgroundSize: "100% 100%", duration: 0.5, ease: "power2.inOut" }, tMarca); B.som("tique", tMarca, 0.6); } });
+        tl.to(sp, { backgroundSize: "100% 100%", duration: 0.5, ease: SUAVE }, tMarca); B.som("tique", tMarca, 0.6); } });
     for (var i = 0; i < 4; i++) B.caixa(w / 2 - (i === 3 ? w * 0.18 : 0), 130 + alto + 36 + i * 34, (w - 80) * (i === 3 ? 0.6 : 1), 12, { em: p, estilo: "border-radius:6px;background:#D9D4C7" });
     tl.fromTo(p, { scale: 1 }, { scale: 1.04, duration: Math.max(0.5, (ate || B.dur) - t), ease: "none", immediateRender: false }, t + 0.45);
-    gsap.set(p, { opacity: 0 }); tl.set(p, { opacity: 1 }, t); tl.fromTo(p, { y: 120, rotation: 4 }, { y: 0, rotation: -1.5, duration: 0.45, ease: "power3.out", immediateRender: false }, t); B.som("pop", t, 0.7);
-    if (eu && o.empurra !== false) { gsap.set(eu, { transformOrigin: "50% 50%" }); tl.to(eu, { x: (x < W / 2 ? 1 : -1) * W * 0.17, scale: 1.36, duration: 0.6, ease: "expo.inOut" }, t - 0.15); if (ate) tl.to(eu, { x: 0, scale: 1, duration: 0.6, ease: "expo.inOut" }, ate); }
-    if (ate) tl.to(p, { y: 140, opacity: 0, duration: 0.3, ease: "power2.in" }, ate - 0.05); return p;
+    gsap.set(p, { opacity: 0 }); tl.set(p, { opacity: 1 }, t); tl.fromTo(p, { y: 120, rotation: 4 }, { y: 0, rotation: -1.5, duration: 0.45, ease: CHEGA, immediateRender: false }, t); B.som("pop", t, 0.7);
+    if (eu && o.empurra !== false) { gsap.set(eu, { transformOrigin: "50% 50%" }); tl.to(eu, { x: (x < W / 2 ? 1 : -1) * W * 0.17, scale: 1.36, duration: 0.6, ease: ESTALO }, t - 0.15); if (ate) tl.to(eu, { x: 0, scale: 1, duration: 0.6, ease: ESTALO }, ate); }
+    if (ate) tl.to(p, { y: 140, opacity: 0, duration: 0.3, ease: PARTE }, ate - 0.05); return p;
   };
 
   // 26 recortado na cena: de t0 a t1 o fundo do vídeo some e a pessoa fica na frente da animação (o que estiver no palco).
@@ -614,7 +644,7 @@ function criarBora(C, gsap, tl, doc) {
   B.recortado = function (t0, t1, o) {
     if (!eu) throw new Error("o recorte é só de cena com a pessoa"); o = o || {}; B.sobre = true; B.usaRecorte = true;
     var r = doc.getElementById("recorte"); if (o.contorno !== false && r && r.style) r.style.filter = "drop-shadow(5px 0 0 #fff) drop-shadow(-5px 0 0 #fff) drop-shadow(0 5px 0 #fff) drop-shadow(0 -5px 0 #fff) drop-shadow(0 20px 40px rgba(0,0,0,.45))";
-    tl.set(eu, { opacity: 0 }, t0); tl.set(r, { opacity: 1 }, t0); tl.fromTo(r, { scale: 1.06 }, { scale: 1, duration: 0.35, ease: "power3.out", immediateRender: false }, t0); B.som("pop", t0, 0.7);
+    tl.set(eu, { opacity: 0 }, t0); tl.set(r, { opacity: 1 }, t0); tl.fromTo(r, { scale: 1.06 }, { scale: 1, duration: 0.35, ease: CHEGA, immediateRender: false }, t0); B.som("pop", t0, 0.7);
     if (t1) { tl.set(eu, { opacity: 1 }, t1); tl.set(r, { opacity: 0 }, t1); }
     return r;
   };
@@ -625,11 +655,11 @@ function criarBora(C, gsap, tl, doc) {
     B.caixa(w / 2, 64, w - 90, 40, { em: c, texto: etiqueta, tam: 28, estilo: "justify-content:flex-start;letter-spacing:.14em;color:#8a8a8a;font-weight:700" });
     B.caixa(w / 2, 100 + (linhas * tam * 1.18) / 2, w - 90, linhas * tam * 1.18, { em: c, texto: frase, tam: tam, estilo: "justify-content:flex-start;text-align:left;line-height:1.12;color:#111" });
     var r = B.caixa(45 + 60, h - 40, 120, 10, { em: c, estilo: "border-radius:5px;background:" + V + ";transform-origin:0 50%" });
-    gsap.set(c, { opacity: 0 }); tl.set(c, { opacity: 1 }, t); tl.fromTo(c, { y: 40, scale: 0.96 }, { y: 0, scale: 1, duration: 0.45, ease: "power3.out", immediateRender: false }, t);
-    gsap.set(r, { scaleX: 0 }); tl.to(r, { scaleX: 1, duration: 0.4, ease: "power3.out" }, t + 0.25);
+    gsap.set(c, { opacity: 0 }); tl.set(c, { opacity: 1 }, t); tl.fromTo(c, { y: 40, scale: 0.96 }, { y: 0, scale: 1, duration: 0.45, ease: CHEGA, immediateRender: false }, t);
+    gsap.set(r, { scaleX: 0 }); tl.to(r, { scaleX: 1, duration: 0.4, ease: CHEGA }, t + 0.25);
     if (ate) tl.to(c, { opacity: 0, y: -20, duration: 0.3 }, ate); B.som("pop", t, 0.6);
-    if (eu && o.empurra !== false && !B.empurrado) { B.empurrado = true; gsap.set(eu, { transformOrigin: "50% 50%" }); tl.to(eu, { x: (x < W / 2 ? 1 : -1) * W * 0.17, scale: 1.36, duration: 0.6, ease: "expo.inOut" }, t - 0.15); } // a pessoa vai pro outro lado e abre espaço
-    if (eu && ate && o.volta) { B.empurrado = false; tl.to(eu, { x: 0, scale: 1, duration: 0.6, ease: "expo.inOut" }, ate); }
+    if (eu && o.empurra !== false && !B.empurrado) { B.empurrado = true; gsap.set(eu, { transformOrigin: "50% 50%" }); tl.to(eu, { x: (x < W / 2 ? 1 : -1) * W * 0.17, scale: 1.36, duration: 0.6, ease: ESTALO }, t - 0.15); } // a pessoa vai pro outro lado e abre espaço
+    if (eu && ate && o.volta) { B.empurrado = false; tl.to(eu, { x: 0, scale: 1, duration: 0.6, ease: ESTALO }, ate); }
     return c;
   };
 
@@ -657,9 +687,9 @@ function criarBora(C, gsap, tl, doc) {
         var q = /[a-z0-9]/i.test(limpa(dita)) ? B.depois(dita, t) : t; t = q + 0.01; if (primeiro == null) primeiro = q;
         gsap.set(s, { opacity: 0 });
         if (forte) {
-          tl.set(s, { opacity: 1 }, q); tl.fromTo(s, { scale: 1.9 }, { scale: 1, duration: 0.16, ease: "power4.out", immediateRender: false }, q); B.som("impacto", q + 0.05, 0.45);
+          tl.set(s, { opacity: 1 }, q); tl.fromTo(s, { scale: 1.9 }, { scale: 1, duration: 0.16, ease: CHEGA_FORTE, immediateRender: false }, q); B.som("impacto", q + 0.05, 0.45);
           s.style.position = "relative"; var risco = doc.createElement("i"); risco.style.cssText = "position:absolute;left:0;right:0;bottom:-.06em;height:.08em;background:" + V + ";transform-origin:0 50%";
-          s.appendChild(risco); gsap.set(risco, { scaleX: 0 }); tl.to(risco, { scaleX: 1, duration: 0.25, ease: "power3.out" }, q + 0.12);
+          s.appendChild(risco); gsap.set(risco, { scaleX: 0 }); tl.to(risco, { scaleX: 1, duration: 0.25, ease: CHEGA }, q + 0.12);
           if (!o.semFundo) { var fantasma = B.caixa(cx, cy, W * 2, H * 0.8, { em: g, texto: tela, tam: H * 0.62, estilo: "white-space:nowrap;color:transparent;-webkit-text-stroke:3px rgba(255,255,255,.07);z-index:-1" });
             gsap.set(fantasma, { opacity: 0 }); tl.set(fantasma, { opacity: 1 }, q); tl.fromTo(fantasma, { x: W * 0.08 }, { x: -W * 0.08, duration: Math.max(0.5, (o.ate || B.dur) - q), ease: "none", immediateRender: false }, q); }
         }
@@ -668,7 +698,7 @@ function criarBora(C, gsap, tl, doc) {
     });
     if (g.querySelectorAll) [].forEach.call(g.querySelectorAll(".tipo-linha"), function (l) { var w = l.scrollWidth; if (w > W * 0.94) l.style.fontSize = parseFloat(l.style.fontSize) * (W * 0.94) / w + "px"; }); // linha que não cabe encolhe (só no navegador)
     var fim = o.ate || B.dur; tl.fromTo(g, { scale: 1 }, { scale: 1.05, duration: Math.max(0.3, fim - primeiro), ease: "none", immediateRender: false }, primeiro);
-    if (o.ate) { tl.to(g, { y: -H * 0.12, opacity: 0, duration: 0.2, ease: "power2.in" }, o.ate - 0.2); }
+    if (o.ate) { tl.to(g, { y: -H * 0.12, opacity: 0, duration: 0.2, ease: PARTE }, o.ate - 0.2); }
     g.fim = t; return g;
   };
 
@@ -681,7 +711,7 @@ function criarBora(C, gsap, tl, doc) {
   B.painel = function (t0, t1) { // no Short em caixa: a animação entra no lugar da pessoa, de t0 a t1. Devolve o grupo; as posições são de 0 a 1000 (largura) e 0 a 960 (altura)
     var c = C.eu0; if (!c || !c.r) throw new Error("o B.painel é só do Short no layout caixa"); if (!(t1 > t0)) throw new Error("o B.painel precisa de um fim depois do começo");
     var e = B.caixa(c.x + c.w / 2, c.y + c.h / 2, c.w, c.h, { em: doc.getElementById("fixo"), estilo: "overflow:hidden;border-radius:" + c.r + "px;border:" + c.b + "px solid " + V + ";background:var(--papel);opacity:0" });
-    var g = doc.createElement("div"); g.className = "g"; e.appendChild(g); tl.set(e, { opacity: 1 }, t0); tl.fromTo(g, { y: 90 }, { y: 0, duration: 0.3, ease: "expo.out" }, t0); tl.set(e, { opacity: 0 }, t1); return g;
+    var g = doc.createElement("div"); g.className = "g"; e.appendChild(g); tl.set(e, { opacity: 1 }, t0); tl.fromTo(g, { y: 90 }, { y: 0, duration: 0.3, ease: CHEGA_FORTE }, t0); tl.set(e, { opacity: 0 }, t1); return g;
   };
 
   // ---------- a pessoa (só quando a cena tem o vídeo dela) ----------
@@ -691,17 +721,17 @@ function criarBora(C, gsap, tl, doc) {
     var ci = o.forma === "circulo", w = o.w || (ci ? 540 : 600), h = o.h || (ci ? w : 750), x = o.x || (H > W ? W / 2 : W * 0.8), y = o.y || (H > W ? H * 0.6 : H / 2), esc = Math.max(w / W, h / H), lw = W * esc, lh = H * esc;
     var px = lw > w + 1 ? ((C.rosto[0] * lw - w / 2) / (lw - w)) * 100 : 50, py = lh > h + 1 ? ((C.rosto[1] * lh - h / 2) / (lh - h)) * 100 : 50; px = Math.max(0, Math.min(100, px)); py = Math.max(0, Math.min(100, py));
     eu.querySelector("video").style.objectPosition = px.toFixed(1) + "% " + py.toFixed(1) + "%";
-    tl.to(eu, { x: x - w / 2, y: y - h / 2, width: w, height: h, borderRadius: ci ? w / 2 : 44, borderWidth: 6, duration: 0.75, ease: "expo.inOut" }, t);
+    tl.to(eu, { x: x - w / 2, y: y - h / 2, width: w, height: h, borderRadius: ci ? w / 2 : 44, borderWidth: 6, duration: 0.75, ease: ESTALO }, t);
     tl.to(eu, { boxShadow: "0 40px 90px rgba(0,0,0,.6)", duration: 0.01 }, t + 0.3);
   };
-  B.cresce = function (t) { if (!eu) throw new Error("esta cena não tem a pessoa na tela (é só voz)"); tl.to(eu, { x: e0.x, y: e0.y, width: e0.w, height: e0.h, borderRadius: e0.r || 0, borderWidth: e0.b || 0, duration: 0.7, ease: "expo.inOut" }, t); B.voltou = t + 0.7; };
+  B.cresce = function (t) { if (!eu) throw new Error("esta cena não tem a pessoa na tela (é só voz)"); tl.to(eu, { x: e0.x, y: e0.y, width: e0.w, height: e0.h, borderRadius: e0.r || 0, borderWidth: e0.b || 0, duration: 0.7, ease: ESTALO }, t); B.voltou = t + 0.7; };
 
   // fundo vivo; num vídeo em partes, uma parte vai e a outra volta, pra emenda não pular
   var ida = !(C.parte && C.parte % 2 === 0), P = function (x, y) { return ida ? [{ x: 0, y: 0 }, { x: x, y: y }] : [{ x: x, y: y }, { x: 0, y: 0 }]; }, f = P(-48, -48), f1 = P(180, 140), f2 = P(-220, -150);
   f[1].duration = f1[1].duration = f2[1].duration = C.dur; f[1].ease = "none"; f1[1].ease = f2[1].ease = "sine.inOut";
   tl.fromTo("#pts", f[0], f[1], 0); tl.fromTo("#l1", f1[0], f1[1], 0); tl.fromTo("#l2", f2[0], f2[1], 0);
   // entre uma parte e outra, o desenho sobe e o próximo entra por baixo, como no B.troca
-  if (C.parte > 1) tl.fromTo("#palco", { y: H }, { y: 0, duration: 0.35, ease: "expo.out" }, 0);
-  if (C.parte && C.parte < C.de_partes) tl.to("#palco", { y: -H, duration: 0.3, ease: "expo.in" }, C.dur - 0.3);
+  if (C.parte > 1) tl.fromTo("#palco", { y: H }, { y: 0, duration: 0.35, ease: CHEGA_FORTE }, 0);
+  if (C.parte && C.parte < C.de_partes) tl.to("#palco", { y: -H, duration: 0.3, ease: PARTE_FORTE }, C.dur - 0.3);
   return B;
 }

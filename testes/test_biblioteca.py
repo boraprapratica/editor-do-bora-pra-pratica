@@ -43,6 +43,6 @@ def test_efeito_da_biblioteca_entra_na_faixa(bora_home_tmp, tmp_path):
     sons.faixa([{"tipo": "risada2", "t": .5, "vol": 1}], 48000 * 4, tmp_path / "s.wav")
     with open(tmp_path / "s.wav", "rb") as f:
         x = np.frombuffer(f.read()[44:], "<i2") / 32768
-    assert abs(np.abs(x).max() - .32) < .02 and np.abs(x[:20000]).max() == 0 and np.abs(x[int(3.2 * 48000):]).max() == 0
+    assert abs(np.abs(x).max() - 10 ** (sons.FAMILIAS["longo"][1] / 20)) < .01 and np.abs(x[:20000]).max() == 0 and np.abs(x[int(3.2 * 48000):]).max() == 0
     with pytest.raises(ErroBora, match="efeitos baixar"):
         biblioteca.arquivo_do_efeito("porta")

@@ -57,17 +57,21 @@ def _duracao(arq: Path) -> float:
         return 0.0
 
 
-def montar(pasta: Path, video: Path | None, creditos: list[Path], texto: str, capitulos: str | None) -> tuple[Path, list[str]]:
+def montar(pasta: Path, video: Path | None, creditos: list[Path], texto: str, capitulos: str | None,
+           extras: list[str] | None = None, so_musica: str | None = None) -> tuple[Path, list[str]]:
+    """so_musica: o título da música usada; da pasta de músicas, só entra o crédito dela (não o de outras baixadas antes)."""
     dur = _duracao(video) if video and video.exists() else 0.0
     partes, prob = [texto.strip()], []
     if capitulos:
         caps, prob = ler_capitulos(capitulos, dur)
         if caps:
             partes.append("Capítulos:\n" + "\n".join(f"{_hms(t)} {n}" for t, n in caps))
-    cred = []
-    for c in creditos:
+    cred = [e for e in (extras or []) if e]
+    for i, c in enumerate(creditos):
         if c.exists():
             for bloco in c.read_text(encoding="utf-8").strip().split("\n\n"):
+                if so_musica and i > 0 and so_musica.lower() not in bloco.lower():
+                    continue  # crédito de outra música da pasta
                 if bloco.strip() and bloco.strip() not in cred and not bloco.startswith("Sem música"):
                     cred.append(bloco.strip())
     if cred:
@@ -77,6 +81,12 @@ def montar(pasta: Path, video: Path | None, creditos: list[Path], texto: str, ca
     if len(arq.read_text(encoding="utf-8")) > 5000:
         prob.append("a descrição passou de 5.000 letras, o limite do YouTube: encurte o texto")
     return arq, prob
+
+
+def credito_do_filme(estilo: str) -> str:
+    """O crédito que a licença CC BY 4.0 pede pros estilos de filme de Gabriel Sartori (pasta estilos-filme)."""
+    return (f"Estilo de Gabriel Sartori (https://gsartori.com/skills/{estilo}), licença CC BY 4.0 "
+            "(https://creativecommons.org/licenses/by/4.0/deed.pt_BR).")
 
 
 def _cmd_descricao(args):
@@ -96,7 +106,11 @@ def _cmd_descricao(args):
         c = json.loads((pasta / "cena.json").read_text(encoding="utf-8"))
         videos = [pasta / "cena.mp4"]
         cred = [pasta / "creditos.txt"] + ([Path(c["musica"]).parent / "creditos.txt"] if c.get("musica") else [])
-    arq, prob = montar(pasta, videos[0] if videos else None, cred, texto, caps)
+        import re as _re
+        so_musica = _re.sub(r"^\d+\s+", "", Path(c["musica"]).stem) if c.get("musica") else None
+        extras = [credito_do_filme(c["filme"])] if c.get("filme") else []
+    arq, prob = montar(pasta, videos[0] if videos else None, cred, texto, caps,
+                       **({"extras": extras, "so_musica": so_musica} if not args.projeto else {}))
     txt = f"Descrição pronta pra colar: {arq}"
     if prob:
         txt += "\nARRUME antes de colar:\n  " + "\n  ".join(prob)

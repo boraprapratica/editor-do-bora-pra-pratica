@@ -381,3 +381,57 @@ def test_estilo_de_filme_pelo_numero_e_nome():
     assert cenas.estilo_de_filme("46") == "vaporwave" and cenas.estilo_de_filme("Gibi da rua") == "gibi-da-rua"
     nums = sorted(v["numero"] for v in cenas.numeros_de_filme().values())
     assert nums == list(range(27, 56))
+
+
+def test_legenda_entra_com_o_som_da_fala(tmp_path):
+    """O reconhecimento marcou a palavra em 0,1 s, mas o som só começa em 0,6 s: a legenda espera o som."""
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "anullsrc=r=48000:cl=mono:d=0.6", "-f", "lavfi", "-i",
+                    "sine=300:duration=2:sample_rate=48000", "-filter_complex", "[0][1]concat=n=2:v=0:a=1", str(tmp_path / "voz.wav")], check=True)
+    c = {**BASE, "dur": 2.6, "palavras": [{"p": "Olá", "t": 0.1, "f": 0.9}, {"p": "gente", "t": 1.0, "f": 1.5}]}
+    (tmp_path / "legenda.txt").write_text("Olá gente\n", encoding="utf-8")
+    _, ts, _ = cenas.legendas(tmp_path, c)
+    assert 0.55 <= ts[0][0] <= 0.62
+
+
+def test_cada_estilo_de_filme_tem_fonte_do_pack():
+    from bora_lib import fontes
+    for k, v in cenas.numeros_de_filme().items():
+        assert v.get("fonte") and fontes.achar(v["fonte"]), k
+
+
+@precisa_node
+def test_curvas_com_nome_na_biblioteca(tmp_path):
+    """Curvas Bézier com nome: entrada freia, saída acelera, atravessar é reto; as peças usam essas por padrão."""
+    js = (cenas.RAIZ / "bora.js").read_text(encoding="utf-8")
+    prog = tmp_path / "curvas.cjs"
+    prog.write_text(
+        "const vm = require('vm'), fs = require('fs');\n"
+        "const P = new Proxy(function () {}, { get: () => P, apply: () => P });\n"
+        "const ctx = vm.createContext({ Math });\n"
+        f"vm.runInContext(fs.readFileSync({json.dumps(str(cenas.RAIZ / 'bora.js'))}, 'utf8'), ctx);\n"
+        "const B = ctx.criarBora({ w: 100, h: 100, dur: 1, palavras: [] }, P, { to: P, fromTo: P, set: P }, { getElementById: () => P });\n"
+        "const r = {}; for (const k of Object.keys(B.curvas)) r[k] = [0.1, 0.25, 0.5, 0.75, 0.9, 1].map(B.curvas[k]);\n"
+        "let erro = ''; try { B.curva('nao-existe'); } catch (e) { erro = String(e.message); }\n"
+        "console.log(JSON.stringify({ r, erro, nomes: B.CURVAS }));\n", encoding="utf-8")
+    out = json.loads(subprocess.run(["node", str(prog)], capture_output=True, text=True, check=True).stdout)
+    r = out["r"]
+    assert out["nomes"]["chegada"] == [0, 0.7, 0.3, 1] and out["nomes"]["suave"] == [0.704, 0, 0.299, 1]
+    assert out["nomes"]["estalo"] == [1, 0, 0, 1]
+    assert r["chegada"][0] > 0.3 and r["chegada"][4] > 0.97  # entra rápido e freia
+    assert r["partida"][0] < 0.05 and r["partida"][2] < 0.4  # sai devagar e acelera
+    assert r["reto"][2] == pytest.approx(0.5)
+    assert r["suave"][2] == pytest.approx(0.5, abs=0.05) and r["suave"][0] < 0.05 and r["suave"][4] > 0.95
+    assert r["estalo"][1] < 0.04 and r["estalo"][3] > 0.96  # parado nas pontas, corre no meio
+    assert all(v[-1] == 1 for v in r.values())
+    assert "nao-existe" in out["erro"] and "chegada" in out["erro"]
+    # as peças prontas usam as curvas: nenhum "power" ou "expo" sobrou
+    assert not re.search(r'ease: "(power|expo)', js)
+    assert "ease: CHEGA" in js and "ease: PARTE" in js and "ease: ESTALO" in js and "ease: MAO" in js
+
+
+@precisa_node
+def test_curva_com_nome_passa_no_ensaio(tmp_path):
+    r = _ensaio(tmp_path, 'var m = B.moeda(100, 100); B.surge(m, 1); B.move(m, 600, 300, 2, 0.6, { ease: B.curva("estalo") });')
+    assert r["ultimo"] == pytest.approx(2.6)
+    with pytest.raises(ErroBora, match="curva"):
+        _ensaio(tmp_path, 'B.move(B.moeda(1, 1), 6, 3, 2, 0.6, { ease: B.curva("rapidinha") });')

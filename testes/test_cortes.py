@@ -229,9 +229,9 @@ def test_pausas_comeco_fim_e_limite():
            {"fonte": "f1", "palavra": "tudo", "ini": 1.8, "fim": 2.2, "prob": 0.9},   # vão 0,3 = máximo: fica
            {"fonte": "f2", "palavra": "bem", "ini": 0.1, "fim": 0.6, "prob": 0.9}]
     r = pausas(pal, "enxuto", {"f1": 5.0, "f2": 0.9, "f3": 4.0})
-    assert [(f, round(a, 3), round(b, 3)) for f, a, b in r] == [("f1", 0.0, 0.92), ("f1", 2.7, 5.0)]
+    assert [(f, round(a, 3), round(b, 3)) for f, a, b in r] == [("f1", 0.0, 0.92), ("f1", 3.2, 5.0)]
     r = pausas(pal, "respirado", {"f1": 5.0, "f2": 0.9})
-    assert [(f, round(a, 3), round(b, 3)) for f, a, b in r] == [("f1", 0.0, 0.92), ("f1", 2.7, 5.0)]
+    assert [(f, round(a, 3), round(b, 3)) for f, a, b in r] == [("f1", 0.0, 0.92), ("f1", 3.2, 5.0)]
     # médio: vão de 0,5 s passa do máximo (0,40) e fica com 0,24 s
     pal2 = [{"fonte": "f1", "palavra": "a", "ini": 0.0, "fim": 0.5, "prob": 0.9},
             {"fonte": "f1", "palavra": "b", "ini": 1.0, "fim": 1.5, "prob": 0.9}]
@@ -257,18 +257,18 @@ def test_pausa_nao_corta_som_que_o_whisper_nao_marcou(tmp_path):
     # caso real (teste de ponta a ponta): o Whisper deu à palavra "trava" duração zero e começo 0,2 s atrasado;
     # o corte da pausa antes dela comeu o "tr". A ponta de todo corte de pausa tem de cair em silêncio de verdade.
     som = [(0.6, 1.0), (1.6, 2.0), (2.6, 3.5)]
-    wav = _wav_fala(tmp_path / "fala-f1.wav", 4.5, som)
+    wav = _wav_fala(tmp_path / "fala-f1.wav", 5.0, som)
     pal = [{"fonte": "f1", "palavra": "câmera,", "ini": 0.6, "fim": 1.0, "prob": 0.9},
            {"fonte": "f1", "palavra": "trava,", "ini": 1.8, "fim": 1.8, "prob": 0.7},
            {"fonte": "f1", "palavra": "então", "ini": 2.6, "fim": 3.5, "prob": 0.9}]
-    sem_audio = pausas(pal, "enxuto", {"f1": 4.5})
+    sem_audio = pausas(pal, "enxuto", {"f1": 5.0})
     assert any(a < 1.7 and b > 1.6 for _, a, b in sem_audio)  # só pelas palavras, o corte entra no som (o erro)
-    com = pausas(pal, "enxuto", {"f1": 4.5}, {"f1": cortes.energia_da_fala(wav)})
+    com = pausas(pal, "enxuto", {"f1": 5.0}, {"f1": cortes.energia_da_fala(wav)})
     for _, a, b in com:
         assert all(b <= sa or a >= sb for sa, sb in som), (a, b)  # nenhum corte toca o som
     meio = [(a, b) for _, a, b in com if 0.5 < a < 4.0 and b < 4.5]
     assert len(meio) == 2 and all(b - a >= 0.3 for a, b in meio)  # as pausas continuam encurtando
-    assert com[0][1] == 0.0 and com[-1][2] == 4.5  # começo e fim do arquivo continuam saindo
+    assert com[0][1] == 0.0 and com[-1][2] == 5.0  # começo e fim do arquivo continuam saindo (fim: 1 s depois da fala)
 
 
 def test_pausa_conta_o_silencio_de_verdade(tmp_path):
@@ -502,3 +502,56 @@ def test_leitura_vira_corte_e_recado_sem_corte_avisa():
 def test_leitura_errada_explica(linha, trecho):
     with pytest.raises(cortes.ErroBora, match=trecho):
         cortes.ler_leitura(linha, palavras_de("um dois três quatro cinco seis sete oito nove dez"))
+
+
+def test_leitura_aceita_cortar_desde_o_comeco():
+    from bora_lib.cortes import ler_leitura
+    pal = [{"fonte": "f1", "palavra": w, "ini": i * 0.5 + 1.0, "fim": i * 0.5 + 1.3, "prob": 0.9} for i, w in enumerate("um dois testando esse video".split())]
+    for comeco in ("0", "inicio", "0.0"):
+        c = ler_leitura(f"{comeco} > 2.5 : teste de microfone", pal)[0]
+        assert c.texto.startswith("um") and c.fim <= 2.5
+
+
+def _perfil_de(trechos, dur=4.0):
+    """Perfil de mentira (escuta): fundo -70 dB e voz a -20 dB em cada trecho (a, b)."""
+    from bora_lib import escuta
+    db, voz = np.full(int(dur * 100), -70.0), np.zeros(int(dur * 100), dtype=bool)
+    for a, b in trechos:
+        db[round(a * 100):round(b * 100)] = -20.0
+        voz[round(a * 100):round(b * 100)] = True
+    return escuta.Perfil(db=db, voz=voz, agudo=np.zeros(len(db)))
+
+
+def test_gaguejo_grudado_dos_dois_lados_so_marca():
+    # "fui no no mercado" sem pausa nenhuma no som: cortar o 1º "no" deixaria meia palavra. Só marca (certeza baixa)
+    pal = palavras_de("eu fui no no mercado")
+    colado = _perfil_de([(0.0, 1.5)])
+    c = propor_repeticoes(pal, {"f1": colado})[0]
+    assert c.tipo == "gaguejo" and c.padrao == "marcar" and c.certeza == "baixa" and "meia palavra" in c.motivo
+    # com silêncio de verdade dos dois lados, corta (certeza alta)
+    solto = _perfil_de([(w["ini"], w["fim"]) for w in pal])
+    c = propor_repeticoes(pal, {"f1": solto})[0]
+    assert c.padrao == "cortar" and c.certeza == "alta"
+    # grudado só de um lado: corta e pede pra conferir (certeza média)
+    meio = _perfil_de([(0.0, 0.25), (0.3, 0.85), (0.9, 1.5)])
+    c = propor_repeticoes(pal, {"f1": meio})[0]
+    assert c.padrao == "cortar" and c.certeza == "media" and "confira" in c.motivo
+    # sem o som (sem fala-f1.wav), fica como antes
+    assert propor_repeticoes(pal)[0].padrao == "cortar"
+
+
+def test_repeticao_regular_e_enfase():
+    # "olha, olha, olha" com vãos iguais é ênfase (só marca); "olha olha olha" atropelado é gaguejo (corta)
+    regular = palavras_de("então olha olha olha aqui", passo=0.45, vao=0.15)
+    c = propor_repeticoes(regular)[0]
+    assert c.padrao == "marcar" and c.certeza == "baixa"
+    atropelado = palavras_de("então olha olha", passo=0.3, vao=0.02) + palavras_de("olha aqui", inicio=1.1, passo=0.3, vao=0.02)
+    c = propor_repeticoes(atropelado)[0]
+    assert c.tipo == "gaguejo" and c.padrao == "cortar"
+
+
+def test_leitura_com_interrogacao_e_certeza_media():
+    pal = palavras_de("um dois três quatro cinco seis")
+    c = cortes.ler_leitura("0.3 > 0.9 ? parece retake", pal)[0]
+    assert c.padrao == "cortar" and c.certeza == "media" and "confira" in c.motivo
+    assert cortes.ler_leitura("0.3 > 0.9 : retake", pal)[0].certeza == "alta"

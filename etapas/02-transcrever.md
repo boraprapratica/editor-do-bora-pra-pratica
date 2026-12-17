@@ -78,7 +78,9 @@ opção: o comando para e avisa que falta o modelo. Com o modelo já baixado, el
   memória e ela aceitar esperar. Precisa de autorização própria pro download.
 - **Rode em segundo plano.** Num PC simples, a transcrição leva perto da duração do vídeo (às vezes menos). A
   saída mostra "Transcrevendo f1…", "pedaço 2 de 6…" e "trecho com voz sem texto 1 de 3…" (ela ouve de novo
-  trechos com som que ficaram sem texto).
+  trechos com voz que ficaram sem texto; respiração e ruído da sala não contam como voz).
+- O tempo de cada palavra que sai daqui é aproximado (erra até uns 0,3 s). Não é ele que decide onde cortar: no
+  `cortar`, a borda de cada corte é medida no som.
 - Se parar no meio (PC desligou, deu erro), rode de novo: ela continua do pedaço onde parou.
 
 O fim mostra quantas palavras foram transcritas. Pra ler o que ela falou, use o comando `texto` (veja a

@@ -29,6 +29,9 @@ depois, ele refaz esse arquivo e a correção precisa ser feita de novo. Pra pr�
 É rápido. Mostra quantos trechos de legenda foram feitos.
 
 - Ela só vai ver a legenda na prévia (etapa 05). Avise isso.
+- No vídeo gravado a legenda sai 20% maior que o tamanho do estilo, e cada trecho entra com o som da fala (nunca
+  antes). Linha comprida diminui sozinha pra não encostar na borda; vídeo em pé fica acima do rodapé e longe dos
+  botões do Short.
 - Tamanho, cor do texto, palavras por vez, fonte e cor de destaque vêm do estilo do canal. Pra mudar, refaça o
   estilo (veja "Mudar o estilo depois" em `etapas/01-estilo-do-canal.md`) e rode `legendar` de novo.
 - Se ela gostou ou não gostou de algo que vale pros próximos vídeos ("legenda maior"), anote no caderno de

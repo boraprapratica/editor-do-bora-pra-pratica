@@ -72,13 +72,16 @@ diz. O `revisar` e o `thumb` recusam um vídeo final de antes do último `cortar
 
 ## Gravação de tela
 
-- O estilo do canal precisa estar com `--formato tela` (sem zoom de rosto, legenda mais embaixo). Se o canal
-  grava os dois tipos, faça dois estilos, um pra cada (por exemplo "Meu Canal" e "Meu Canal Tela").
+- O estilo do canal precisa estar com `--formato tela` (zoom automático que segue a ação, legenda mais embaixo). Se o
+  canal grava os dois tipos, faça dois estilos, um pra cada (por exemplo "Meu Canal" e "Meu Canal Tela").
+- O que deixa o tutorial bom de assistir: o zoom automático (já vem) e de 3 a 6 **destaques** nos momentos mais
+  importantes (etapa 05, "Destaques"). Prefira isso a muitas cenas animadas: cena demais esconde a tela, que é o
+  que a pessoa veio ver. Uma cena na abertura e uma no fim já bastam.
 - OBS com várias faixas de áudio: o `novo` pede `--faixa` (etapa 02).
 
 ## Limites desta versão
 
 - Até 30 minutos de bruto (passa disso, funciona, mas fica bem lento num PC simples).
 - Saída em até 1080p, no fps da gravação (60 fps se gravou em 60).
-- Sem detecção de rosto: o zoom mira o meio da tela, na altura dos olhos (o terço de cima).
+- O zoom mira o rosto (o editor acha o rosto sozinho, sem baixar nada). Se não achar, mira o meio da tela, na altura dos olhos.
 - Sem exportar pro Premiere ou CapCut: sai o vídeo pronto.

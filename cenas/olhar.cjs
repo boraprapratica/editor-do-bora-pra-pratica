@@ -20,11 +20,12 @@ const TIPOS = { ".html": "text/html", ".js": "text/javascript", ".png": "image/p
     p.on("request", (q) => (/\/gsap(\.min)?\.js$/.test(q.url()) ? q.respond({ contentType: "text/javascript", body: fs.readFileSync(gsapJs) }) : q.continue()));
     await p.setViewport({ width: +w, height: +h, deviceScaleFactor: +escala });
     await p.goto(`http://127.0.0.1:${s.address().port}/index.html`);
-    await p.waitForFunction("!!(window.__timelines && window.__timelines.cena)", { timeout: 20000 }).catch(() => { throw new Error(erros[0] || "a cena não abriu"); });
-    await p.evaluate(() => document.fonts.ready.then(() => 1));
+    await p.waitForFunction("!!((window.__timelines && window.__timelines.cena) || (window.film && window.film.seek))", { timeout: 20000 }).catch(() => { throw new Error(erros[0] || "a cena não abriu"); });
+    await p.evaluate(async () => { if (window.film) { await document.fonts.load("100px Titulo").catch(() => 0); await (window.film.ready || 0); } await document.fonts.ready; return 1; });
     let i = 0;
     for (const t of tempos.split(",")) {
       await p.evaluate(async (t) => {
+        if (window.film && !(window.__timelines && window.__timelines.cena)) { window.film.seek(t); return 1; } // estilo de filme
         const l = window.__timelines.cena, v = document.getElementById("v"); l.seek(0); l.seek(t);
         if (v) await new Promise((r) => { const fim = setTimeout(r, 3000); v.onseeked = () => { clearTimeout(fim); requestAnimationFrame(() => requestAnimationFrame(r)); }; v.currentTime = t + 0.001; });
         return 1;
